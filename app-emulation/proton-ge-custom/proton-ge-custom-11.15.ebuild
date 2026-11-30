@@ -11,30 +11,30 @@ GE_TAG=GE-Proton${PV/./-}
 # the commit Proton's prep script reverts to bring back the configure files
 WINE_REVERT_COMMIT=e813ca5771658b00875924ab88d525322e50d39f
 
-VKD3D_PROTON_COMMIT=cae8353ed7959c448ac976342052de1ec2b81715
+VKD3D_PROTON_COMMIT=71cae091b06571e51446cf2a937f0b04c237c04d
 
-# Proton's submodules at the commits the GE-Proton11-14 tag pins, and theirs
+# Proton's submodules at the commits the GE-Proton11-15 tag pins, and theirs
 # in turn: "path repository commit". Parents come before what lives under them.
 PROTON_TREES=(
-	"wine ValveSoftware/wine a47c73f52fd7b2efafc1c560710f3a5099ae51e0"
+	"wine ValveSoftware/wine 0be231deb686bc9c9dd15dae836baa5b3b02150e"
 	"wine-staging wine-staging/wine-staging 6cc805ea57132eeaf44764e9213823c9b8d0d300"
-	"dxvk doitsujin/dxvk f90f1bf180f41356695ddf3df6af62119fb64a3e"
-	"vkd3d-proton HansKristian-Work/vkd3d-proton cae8353ed7959c448ac976342052de1ec2b81715"
+	"dxvk doitsujin/dxvk 1011dd97474a1c8c2608f3466429e4df45b36b7c"
+	"vkd3d-proton HansKristian-Work/vkd3d-proton 71cae091b06571e51446cf2a937f0b04c237c04d"
 	"d7vk WinterSnowfall/d7vk 9fb6a2d5046bbda0ab31d8399b68f6e979127320"
-	"dxvk-nvapi jp7677/dxvk-nvapi 51a0f7930e550b832109d263365291c5979b818e"
+	"dxvk-nvapi jp7677/dxvk-nvapi e6642d051706479ef82e19f91f3bf7c741dd3447"
 	"Vulkan-Headers KhronosGroup/Vulkan-Headers 36872f9062b17b1a30b8ed1d81ca5ea6bb608a72"
 	"openvr ValveSoftware/openvr 91825305130f446f82054c1ec3d416321ace0072"
-	"protonfixes open-wine-components/umu-protonfixes 4e4f13bc11cee73d0a340a5893a71d6c24f82afe"
+	"protonfixes open-wine-components/umu-protonfixes 89b49b5c49a0fd288f7e95b018364e839b978e4a"
 	"vklayers/low_latency_layer Korthos-Software/low_latency_layer 4e7fe12b797d89be07919acf3d2df5cda3f4d89f"
 	"dxvk/include/native/directx Joshua-Ashton/mingw-directx-headers 9df86f2341616ef1888ae59919feaa6d4fad693d"
 	"dxvk/include/spirv KhronosGroup/SPIRV-Headers 04f10f650d514df88b76d25e83db360142c7b174"
 	"dxvk/include/vulkan KhronosGroup/Vulkan-Headers 6802bb4733b63ed5efd3adb308a6c885ef180ea1"
-	"dxvk/subprojects/dxbc-spirv doitsujin/dxbc-spirv 6196cc6c62b7b04acb4f3e713ff3bb1a7e7950fd"
+	"dxvk/subprojects/dxbc-spirv doitsujin/dxbc-spirv 43d274a81abd3196725b2e6f9d0e9145f7e6d4d3"
 	"dxvk/subprojects/dxbc-spirv/submodules/spirv_headers KhronosGroup/SPIRV-Headers c8ad050fcb29e42a2f57d9f59e97488f465c436d"
 	"dxvk/subprojects/libdisplay-info doitsujin/libdisplay-info e31831929007a7b46c4150a43597a2ba73d0db76"
 	"vkd3d-proton/khronos/SPIRV-Headers KhronosGroup/SPIRV-Headers f88a2d766840fc825af1fc065977953ba1fa4a91"
 	"vkd3d-proton/khronos/Vulkan-Headers KhronosGroup/Vulkan-Headers ee2ec5fd83dafce291024683b50dc89219333076"
-	"vkd3d-proton/subprojects/dxil-spirv HansKristian-Work/dxil-spirv 34f0ff845eb7f1ca76ca8df5d1593d6913f19e9c"
+	"vkd3d-proton/subprojects/dxil-spirv HansKristian-Work/dxil-spirv b540c8a2484eecc7c2155994c806bbd8a8706f41"
 	"vkd3d-proton/subprojects/dxil-spirv/subprojects/dxbc-spirv doitsujin/dxbc-spirv d82d9eaa6cab5c7277a6839f328e1b4d2f146894"
 	"vkd3d-proton/subprojects/dxil-spirv/subprojects/dxbc-spirv/submodules/spirv_headers KhronosGroup/SPIRV-Headers c8ad050fcb29e42a2f57d9f59e97488f465c436d"
 	"vkd3d-proton/subprojects/dxil-spirv/third_party/SPIRV-Cross KhronosGroup/SPIRV-Cross be71ee8c12cd7dc5ca8fa9581f708c2e8561fe2a"
