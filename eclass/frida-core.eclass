@@ -27,7 +27,7 @@ inherit flag-o-matic toolchain-funcs
 # @ECLASS_VARIABLE: FRIDA_CORE_PV
 # @DESCRIPTION:
 # The frida-core release that the pins below belong to.
-FRIDA_CORE_PV=17.28.1
+FRIDA_CORE_PV=17.29.0
 
 # @ECLASS_VARIABLE: FRIDA_CORE_SRC_URI
 # @DESCRIPTION:
@@ -35,7 +35,7 @@ FRIDA_CORE_PV=17.28.1
 FRIDA_CORE_SRC_URI="
 	https://github.com/frida/frida-core/archive/refs/tags/${FRIDA_CORE_PV}.tar.gz -> frida-core-${FRIDA_CORE_PV}.tar.gz
 	https://github.com/frida/efni/archive/815ce971c3f074dc3c03d3b40ccb6d099df3b06f.tar.gz -> frida-efni-815ce971c3f074dc3c03d3b40ccb6d099df3b06f.tar.gz
-	https://github.com/frida/frida-gum/archive/refs/tags/17.28.1.tar.gz -> frida-frida-gum-17.28.1.tar.gz
+	https://github.com/frida/frida-gum/archive/refs/tags/${FRIDA_CORE_PV}.tar.gz -> frida-frida-gum-${FRIDA_CORE_PV}.tar.gz
 	https://github.com/frida-forks/capstone/archive/f919a03a5417e1c7ea3af7035225073437030ef2.tar.gz -> frida-forks-capstone-f919a03a5417e1c7ea3af7035225073437030ef2.tar.gz
 	https://github.com/frida-forks/json-glib/archive/0242c39f1f60f844c9df41e83434251b06609e82.tar.gz -> frida-forks-json-glib-0242c39f1f60f844c9df41e83434251b06609e82.tar.gz
 	https://github.com/frida-forks/libdwarf/archive/9ac8cc22cab54d72cb355a44e85db716a7006f47.tar.gz -> frida-forks-libdwarf-9ac8cc22cab54d72cb355a44e85db716a7006f47.tar.gz
@@ -96,7 +96,7 @@ FRIDA_CORE_BDEPEND="
 # <directory inside the tree> <distfile>
 _FRIDA_PINS=(
 	"subprojects/efni frida-efni-815ce971c3f074dc3c03d3b40ccb6d099df3b06f.tar.gz"
-	"subprojects/frida-gum frida-frida-gum-17.28.1.tar.gz"
+	"subprojects/frida-gum frida-frida-gum-${FRIDA_CORE_PV}.tar.gz"
 	"subprojects/frida-gum/subprojects/capstone frida-forks-capstone-f919a03a5417e1c7ea3af7035225073437030ef2.tar.gz"
 	"subprojects/frida-gum/subprojects/json-glib frida-forks-json-glib-0242c39f1f60f844c9df41e83434251b06609e82.tar.gz"
 	"subprojects/frida-gum/subprojects/libdwarf frida-forks-libdwarf-9ac8cc22cab54d72cb355a44e85db716a7006f47.tar.gz"
