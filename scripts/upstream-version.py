@@ -100,6 +100,8 @@ def load_sources():
         line = raw.strip()
         if not line or line.startswith("#"):
             continue
+        if re.match(r"(<{7}|={7}|>{7})( |$)", line):
+            raise SystemExit(f"{SOURCES}: unresolved merge conflict marker: {line[:40]}")
         key, args, opts = parse_line(line)
         if key.startswith("@"):
             groups[key] = (args, opts)

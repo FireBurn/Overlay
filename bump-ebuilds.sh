@@ -214,6 +214,11 @@ if [[ "$DRY_RUN" == 0 ]]; then
             echo 'ERROR: initial git pull --rebase --autostash failed' >&2
             exit 1
         }
+        if [[ -n "$(git ls-files -u)" ]]; then
+            echo 'ERROR: the autostash did not apply cleanly; resolve these, then drop the stash:' >&2
+            git ls-files -u | cut -f2 | sort -u >&2
+            exit 1
+        fi
         restore_index
     fi
 fi
@@ -980,6 +985,39 @@ chromium_reprepare() {
     return "$rc"
 }
 
+# Check the Linux release channels at the start of a run, without a model.
+# Sets CHROMIUM_PLAN (the file operations) and CHROMIUM_PENDING (one line per
+# operation and per slot that is not installed yet). bump_chromium applies the
+# same plan later, so what the run announces is what it does.
+CHROMIUM_PLAN=""; CHROMIUM_PLAN_RC=0; CHROMIUM_PENDING=()
+chromium_check() {
+    local slot e v op a b c d _
+    local -A target=()
+    CHROMIUM_PLAN="$(timed "$CHROMIUM" channel-check scripts/chromium-channels.py 2>"$RUN_DIR/chromium-channels.err")"
+    CHROMIUM_PLAN_RC=$?
+    if (( CHROMIUM_PLAN_RC )); then
+        CHROMIUM_PLAN="$(head -c 300 "$RUN_DIR/chromium-channels.err")"
+        CHROMIUM_PENDING=("channel check failed: ${CHROMIUM_PLAN:-no output}")
+        return
+    fi
+    for slot in stable beta unstable; do
+        e="$(chromium_ebuild "$slot")"
+        [[ -n "$e" ]] && target[$slot]="$(chromium_version "$e")"
+    done
+    while read -r op a b c d _; do
+        case "$op" in
+            copy|move) CHROMIUM_PENDING+=("$op $a ${d#chromium-}"); target[$a]="${d#chromium-}"; target[$a]="${target[$a]%.ebuild}" ;;
+            remove)    CHROMIUM_PENDING+=("remove ${a#chromium-}") ;;
+        esac
+    done <<<"$CHROMIUM_PLAN"
+    CHROMIUM_PENDING=("${CHROMIUM_PENDING[@]//.ebuild/}")
+    for slot in stable beta unstable; do
+        v="${target[$slot]:-}"
+        [[ -n "$v" ]] && ! chromium_built "$slot" "$v" && CHROMIUM_PENDING+=("build $slot $v")
+    done
+    return 0
+}
+
 bump_chromium() {
     local plan rc slot e v first pid ok=1
     local -a todo=()
@@ -991,7 +1029,7 @@ bump_chromium() {
             return 2
         fi
     fi
-    plan="$(timed "$CHROMIUM" channel-check scripts/chromium-channels.py)"; rc=$?
+    plan="$CHROMIUM_PLAN"; rc=$CHROMIUM_PLAN_RC
     if (( rc )); then
         info "skip $CHROMIUM: ${plan:-channel check failed}"
         # An unfinished rotation still has slots to build from what is here.
@@ -1151,6 +1189,11 @@ while IFS=$'\037' read -r pkg status old new group batch source note <&3; do
     row="$pkg$SEP$status$SEP$old$SEP$new$SEP$group$SEP$batch$SEP$source$SEP$note"
     if [[ "$pkg" == www-client/chromium ]]; then
         (( SKIP_CHROMIUM )) && { skipped+=("$pkg: --skip-chromium"); continue; }
+        chromium_check
+        if (( ${#CHROMIUM_PENDING[@]} == 0 )) && package_clean "$pkg"; then
+            n_current=$((n_current + 1)); continue
+        fi
+        (( ${#CHROMIUM_PENDING[@]} )) || CHROMIUM_PENDING=("finish the uncommitted rotation in the tree")
         Q_CHROMIUM+=("$row"); continue
     fi
     if [[ "$status" == newer ]] && on_demand "$pkg"; then
@@ -1185,7 +1228,34 @@ fi
 n_group=0
 for group in "${!GROUP_PKGS[@]}"; do n_group=$((n_group + 1)); done
 TOTAL=$(( ${#Q_SIMPLE[@]} + ${#Q_AGENT[@]} + ${#Q_HEAVY[@]} + n_group + ${#Q_CHROMIUM[@]} ))
-info "$n_current up to date; $TOTAL to process: ${#Q_SIMPLE[@]} mechanical, ${#Q_AGENT[@]} agent, ${#Q_HEAVY[@]} heavy, $n_group group(s), ${#Q_CHROMIUM[@]} chromium"
+info "$n_current up to date; $TOTAL to process"
+print_queue() {
+    local title="$1" row pkg status old new group batch source note line
+    shift
+    (( $# )) || return 0
+    info "$title ($#):"
+    for row in "$@"; do
+        IFS=$'\037' read -r pkg status old new group batch source note <<<"$row"
+        case "$status" in
+            newer) line="$old -> $new" ;;
+            retry) line="retry $old -> $new" ;;
+            *)     line="$status $old${note:+ ($note)}" ;;
+        esac
+        [[ "$note" == slots:* ]] && line="$line  [${note#slots: }]"
+        printf '      %-36s %s\n' "$pkg" "$line"
+    done
+}
+print_queue "mechanical" "${Q_SIMPLE[@]}"
+print_queue "agent" "${Q_AGENT[@]}"
+for group in "${!GROUP_PKGS[@]}"; do
+    info "group $group -> ${GROUP_VER[$group]}:"
+    for p in ${GROUP_PKGS[$group]}; do printf '      %s\n' "$p"; done
+done
+print_queue "heavy" "${Q_HEAVY[@]}"
+if (( ${#Q_CHROMIUM[@]} )); then
+    info "chromium:"
+    for line in "${CHROMIUM_PENDING[@]}"; do printf '      %s\n' "$line"; done
+fi
 if (( ${#skipped[@]} )); then
     info "skipped:"
     for line in "${skipped[@]}"; do info "  $line"; done

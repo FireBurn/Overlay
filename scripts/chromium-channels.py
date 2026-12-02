@@ -6,8 +6,8 @@ changes little once it leaves Dev, so an ebuild follows its major version from
 slot to slot; only a new Dev major starts from a copy of the previous Dev ebuild.
 
 The channels only say which major each slot follows. The version is the newest
-release of that major that chromium-tarballs has published a source tarball
-for; a major with no tarball yet leaves its slot as it is.
+release of that major, not newer than the channel's, that chromium-tarballs has
+published a source tarball for; a major with no tarball yet leaves its slot as it is.
 
 Prints the file operations in the order they must be applied, or nothing when
 every slot is current. Exits 1 if the plan cannot be made.
@@ -57,8 +57,13 @@ def main():
     for slot, channel in CHANNELS.items():
         data = json.loads(fetch("https://chromiumdash.appspot.com/fetch_releases"
                                 f"?channel={channel}&platform=Linux&num=1"))
-        major = data[0]["version"].split(".")[0]
-        built = [v for v in have if v.split(".")[0] == major]
+        latest = data[0]["version"]
+        major = latest.split(".")[0]
+        # Two channels can sit on one major (Beta and Dev around a branch
+        # point); they still need different versions, so a later slot takes
+        # the newest tarball no newer than its own channel release.
+        built = [v for v in have if v.split(".")[0] == major
+                 and key(v) <= key(latest) and v not in targets.values()]
         if built:
             targets[slot] = max(built, key=key)
         else:
