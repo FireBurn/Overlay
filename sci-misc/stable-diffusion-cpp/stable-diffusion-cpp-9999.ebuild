@@ -91,6 +91,7 @@ BDEPEND="
 
 PATCHES=(
 	"${FILESDIR}/0003-model-loader-dequantize-int8-tensorwise-when-converting.patch"
+	"${FILESDIR}/0006-webp-encode-h.patch"
 )
 # 0004 is written for the pinned ggml, not the submodule master uses.
 if [[ ${PV} != 9999 ]]; then

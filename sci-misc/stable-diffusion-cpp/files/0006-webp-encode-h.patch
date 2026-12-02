@@ -1,0 +1,14 @@
+Subject: [PATCH] dgl: include <webp/encode.h> for animated WebP encoding
+
+The SD_USE_WEBP path uses WebPConfig, WebPPicture and WEBP_MAX_DIMENSION
+without including webp/encode.h, which fails to build with SD_WEBP=ON.
+--- a/src/dgl/ops/video_encoding.cpp
++++ b/src/dgl/ops/video_encoding.cpp
+@@ -15,6 +15,7 @@
+ #ifdef SD_USE_WEBP
+ #include <webp/decode.h>
+ #include <webp/mux.h>
++#include <webp/encode.h>
+ #endif
+ 
+ #ifdef SD_USE_WEBM

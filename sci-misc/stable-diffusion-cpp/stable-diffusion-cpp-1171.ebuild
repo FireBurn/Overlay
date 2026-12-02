@@ -11,9 +11,9 @@ if [[ ${PV} == 9999 ]]; then
 	EGIT_SUBMODULES=( 'ggml' )
 else
 	MY_BUILD="${PV#0_p}"
-	MY_COMMIT="b3319c0"
+	MY_COMMIT="f93d45b"
 	MY_PV="master-${MY_BUILD}-${MY_COMMIT}"
-	GGML_COMMIT="e9e6fe2c4c460eb7e6293c512acd6df777b4a7ac"
+	GGML_COMMIT="a30080c041b263044264b4dac3d043b3cdf6653b"
 	SRC_URI="
 		https://github.com/leejet/stable-diffusion.cpp/archive/refs/tags/${MY_PV}.tar.gz -> ${P}.tar.gz
 		https://github.com/leejet/ggml/archive/${GGML_COMMIT}.tar.gz -> ${PN}-ggml-${GGML_COMMIT:0:10}.tar.gz
@@ -91,6 +91,7 @@ BDEPEND="
 
 PATCHES=(
 	"${FILESDIR}/0003-model-loader-dequantize-int8-tensorwise-when-converting.patch"
+	"${FILESDIR}/0006-webp-encode-h.patch"
 )
 # 0004 and 0005 are written for the pinned ggml, not the submodule master uses.
 if [[ ${PV} != 9999 ]]; then
