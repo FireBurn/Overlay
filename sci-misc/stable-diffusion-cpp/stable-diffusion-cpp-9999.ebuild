@@ -98,6 +98,10 @@ if [[ ${PV} != 9999 ]]; then
 	PATCHES+=(
 		"${FILESDIR}/0004-vulkan-fa-cm1-shift-last-partial-kv-block.patch"
 	)
+else
+	PATCHES+=(
+		"${FILESDIR}/0007-ffmpeg-process-include-exception.patch"
+	)
 fi
 
 pkg_pretend() {
