@@ -13,16 +13,12 @@ Flash attention kernel, R9700: 5 query tokens at 34k tokens of q8_0 KV 257 -> 22
 
 Assisted-by: Claude Code (Claude Opus 5.5)
 ---
- ggml/src/ggml-vulkan/ggml-vulkan.cpp          |  7 +++-
- .../vulkan-shaders/flash_attn_base.glsl       |  2 +
- .../vulkan-shaders/flash_attn_cm1.comp        | 37 ++++++++++++++++---
- 3 files changed, 40 insertions(+), 6 deletions(-)
 
 diff --git a/ggml/src/ggml-vulkan/ggml-vulkan.cpp b/ggml/src/ggml-vulkan/ggml-vulkan.cpp
-index 8f34a4ef0..ea70e6552 100644
+index f59d0bbe6..77a28662a 100644
 --- a/ggml/src/ggml-vulkan/ggml-vulkan.cpp
 +++ b/ggml/src/ggml-vulkan/ggml-vulkan.cpp
-@@ -1455,6 +1455,10 @@ vk_fa_pipeline_state get_fa_pipeline_state(const vk_device& device, const vk_fa_
+@@ -1511,6 +1511,10 @@ vk_fa_pipeline_state get_fa_pipeline_state(const vk_device& device, const vk_fa_
      const bool old_amd_windows = device->vendor_id == VK_VENDOR_ID_AMD && device->driver_id == vk::DriverId::eAmdProprietary &&
                                   (device->architecture == AMD_GCN || device->architecture == AMD_RDNA1 || device->architecture == AMD_RDNA2);
  
@@ -33,34 +29,34 @@ index 8f34a4ef0..ea70e6552 100644
      uint32_t flags = (use_mask_opt      ? 1 : 0) |
                       (use_mask          ? 2 : 0) |
                       (use_logit_softcap ? 4 : 0) |
-@@ -1464,7 +1468,8 @@ vk_fa_pipeline_state get_fa_pipeline_state(const vk_device& device, const vk_fa_
+@@ -1519,7 +1523,8 @@ vk_fa_pipeline_state get_fa_pipeline_state(const vk_device& device, const vk_fa_
+                      (params.q_in_regs  ? 32 : 0) |
                       (params.flip       ? 64 : 0) |
                       (params.flip_direct ? 128 : 0) |
-                      (use_mq            ? 256 : 0) |
--                     (use_tiled_kv      ? 512 : 0);
-+                     (use_tiled_kv      ? 512 : 0) |
+-                     (use_kv_rows       ? 512 : 0);
++                     (use_kv_rows       ? 512 : 0) |
 +                     (p_transposed      ? 1024 : 0);
  
      const uint32_t subgroup_size = params.disable_subgroups ? 0 : params.subgroup_size;
  
 diff --git a/ggml/src/ggml-vulkan/vulkan-shaders/flash_attn_base.glsl b/ggml/src/ggml-vulkan/vulkan-shaders/flash_attn_base.glsl
-index 3e07e7f3a..3074f9df3 100644
+index 848798895..d1f4c7615 100644
 --- a/ggml/src/ggml-vulkan/vulkan-shaders/flash_attn_base.glsl
 +++ b/ggml/src/ggml-vulkan/vulkan-shaders/flash_attn_base.glsl
 @@ -37,6 +37,8 @@ const bool FLIP_DIRECT     = (Flags & 128) != 0;
- const bool USE_MQ          = (Flags & 256) != 0;
- // K/V are f16 scratch in 16x16 tiles (K row-major, V transposed): each fragment is one contiguous 512 byte load
- const bool TILED_KV        = (Flags & 512) != 0;
+ const bool USE_BIAS        = BiasBins != 0;
+ const bool USE_KV_ROWS     = (Flags & 512) != 0;
+ const bool GATHER_KV       = USE_SPARSE || USE_KV_ROWS;
 +// P is kept transposed in shared memory so coopmat operand loads are contiguous (AMD WMMA)
 +const bool P_TRANSPOSED    = (Flags & 1024) != 0;
- const bool USE_BIAS        = BiasBins != 0;
  
  // Round up head sizes to a multiple of 16, for coopmat1/coopmat2 paths
+ const uint32_t HSK_pad = (HSK + 15) & ~15;
 diff --git a/ggml/src/ggml-vulkan/vulkan-shaders/flash_attn_cm1.comp b/ggml/src/ggml-vulkan/vulkan-shaders/flash_attn_cm1.comp
-index c8c3d7932..b5d395506 100644
+index 6c14e9255..6736bd2ff 100644
 --- a/ggml/src/ggml-vulkan/vulkan-shaders/flash_attn_cm1.comp
 +++ b/ggml/src/ggml-vulkan/vulkan-shaders/flash_attn_cm1.comp
-@@ -50,7 +50,14 @@ const uint32_t qchunk_dtiles = 4;
+@@ -51,7 +51,14 @@ const uint32_t qchunk_dtiles = 4;
  const uint32_t qchunk_stride = qchunk_dtiles * 16 / 4 + 2;
  const uint32_t psh_size = Bc * psh_stride;
  const uint32_t qchunk_size = Q_IN_REGS ? Br * qchunk_stride : 0;
@@ -76,7 +72,7 @@ index c8c3d7932..b5d395506 100644
  
  // Avoid padding for hsk==256 to make it fit in 48KB shmem.
  const uint32_t sfshstride = (HSK <= 128) ? (Br / 4 + 2) : Br / 4;
-@@ -515,14 +522,26 @@ void main() {
+@@ -546,14 +553,26 @@ void main() {
              [[unroll]] for (uint32_t r = 0; r < rows_per_thread; r += 4) {
                  const uint row = tile_row(r);
                  if (KV_bounds_check && j * Bc + col >= KV) {
@@ -105,7 +101,7 @@ index c8c3d7932..b5d395506 100644
                  }
              }
          }
-@@ -632,10 +651,18 @@ void main() {
+@@ -669,10 +688,18 @@ void main() {
                          coopMatLoad(QMat, kvsh, v_tile_offset, kvsh_stride, gl_CooperativeMatrixLayoutRowMajor);
                      }
  
