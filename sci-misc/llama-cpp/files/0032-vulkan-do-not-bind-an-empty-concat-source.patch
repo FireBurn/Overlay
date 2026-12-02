@@ -1,0 +1,22 @@
+From: Mike Lothian <mike@fireburn.co.uk>
+Subject: [PATCH] vulkan : do not bind an empty concat source
+
+A zero sized buffer range is invalid; RADV asserts on it.
+
+Assisted-by: Claude Code (Claude Sonnet 5.5)
+---
+diff --git a/ggml/src/ggml-vulkan/ggml-vulkan.cpp b/ggml/src/ggml-vulkan/ggml-vulkan.cpp
+--- a/ggml/src/ggml-vulkan/ggml-vulkan.cpp
++++ b/ggml/src/ggml-vulkan/ggml-vulkan.cpp
+@@ -11796,7 +11804,10 @@
+         0,
+         0.0f, 0.0f, op_params[0],
+     }};
+-    ggml_vk_op_f32<vk_op_concat_push_constants>(ctx, subctx, src0, src1, nullptr, nullptr, dst, GGML_OP_CONCAT, std::move(pc));
++    // an empty source is never read, but can't be bound
++    const ggml_tensor * bind0 = ggml_is_empty(src0) ? src1 : src0;
++    const ggml_tensor * bind1 = ggml_is_empty(src1) ? src0 : src1;
++    ggml_vk_op_f32<vk_op_concat_push_constants>(ctx, subctx, bind0, bind1, nullptr, nullptr, dst, GGML_OP_CONCAT, std::move(pc));
+ }
+ 
+ void ggml_vk_upscale(ggml_backend_vk_context * ctx, vk_context& subctx, const ggml_tensor * src0, ggml_tensor * dst) {

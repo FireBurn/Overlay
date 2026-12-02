@@ -1,0 +1,22 @@
+From: Mike Lothian <mike@fireburn.co.uk>
+Subject: [PATCH] vulkan : fix gated delta net replay binding count with coopmat
+
+The state output binding is only declared by the scalar shader.
+
+Assisted-by: Claude Code (Claude Sonnet 5.5)
+---
+diff --git a/ggml/src/ggml-vulkan/ggml-vulkan.cpp b/ggml/src/ggml-vulkan/ggml-vulkan.cpp
+--- a/ggml/src/ggml-vulkan/ggml-vulkan.cpp
++++ b/ggml/src/ggml-vulkan/ggml-vulkan.cpp
+@@ -11615,6 +11618,11 @@
+         ggml_vk_dispatch_pipeline(ctx, subctx, pipeline,
+             {src_buf[0], src_buf[1], src_buf[2], src_buf[3], src_buf[4], src_buf[5], dst_buf},
+             pc, groups);
++    } else if (use_cm) {
++        ggml_vk_dispatch_pipeline(ctx, subctx, pipeline,
++            {src_buf[0], src_buf[1], src_buf[2], src_buf[3], src_buf[4], src_buf[5], dst_buf,
++             src_buf[6], src_buf[7], src_buf[8], src_buf[9]},
++            pc, groups);
+     } else {
+         ggml_vk_dispatch_pipeline(ctx, subctx, pipeline,
+             {src_buf[0], src_buf[1], src_buf[2], src_buf[3], src_buf[4], src_buf[5], dst_buf,

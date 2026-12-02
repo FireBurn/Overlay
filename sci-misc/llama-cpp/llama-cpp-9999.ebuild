@@ -107,6 +107,12 @@ PATCHES=(
 	"${FILESDIR}/0024-vulkan-use-the-integer-mat-vec-for-q6_K-with-three-o.patch"
 	"${FILESDIR}/9999/0025-vulkan-compute-two-rows-per-workgroup-in-the-integer.patch"
 	"${FILESDIR}/0027-vulkan-split-the-K-V-range-of-multi-row-flash-attent.patch"
+	"${FILESDIR}/0028-vulkan-no-tiled-K-V-scratch-with-the-flipped-flash-a.patch"
+	"${FILESDIR}/0029-vulkan-do-not-share-the-flash-attention-K-V-pass-with.patch"
+	"${FILESDIR}/0030-vulkan-bind-the-right-buffers-for-cooperative-matrix.patch"
+	"${FILESDIR}/0031-vulkan-wrap-add_id-rows-across-workgroup-dimensions.patch"
+	"${FILESDIR}/0032-vulkan-do-not-bind-an-empty-concat-source.patch"
+	"${FILESDIR}/0033-vulkan-only-allow-large-tensors-on-64-bit-indexing-p.patch"
 )
 
 pkg_setup() {

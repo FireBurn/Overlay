@@ -906,6 +906,11 @@ PATCHES=(
 	"${FILESDIR}/0020-vulkan-hoist-loop-invariants-in-the-Q4_K-and-Q5_K-in.patch"
 	"${FILESDIR}/0021-vulkan-keep-P-transposed-in-shared-memory-for-the-co.patch"
 	"${FILESDIR}/0022-hip-allow-host-constexpr-use-of-physical-warp-size.patch"
+	"${FILESDIR}/0028-vulkan-no-tiled-K-V-scratch-with-the-flipped-flash-a.patch"
+	"${FILESDIR}/0030-vulkan-bind-the-right-buffers-for-cooperative-matrix.patch"
+	"${FILESDIR}/0031-vulkan-wrap-add_id-rows-across-workgroup-dimensions.patch"
+	"${FILESDIR}/0032-vulkan-do-not-bind-an-empty-concat-source.patch"
+	"${FILESDIR}/0033-vulkan-only-allow-large-tensors-on-64-bit-indexing-p.patch"
 )
 
 pkg_setup() {

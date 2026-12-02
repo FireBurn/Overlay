@@ -1,0 +1,35 @@
+From: Mike Lothian <mike@fireburn.co.uk>
+Subject: [PATCH] vulkan : do not share the flash attention K/V pass with an
+ indexed bias
+
+The multi-query pass looks the bias up by tile row rather than by query row, so
+an indexed bias without sinks and 2 to 8 query rows gave wrong results.
+
+Assisted-by: Claude Code (Claude Sonnet 5.5)
+---
+--- a/ggml/src/ggml-vulkan/ggml-vulkan.cpp
++++ b/ggml/src/ggml-vulkan/ggml-vulkan.cpp
+@@ -9203,7 +9203,8 @@
+         static const bool disable_mq = getenv("GGML_VK_FA_DISABLE_MQ") != nullptr;
+         const float mq_max_bias = ((const float *) dst->op_params)[1];
+         if (!disable_mq && gqa_ratio > 1 && neq1 > 1 && neq1 <= 8 && neq3 == 1 && nem3 <= 1 &&
+-            tuning_params.path == FA_COOPMAT1 && sinks == nullptr && mq_max_bias == 0.0f && mask != nullptr) {
++            tuning_params.path == FA_COOPMAT1 && sinks == nullptr && mq_max_bias == 0.0f && mask != nullptr &&
++            bias_bins == 0) { // the shared pass indexes the bias by tile row, not by query
+             gqa_nq = (uint32_t)neq1;
+             N = gqa_nq * gqa_ratio;
+             tuning_params = get_fa_tuning_params(ctx->device, HSK, HSV, N, KV, k_type_eff, v_type_eff, f32acc, qk_ratio);
+--- a/tests/test-backend-ops.cpp
++++ b/tests/test-backend-ops.cpp
+@@ -15090,6 +15090,11 @@
+     test_cases.emplace_back(new test_flash_attn_ext(128, 128, 8, {4, 1},  512, 8, true, false, 0, 0, GGML_PREC_F32, GGML_TYPE_F16, GGML_TYPE_F16, {0, 1, 2, 3}, true, true));
+     test_cases.emplace_back(new test_flash_attn_ext(64,  64,  4, {1, 1},  512, 1, true, false, 0, 0, GGML_PREC_F32, GGML_TYPE_Q8_0, GGML_TYPE_Q8_0, {0, 1, 2, 3}, true, true));
+ 
++    // indexed bias without sinks and a few query rows
++    for (int64_t nb : { 2, 5, 8 }) {
++        test_cases.emplace_back(new test_flash_attn_ext_indexed_bias(128, 8, 3, 8192, nb, 1, 33, false, false, GGML_TYPE_Q4_0));
++    }
++
+     // large-KV F16 cases (Qwen3.6-27B geometry and a llama-class control): the upstream matrix
+     // stops at kv=1024, blind to long-context FA bugs (e.g. the oneDNN SDPA ordering race on BMG).
+     for (int64_t kv : { 4096, 16384 }) {

@@ -1,0 +1,46 @@
+From: Mike Lothian <mike@fireburn.co.uk>
+Subject: [PATCH] vulkan : only allow large tensors on 64-bit indexing paths
+
+Only matmul weights are dispatched with 64-bit indexing pipelines, but
+supports_op dropped the buffer range limit for every op and source.
+
+Assisted-by: Claude Code (Claude Sonnet 5.5)
+---
+diff --git a/ggml/src/ggml-vulkan/ggml-vulkan.cpp b/ggml/src/ggml-vulkan/ggml-vulkan.cpp
+--- a/ggml/src/ggml-vulkan/ggml-vulkan.cpp
++++ b/ggml/src/ggml-vulkan/ggml-vulkan.cpp
+@@ -16913,13 +16924,17 @@
+     const bool uses_bda = (op->op == GGML_OP_IM2COL || op->op == GGML_OP_IM2COL_3D) &&
+                           device->shader_int64 && device->buffer_device_address;
+ 
+-    auto const & tensor_size_supported = [&](size_t tensor_size) {
++    // only the matmul weights are bound to pipelines created with 64-bit indexing
++    const bool has_64b_src0 = device->shader_64b_indexing &&
++                              (op->op == GGML_OP_MUL_MAT || op->op == GGML_OP_MUL_MAT_ID);
++
++    auto const & tensor_size_supported = [&](size_t tensor_size, bool is_64b) {
+         if (tensor_size > device->max_buffer_size) {
+             return false;
+         }
+         // For im2col shaders using BDA, maxStorageBufferRange limit doesn't apply.
+-        // If shader64BitIndexing is enabled, maxStorageBufferRange limit doesn't apply.
+-        if (!uses_bda && !device->shader_64b_indexing) {
++        // Nor for tensors accessed through 64-bit indexing pipelines.
++        if (!uses_bda && !is_64b) {
+             if (tensor_size > device->properties.limits.maxStorageBufferRange) {
+                 return false;
+             }
+@@ -16929,11 +16944,11 @@
+     // non-compute ops are never executed here; their size is bounded by the buffer allocation limit
+     const bool non_compute = ggml_op_is_empty(op->op);
+     for (int i = 0; i < GGML_MAX_SRC; i++) {
+-        if (op->src[i] && !non_compute && !tensor_size_supported(ggml_nbytes(op->src[i]))) {
++        if (op->src[i] && !non_compute && !tensor_size_supported(ggml_nbytes(op->src[i]), has_64b_src0 && i == 0)) {
+             return false;
+         }
+     }
+-    if (!non_compute && !tensor_size_supported(ggml_nbytes(op))) {
++    if (!non_compute && !tensor_size_supported(ggml_nbytes(op), false)) {
+         return false;
+     }
+ 

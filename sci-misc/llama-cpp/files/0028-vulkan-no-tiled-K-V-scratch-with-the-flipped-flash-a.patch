@@ -1,0 +1,21 @@
+From: Mike Lothian <mike@fireburn.co.uk>
+Subject: [PATCH] vulkan : no tiled K/V scratch with the flipped flash attention
+
+The flipped shader reads the dequantized K/V scratch as plain rows, but the
+tiled layout was still selected for it. With quantized K and V and 64 or more
+query rows this produced wrong output (garbage text with q8_0 K/V).
+
+Assisted-by: Claude Code (Claude Sonnet 5.5)
+---
+--- a/ggml/src/ggml-vulkan/ggml-vulkan.cpp
++++ b/ggml/src/ggml-vulkan/ggml-vulkan.cpp
+@@ -9297,7 +9297,8 @@
+                         && (ctx->device->architecture != vk_device_architecture::AMD_GCN || HSK > 256 || HSV > 256);
+     // coopmat1 reads the f16 scratch as 16x16 tiles, one contiguous fragment per load
+     const bool use_tiled_kv = use_dequant_kv && !kv_raw_strided && !use_sparse && aligned && gqa_nq == 1 &&
+-                              tuning_params.path == FA_COOPMAT1 && !tuning_params.shmem_staging &&
++                              // the flipped path reads the scratch as plain rows
++                              !tuning_params.flip && tuning_params.path == FA_COOPMAT1 && !tuning_params.shmem_staging &&
+                               HSK % 16 == 0 && HSV % 16 == 0 && KV % 16 == 0 &&
+                               ctx->device->pipeline_dequant_ktile[k->type] != nullptr &&
+                               ctx->device->pipeline_dequant_vtile[v->type] != nullptr;
