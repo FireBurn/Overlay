@@ -56,13 +56,13 @@ NPM_PKGS="
 	@discordjs/rest@2.6.3
 	@discordjs/util@1.2.0
 	@discordjs/ws@1.2.3
-	@earendil-works/design-tokens@0.1.0
+	@earendil-works/design-tokens@0.1.2
 	@earendil-works/elanor-fonts@0.1.0
 	@earendil-works/elanor-icons-react@0.1.0
-	@earendil-works/elanor-react@0.1.0
-	@earendil-works/elanor-react@0.1.1
+	@earendil-works/elanor-react@0.1.4
 	@earendil-works/gondolin@0.14.0
 	@earendil-works/gondolin-krun-runner-linux-x64@0.14.0|amd64
+	@earendil-works/pi-images@0.1.1
 	@emnapi/runtime@1.11.3
 	@esbuild/linux-arm64@0.28.2|arm64
 	@esbuild/linux-x64@0.28.2|amd64
@@ -70,6 +70,7 @@ NPM_PKGS="
 	@floating-ui/dom@1.8.0
 	@floating-ui/react-dom@2.1.9
 	@floating-ui/utils@0.2.12
+	@fontsource-variable/inter@5.3.0
 	@google/genai@3.6.1
 	@img/colour@1.1.0
 	@img/sharp-libvips-linux-arm64@1.3.4|arm64
@@ -81,10 +82,11 @@ NPM_PKGS="
 	@img/sharp-linuxmusl-arm64@0.35.5|arm64,elibc_musl
 	@img/sharp-linuxmusl-x64@0.35.5|amd64,elibc_musl
 	@img/sharp-wasm32@0.35.5
-	@isaacs/nonrecursive-glob-match@1.0.3
+	@isaacs/nonrecursive-glob-match@1.1.0
 	@jridgewell/resolve-uri@3.1.2
 	@jridgewell/sourcemap-codec@1.5.5
 	@jridgewell/trace-mapping@0.3.9
+	@mermaid-js/tiny@12.4.0
 	@oh-my-pi/omptype@18.13.3
 	@oxc-project/types@0.154.0
 	@poppinss/colors@4.1.6
@@ -175,7 +177,7 @@ NPM_PKGS="
 	convert-source-map@2.0.0
 	cookie@1.1.1
 	cpu-features@0.0.10
-	cross-spawn@7.0.6
+	cross-spawn@7.1.2
 	csstype@3.2.3
 	data-uri-to-buffer@4.0.1
 	debug@4.4.3
@@ -249,7 +251,7 @@ NPM_PKGS="
 	marked-cjk-friendly@0.1.2
 	mimic-response@3.1.0
 	miniflare@5.20261023.2-beta
-	minimatch@11.0.3
+	minimatch@11.0.9
 	minimist@1.2.8
 	mkdirp-classic@0.5.3
 	ms@2.1.3
