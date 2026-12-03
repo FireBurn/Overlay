@@ -208,9 +208,9 @@ NPM_PKGS="
 	@mobilewright/driver-mobilenext@0.0.53
 	@mobilewright/inspector@0.0.53
 	@mobilewright/protocol@0.0.53
-	@modelcontextprotocol/client@2.0.0
+	@modelcontextprotocol/client@2.2.0
 	@modelcontextprotocol/client@2.4.0
-	@modelcontextprotocol/core@2.0.0
+	@modelcontextprotocol/core@2.2.0
 	@modelcontextprotocol/core@2.4.0
 	@modelcontextprotocol/ext-apps@1.7.5
 	@modelcontextprotocol/sdk@1.32.2
@@ -294,6 +294,7 @@ NPM_PKGS="
 	@opentelemetry/sdk-trace-base@2.5.0
 	@opentelemetry/sdk-trace-node@2.10.0
 	@opentelemetry/semantic-conventions@1.36.0
+	@opentelemetry/semantic-conventions@1.45.0
 	@opentui/core@0.5.10
 	@opentui/core-linux-arm64@0.5.10|arm64
 	@opentui/core-linux-arm64-musl@0.5.10|arm64,elibc_musl
@@ -607,16 +608,23 @@ NPM_PKGS="
 	@vitest/eslint-plugin@1.3.4
 	@vitest/expect@1.6.1
 	@vitest/expect@3.2.7
+	@vitest/expect@4.1.12
 	@vitest/mocker@3.2.7
+	@vitest/mocker@4.1.12
 	@vitest/pretty-format@3.2.7
+	@vitest/pretty-format@4.1.12
 	@vitest/runner@1.6.1
 	@vitest/runner@3.2.7
+	@vitest/runner@4.1.12
 	@vitest/snapshot@1.6.1
 	@vitest/snapshot@3.2.7
+	@vitest/snapshot@4.1.12
 	@vitest/spy@1.6.1
 	@vitest/spy@3.2.7
+	@vitest/spy@4.1.12
 	@vitest/utils@1.6.1
 	@vitest/utils@3.2.7
+	@vitest/utils@4.1.12
 	@vscode/vsce@3.9.2
 	@vscode/vsce-sign@2.0.9
 	@vscode/vsce-sign-linux-arm64@2.0.6|arm64
@@ -762,6 +770,7 @@ NPM_PKGS="
 	ccount@2.0.1
 	chai@4.5.0
 	chai@5.2.0
+	chai@6.3.0
 	chalk@2.4.2
 	chalk@4.1.2
 	chalk@5.6.2
@@ -1049,6 +1058,7 @@ NPM_PKGS="
 	execa@9.6.1
 	expand-template@2.0.3
 	expect-type@1.2.1
+	expect-type@1.4.0
 	exponential-backoff@3.1.3
 	express@5.1.0
 	express@5.2.1
@@ -1571,6 +1581,7 @@ NPM_PKGS="
 	object.groupby@1.0.3
 	object.values@1.2.1
 	obliterator@2.0.5
+	obug@2.2.1
 	on-exit-leak-free@2.1.2
 	on-finished@2.4.1
 	once@1.4.0
@@ -1883,6 +1894,7 @@ NPM_PKGS="
 	stackback@0.0.2
 	statuses@2.0.2
 	std-env@3.9.0
+	std-env@4.3.0
 	stdin-discarder@0.2.2
 	stop-iteration-iterator@1.1.0
 	stream-browserify@3.0.0
@@ -1972,6 +1984,7 @@ NPM_PKGS="
 	tinypool@0.8.4
 	tinypool@1.1.1
 	tinyrainbow@2.0.0
+	tinyrainbow@3.2.0
 	tinyspy@2.2.1
 	tinyspy@4.0.3
 	tlds@1.261.0
@@ -2083,6 +2096,7 @@ NPM_PKGS="
 	vite-node@3.2.4
 	vitest@1.6.1
 	vitest@3.2.7
+	vitest@4.1.12
 	vm-browserify@1.1.2
 	w3c-keyname@2.2.8
 	w3c-xmlserializer@5.0.0
