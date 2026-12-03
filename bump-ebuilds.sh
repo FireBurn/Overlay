@@ -613,39 +613,37 @@ cleanup() {
 trap cleanup EXIT
 trap 'exit 130' INT TERM HUP
 
-# Whether the agent's model server answers; checked once per run.
+# Whether the agent's model server answers. Checked before every agent run
+# because it can crash mid-run; once it stays down it is not waited for again.
 AGENT_UP=""
 HANDOFF=()
-agent_available() {
-    local url
-    if [[ -z "$AGENT_UP" ]]; then
-        url="$(python3 -c 'import json, os, sys
+agent_url() {
+    python3 -c 'import json, os
 c = json.load(open(os.path.expanduser("~/.config/opencode/opencode.json")))
 prov = c["model"].split("/")[0]
-print(c["provider"][prov]["options"]["baseURL"].removesuffix("/v1"))' 2>/dev/null)"
-        if [[ -z "$url" ]] || curl -sf -m 10 "$url/health" >/dev/null; then
-            AGENT_UP=1
-        else
-            echo "ERROR: the agent's model server at $url is not answering; the prompts are written to $RUN_DIR/handoff/ for someone else to work through" >&2
-            AGENT_UP=0
-            return 1
-        fi
-    fi
-    [[ "$AGENT_UP" == 1 ]]
+print(c["provider"][prov]["options"]["baseURL"].removesuffix("/v1"))' 2>/dev/null
 }
 
-# Wait up to ten minutes for the model server to answer again.
+# Wait up to ten minutes for the model server to answer.
 agent_available_force() {
     local i url
-    url="$(python3 -c 'import json, os
-c = json.load(open(os.path.expanduser("~/.config/opencode/opencode.json")))
-prov = c["model"].split("/")[0]
-print(c["provider"][prov]["options"]["baseURL"].removesuffix("/v1"))' 2>/dev/null)"
+    url="$(agent_url)"
     [[ -z "$url" ]] && return 0
     for i in $(seq 20); do
         curl -sf -m 10 "$url/health" >/dev/null && return 0
         sleep 30
     done
+    return 1
+}
+
+agent_available() {
+    local url
+    url="$(agent_url)"
+    [[ -z "$url" ]] || curl -sf -m 10 "$url/health" >/dev/null && return 0
+    [[ "$AGENT_UP" == 0 ]] && return 1
+    agent_available_force && return 0
+    echo "ERROR: the agent's model server at $url is not answering; the prompts are written to $RUN_DIR/handoff/ for someone else to work through" >&2
+    AGENT_UP=0
     return 1
 }
 
