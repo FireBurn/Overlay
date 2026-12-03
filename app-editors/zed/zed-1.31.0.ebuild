@@ -17,9 +17,9 @@ CRATES="
 	adler2@2.0.1
 	adler32@1.2.0
 	aes@0.8.4
-	agent-client-protocol-derive@5.3.0
-	agent-client-protocol-schema@1.18.0
-	agent-client-protocol@5.3.0
+	agent-client-protocol-derive@5.5.1
+	agent-client-protocol-schema@1.21.2
+	agent-client-protocol@5.5.1
 	ahash@0.8.12
 	aho-corasick@1.1.3
 	aliasable@0.1.3
@@ -86,37 +86,38 @@ CRATES="
 	av-scenechange@0.14.1
 	av1-grain@0.2.4
 	avif-serialize@0.8.6
-	aws-config@1.8.14
-	aws-credential-types@1.2.12
+	aws-config@1.13.3
+	aws-credential-types@1.3.1
 	aws-lc-rs@1.19.0
 	aws-lc-sys@0.47.0
-	aws-runtime@1.7.0
-	aws-sdk-bedrockruntime@1.125.0
-	aws-sdk-kinesis@1.100.0
-	aws-sdk-s3@1.123.0
-	aws-sdk-sso@1.94.0
-	aws-sdk-ssooidc@1.96.0
-	aws-sdk-sts@1.98.0
-	aws-sigv4@1.4.0
-	aws-smithy-async@1.2.14
-	aws-smithy-checksums@0.64.4
-	aws-smithy-eventstream@0.60.20
-	aws-smithy-http-client@1.1.10
-	aws-smithy-http@0.63.4
-	aws-smithy-json@0.62.7
-	aws-smithy-observability@0.2.5
-	aws-smithy-query@0.60.15
-	aws-smithy-runtime-api-macros@1.0.0
-	aws-smithy-runtime-api@1.12.3
-	aws-smithy-runtime@1.10.1
-	aws-smithy-schema@0.1.0
-	aws-smithy-types@1.4.9
-	aws-smithy-xml@0.60.15
-	aws-types@1.3.12
+	aws-runtime@1.10.4
+	aws-sdk-bedrock@1.169.0
+	aws-sdk-bedrockruntime@1.156.0
+	aws-sdk-kinesis@1.133.0
+	aws-sdk-s3@1.161.0
+	aws-sdk-sso@1.122.0
+	aws-sdk-ssooidc@1.124.0
+	aws-sdk-sts@1.127.0
+	aws-sigv4@1.6.6
+	aws-smithy-async@1.3.1
+	aws-smithy-checksums@0.65.1
+	aws-smithy-eventstream@0.61.6
+	aws-smithy-http-client@1.5.3
+	aws-smithy-http@0.64.3
+	aws-smithy-json@0.65.1
+	aws-smithy-observability@0.3.1
+	aws-smithy-query@0.64.0
+	aws-smithy-runtime-api-macros@1.2.0
+	aws-smithy-runtime-api@1.22.0
+	aws-smithy-runtime@1.16.4
+	aws-smithy-schema@1.2.0
+	aws-smithy-types@1.9.4
+	aws-smithy-xml@0.64.1
+	aws-types@1.7.0
 	axum-core@0.3.4
 	axum@0.6.20
 	backtrace@0.3.76
-	base16ct@0.1.1
+	base16ct@1.0.0
 	base64-simd@0.8.0
 	base64@0.21.7
 	base64@0.22.1
@@ -136,6 +137,7 @@ CRATES="
 	bitflags@2.13.1
 	bitstream-io@4.9.0
 	block-buffer@0.10.4
+	block-buffer@0.12.1
 	block-padding@0.3.3
 	block2@0.5.1
 	block2@0.6.2
@@ -196,6 +198,7 @@ CRATES="
 	clap_derive@4.5.49
 	clap_lex@0.7.6
 	cmake@0.1.56
+	cmov@0.5.4
 	cobs@0.3.0
 	codespan-reporting@0.13.0
 	color_quant@1.1.0
@@ -207,6 +210,7 @@ CRATES="
 	concurrent-queue@2.5.0
 	console@0.16.3
 	console_error_panic_hook@0.1.7
+	const-oid@0.10.3
 	const-oid@0.9.6
 	const-random-macro@0.1.16
 	const-random@0.1.18
@@ -229,21 +233,22 @@ CRATES="
 	coreaudio-sys@0.2.18
 	cosmic-text@0.19.0
 	cpp_demangle@0.5.1
+	cpubits@0.1.1
 	cpufeatures@0.2.17
 	cpufeatures@0.3.0
-	cranelift-assembler-x64-meta@0.135.7
-	cranelift-assembler-x64@0.135.7
-	cranelift-bforest@0.135.7
-	cranelift-bitset@0.135.7
-	cranelift-codegen-meta@0.135.7
-	cranelift-codegen-shared@0.135.7
-	cranelift-codegen@0.135.7
-	cranelift-control@0.135.7
-	cranelift-entity@0.135.7
-	cranelift-frontend@0.135.7
-	cranelift-isle@0.135.7
-	cranelift-native@0.135.7
-	cranelift-srcgen@0.135.7
+	cranelift-assembler-x64-meta@0.135.9
+	cranelift-assembler-x64@0.135.9
+	cranelift-bforest@0.135.9
+	cranelift-bitset@0.135.9
+	cranelift-codegen-meta@0.135.9
+	cranelift-codegen-shared@0.135.9
+	cranelift-codegen@0.135.9
+	cranelift-control@0.135.9
+	cranelift-entity@0.135.9
+	cranelift-frontend@0.135.9
+	cranelift-isle@0.135.9
+	cranelift-native@0.135.9
+	cranelift-srcgen@0.135.9
 	crash-handler@0.8.0
 	crc-catalog@2.4.0
 	crc-fast@1.9.0
@@ -257,14 +262,15 @@ CRATES="
 	crossbeam-queue@0.3.12
 	crossbeam-utils@0.8.21
 	crunchy@0.2.4
-	crypto-bigint@0.4.9
-	crypto-bigint@0.5.5
+	crypto-bigint@0.7.11
 	crypto-common@0.1.6
+	crypto-common@0.2.2
 	cssparser-macros@0.7.1
 	cssparser@0.37.0
 	cssparser@0.38.0
 	ctor@1.0.12
 	ctrlc@3.5.0
+	ctutils@0.4.8
 	cursor-icon@1.2.0
 	cxx-build@1.0.187
 	cxx@1.0.187
@@ -289,8 +295,8 @@ CRATES="
 	debug-ignore@1.0.5
 	debugid@0.8.0
 	deflate64@0.1.10
-	der@0.6.1
 	der@0.7.10
+	der@0.8.3
 	deranged@0.5.4
 	derive_more-impl@2.1.1
 	derive_more@2.1.1
@@ -299,6 +305,7 @@ CRATES="
 	diff@0.1.13
 	diffy@0.4.2
 	digest@0.10.7
+	digest@0.11.3
 	dioxus-cli-config@0.7.10
 	dioxus-core-types@0.7.10
 	dioxus-core@0.7.10
@@ -323,10 +330,10 @@ CRATES="
 	dwrote@0.11.5
 	dyn-clone@1.0.20
 	ec4rs@1.2.0
-	ecdsa@0.14.8
+	ecdsa@0.17.0
 	either@1.15.0
 	elasticlunr-rs@3.0.2
-	elliptic-curve@0.12.3
+	elliptic-curve@0.14.3
 	email_address@0.2.9
 	embed-resource@3.0.6
 	embedded-io@0.4.0
@@ -368,11 +375,12 @@ CRATES="
 	fax_derive@0.2.0
 	fdeflate@0.3.7
 	fearless_simd@0.4.1
-	ff@0.12.1
+	ff@0.14.0
 	filedescriptor@0.8.3
 	filetime@0.2.29
 	find-msvc-tools@0.1.11
 	fixedbitset@0.5.7
+	flatbuffers@25.12.19
 	flate2@1.1.8
 	float-cmp@0.9.0
 	float-ord@0.3.2
@@ -439,7 +447,7 @@ CRATES="
 	goblin@0.9.3
 	gpu-allocator@0.28.0
 	granit-parser@2.1.0
-	group@0.12.1
+	group@0.14.0
 	guppy-workspace-hack@0.1.0
 	guppy@0.18.0
 	h2@0.3.27
@@ -470,6 +478,7 @@ CRATES="
 	hex@0.4.3
 	hkdf@0.12.4
 	hmac@0.12.1
+	hmac@0.13.0
 	home@0.5.11
 	hound@3.5.1
 	html5ever@0.39.0
@@ -485,6 +494,7 @@ CRATES="
 	httpdate@1.0.3
 	human_bytes@0.4.3
 	humantime@2.3.0
+	hybrid-array@0.4.15
 	hyper-rustls@0.27.9
 	hyper-timeout@0.5.2
 	hyper-tls@0.5.0
@@ -607,6 +617,7 @@ CRATES="
 	loop9@0.1.5
 	lru-slab@0.1.2
 	lru@0.16.4
+	lru@0.18.5
 	lyon_extra@1.1.0
 	lyon_geom@1.0.19
 	lyon_path@1.0.19
@@ -624,6 +635,7 @@ CRATES="
 	maybe-owned@0.3.4
 	maybe-rayon@0.1.1
 	md-5@0.10.6
+	md-5@0.11.0
 	mdbook@0.4.40
 	memchr@2.8.3
 	memfd@0.6.5
@@ -742,7 +754,7 @@ CRATES="
 	ouroboros@0.18.5
 	ouroboros_macro@0.18.5
 	outref@0.5.2
-	p256@0.11.1
+	p256@0.14.0
 	page_size@0.6.0
 	palette@0.7.6
 	palette_derive@0.7.6
@@ -766,6 +778,7 @@ CRATES="
 	peg-runtime@0.8.5
 	peg@0.8.5
 	pem-rfc7468@0.7.0
+	pem-rfc7468@1.0.0
 	pem@3.0.6
 	percent-encoding@2.3.2
 	perf-event-data@0.1.8
@@ -796,10 +809,10 @@ CRATES="
 	pin-project-lite@0.2.16
 	pin-project@1.1.10
 	pin-utils@0.1.0
-	piper@0.2.4
+	piper@0.2.5
 	pkcs1@0.7.5
 	pkcs8@0.10.2
-	pkcs8@0.9.0
+	pkcs8@0.11.0
 	pkg-config@0.3.32
 	plain@0.2.3
 	plist@1.10.0
@@ -823,6 +836,8 @@ CRATES="
 	presser@0.3.1
 	pretty_assertions@1.4.1
 	prettyplease@0.2.37
+	primefield@0.14.0
+	primeorder@0.14.0
 	proc-macro-crate@3.4.0
 	proc-macro-error-attr3@3.1.1
 	proc-macro-error-attr@1.0.4
@@ -853,8 +868,8 @@ CRATES="
 	pulldown-cmark-escape@0.10.1
 	pulldown-cmark@0.10.3
 	pulldown-cmark@0.13.6
-	pulley-interpreter@48.0.7
-	pulley-macros@48.0.7
+	pulley-interpreter@48.0.9
+	pulley-macros@48.0.9
 	pxfm@0.1.25
 	qoi@0.4.1
 	quick-error@1.2.3
@@ -912,7 +927,7 @@ CRATES="
 	reqwest@0.11.27
 	reqwest@0.12.24
 	resvg@0.49.0
-	rfc6979@0.3.1
+	rfc6979@0.6.0
 	rgb@0.8.52
 	ring@0.17.14
 	rle-decode-fast@1.0.3
@@ -966,7 +981,7 @@ CRATES="
 	sea-query-binder@0.7.0
 	sea-query@0.32.7
 	seahash@4.1.0
-	sec1@0.3.0
+	sec1@0.8.1
 	seccompiler@0.5.0
 	secrecy@0.10.3
 	security-framework-sys@2.15.0
@@ -992,10 +1007,13 @@ CRATES="
 	serde_with_macros@3.22.0
 	serde_yaml@0.9.34+deprecated
 	serde_yaml_ng@0.10.0
+	serdect@0.4.3
 	sha-1@0.10.1
 	sha1@0.10.6
+	sha1@0.11.0
 	sha1_smol@1.0.1
 	sha2@0.10.9
+	sha2@0.11.1
 	sharded-slab@0.1.7
 	shell-words@1.1.0
 	shellexpand@3.1.1
@@ -1004,8 +1022,8 @@ CRATES="
 	shlex@2.0.1
 	signal-hook-registry@1.4.6
 	signal-hook@0.4.4
-	signature@1.6.4
 	signature@2.2.0
+	signature@3.0.0
 	simd-adler32@0.3.7
 	simd_cesu8@1.2.0
 	simd_helpers@0.1.0
@@ -1032,8 +1050,8 @@ CRATES="
 	spin@0.10.0
 	spin@0.9.8
 	spirv@0.4.0+sdk-1.4.341.0
-	spki@0.6.0
 	spki@0.7.3
+	spki@0.8.1
 	sqlformat@0.2.6
 	sqlx-core@0.8.6
 	sqlx-macros-core@0.8.6
@@ -1175,7 +1193,7 @@ CRATES="
 	tungstenite@0.28.0
 	typed-path@0.13.0
 	typeid@1.0.3
-	typenum@1.19.0
+	typenum@1.20.1
 	ucd-trie@0.1.7
 	uds@0.4.2
 	uds_windows@1.1.0
@@ -1247,22 +1265,22 @@ CRATES="
 	wasmparser@0.244.0
 	wasmparser@0.254.2
 	wasmprinter@0.254.2
-	wasmtime-c-api-impl@48.0.7
-	wasmtime-environ@48.0.7
-	wasmtime-internal-c-api-macros@48.0.7
-	wasmtime-internal-component-macro@48.0.7
-	wasmtime-internal-component-util@48.0.7
-	wasmtime-internal-core@48.0.7
-	wasmtime-internal-cranelift@48.0.7
-	wasmtime-internal-fiber@48.0.7
-	wasmtime-internal-jit-debug@48.0.7
-	wasmtime-internal-jit-icache-coherence@48.0.7
-	wasmtime-internal-unwinder@48.0.7
-	wasmtime-internal-versioned-export-macros@48.0.7
-	wasmtime-internal-wit-bindgen@48.0.7
+	wasmtime-c-api-impl@48.0.9
+	wasmtime-environ@48.0.9
+	wasmtime-internal-c-api-macros@48.0.9
+	wasmtime-internal-component-macro@48.0.9
+	wasmtime-internal-component-util@48.0.9
+	wasmtime-internal-core@48.0.9
+	wasmtime-internal-cranelift@48.0.9
+	wasmtime-internal-fiber@48.0.9
+	wasmtime-internal-jit-debug@48.0.9
+	wasmtime-internal-jit-icache-coherence@48.0.9
+	wasmtime-internal-unwinder@48.0.9
+	wasmtime-internal-versioned-export-macros@48.0.9
+	wasmtime-internal-wit-bindgen@48.0.9
 	wasmtime-wasi-io@48.0.7
 	wasmtime-wasi@48.0.7
-	wasmtime@48.0.7
+	wasmtime@48.0.9
 	wax@0.7.0
 	wayland-backend@0.3.15
 	wayland-client@0.31.11
@@ -1396,6 +1414,7 @@ CRATES="
 	wit-parser@0.227.1
 	wit-parser@0.244.0
 	wit-parser@0.254.2
+	wnaf@0.14.1
 	writeable@0.6.4
 	x11@2.21.0
 	x11rb-protocol@0.13.2
@@ -1505,14 +1524,14 @@ declare -A GIT_CRATES=(
 	[pet-winpython]='https://github.com/zed-industries/python-environment-tools;5aad7164bfc2a58977b103c8ef8fdd7302ed2e9f;python-environment-tools-%commit%/crates/pet-winpython'
 	[rodio]='https://github.com/RustAudio/rodio;3ee9745862279ce1d18db593155016e7ce024aeb;rodio-%commit%'
 	[trash]='https://github.com/zed-industries/trash-rs;41c6c800d884a89351f3b8856d12894cccee261d;trash-rs-%commit%'
-	[tree-sitter]='https://github.com/tree-sitter/tree-sitter;803c6ebaac27d69e1808b45058482e868d073ceb;tree-sitter-%commit%/lib'
+	[tree-sitter]='https://github.com/tree-sitter/tree-sitter;cf5d3a63f9fa069fc32b9a73dc28830e427d5ee0;tree-sitter-%commit%/lib'
 	[tree-sitter-cpp]='https://github.com/tree-sitter/tree-sitter-cpp;5cb9b693cfd7bfacab1d9ff4acac1a4150700609;tree-sitter-cpp-%commit%'
 	[tree-sitter-gitcommit]='https://github.com/zed-industries/tree-sitter-git-commit;88309716a69dd13ab83443721ba6e0b491d37ee9;tree-sitter-git-commit-%commit%'
 	[tree-sitter-go]='https://github.com/zed-industries/tree-sitter-go;6862a49e3c5a7567a6c576420e9a8f944e198a85;tree-sitter-go-%commit%'
 	[tree-sitter-gomod]='https://github.com/camdencheek/tree-sitter-go-mod;2e886870578eeba1927a2dc4bd2e2b3f598c5f9a;tree-sitter-go-mod-%commit%'
 	[tree-sitter-gowork]='https://github.com/zed-industries/tree-sitter-go-work;acb0617bf7f4fda02c6217676cc64acb89536dc7;tree-sitter-go-work-%commit%'
 	[tree-sitter-heex]='https://github.com/zed-industries/tree-sitter-heex;1dd45142fbb05562e35b2040c6129c9bca346592;tree-sitter-heex-%commit%'
-	[tree-sitter-language]='https://github.com/tree-sitter/tree-sitter;803c6ebaac27d69e1808b45058482e868d073ceb;tree-sitter-%commit%/crates/language'
+	[tree-sitter-language]='https://github.com/tree-sitter/tree-sitter;cf5d3a63f9fa069fc32b9a73dc28830e427d5ee0;tree-sitter-%commit%/crates/language'
 	[tree-sitter-md]='https://github.com/zed-industries/tree-sitter-markdown;b596e737286780d7bfa9fcddceaeeb754574b352;tree-sitter-markdown-%commit%'
 	[tree-sitter-typescript]='https://github.com/zed-industries/tree-sitter-typescript;e2c53597d6a5d9cf7bbe8dccde576fe1e46c5899;tree-sitter-typescript-%commit%'
 	[tree-sitter-yaml]='https://github.com/zed-industries/tree-sitter-yaml;baff0b51c64ef6a1fb1f8390f3ad6015b83ec13a;tree-sitter-yaml-%commit%'
@@ -1541,7 +1560,7 @@ declare -A GIT_CRATES=(
 )
 
 LLVM_COMPAT=( 22 23 )
-RUST_MIN_VER="1.98.1"
+RUST_MIN_VER="1.100.0"
 RUST_NEEDS_LLVM=1
 
 inherit cargo check-reqs desktop flag-o-matic llvm-r2 toolchain-funcs xdg
@@ -1684,7 +1703,7 @@ src_prepare() {
 	local WIN_CAP_GIT="windows-capture = { git = \"${zed_gh}/windows-capture.git\", rev = \"${WIN_CAP_COMMIT}\""
 	local WIN_CAP_PATH="windows-capture = \\{ path = \"${WORKDIR}/windows-capture-${WIN_CAP_COMMIT}\""
 
-	local TREE_SITTER_COMMIT="803c6ebaac27d69e1808b45058482e868d073ceb"
+	local TREE_SITTER_COMMIT="cf5d3a63f9fa069fc32b9a73dc28830e427d5ee0"
 	local ts_dir="${WORKDIR}/tree-sitter-${TREE_SITTER_COMMIT}"
 	local TREE_SITTER_LANGUAGE_GIT="tree-sitter-language = { git = \"${ts_url}\", rev = \"${TREE_SITTER_COMMIT}\""
 	local TREE_SITTER_LANGUAGE_PATH="tree-sitter-language = \\{ path = \"${ts_dir}/crates/language\""
