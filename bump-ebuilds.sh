@@ -1039,9 +1039,12 @@ bump_chromium() {
         printf '%s\n' "$plan" | sed 's/^/   /'
         if [[ "$DRY_RUN" == 0 ]]; then
             apply_chromium_plan "$plan" || { echo "ERROR: could not apply the Chromium plan" >&2; return 2; }
-            run_step "$CHROMIUM" manifest ebuild "$(chromium_ebuild stable)" manifest ||
-                { echo "ERROR: Chromium manifest failed" >&2; return 2; }
         fi
+    fi
+    # A resumed rotation may have stopped before its Manifest was written.
+    if [[ "$DRY_RUN" == 0 ]] && ! package_clean "$CHROMIUM"; then
+        run_step "$CHROMIUM" manifest ebuild "$(chromium_ebuild stable)" manifest ||
+            { echo "ERROR: Chromium manifest failed" >&2; return 2; }
     fi
     for slot in stable beta unstable; do
         e="$(chromium_ebuild "$slot")"; v="$(chromium_version "$e")"
