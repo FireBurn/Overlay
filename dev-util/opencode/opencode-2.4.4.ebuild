@@ -13,6 +13,9 @@ NPM_PKGS="
 	@ai-sdk/provider@3.0.8
 	@ai-sdk/provider-utils@4.0.23
 	@ampproject/remapping@2.3.0
+	@anomaly/tear@0.1.0
+	@anomaly/tear-cli-linux-arm64@0.1.0|arm64
+	@anomaly/tear-cli-linux-x64@0.1.0|amd64
 	@anthropic-ai/claude-agent-sdk@0.3.301
 	@anthropic-ai/claude-agent-sdk-linux-arm64@0.3.301|arm64
 	@anthropic-ai/claude-agent-sdk-linux-arm64-musl@0.3.301|arm64,elibc_musl
@@ -183,7 +186,6 @@ NPM_PKGS="
 	@dnd-kit/solid@0.5.0
 	@dnd-kit/state@0.5.0
 	@drizzle-team/brocli@0.12.0
-	@effect/opentelemetry@4.1.0
 	@effect/platform-node@4.1.0
 	@effect/platform-node-shared@4.1.0
 	@effect/sql-sqlite-bun@4.1.0
@@ -261,7 +263,6 @@ NPM_PKGS="
 	@img/sharp-wasm32@0.35.4
 	@img/sharp-wasm32@0.35.5
 	@internationalized/number@3.6.7
-	@isaacs/cliui@8.0.2
 	@isaacs/cliui@9.0.0
 	@isaacs/fs-minipass@4.0.1
 	@isaacs/string-locale-compare@1.1.0
@@ -348,33 +349,21 @@ NPM_PKGS="
 	@opencode/pty-linux-arm64-musl@0.6.0|arm64,elibc_musl
 	@opencode/pty-linux-x64-gnu@0.6.0|amd64
 	@opencode/pty-linux-x64-musl@0.6.0|amd64,elibc_musl
-	@opentelemetry/api@1.9.0
 	@opentelemetry/api@1.9.1
-	@opentelemetry/api-logs@0.219.0
 	@opentelemetry/api-logs@0.220.0
-	@opentelemetry/context-async-hooks@2.8.0
 	@opentelemetry/core@2.11.0
-	@opentelemetry/core@2.8.0
-	@opentelemetry/exporter-trace-otlp-http@0.219.0
 	@opentelemetry/instrumentation@0.220.0
-	@opentelemetry/otlp-exporter-base@0.219.0
-	@opentelemetry/otlp-transformer@0.219.0
 	@opentelemetry/resources@2.11.0
-	@opentelemetry/resources@2.8.0
-	@opentelemetry/sdk-logs@0.219.0
-	@opentelemetry/sdk-metrics@2.8.0
 	@opentelemetry/sdk-trace@2.11.0
 	@opentelemetry/sdk-trace-base@2.11.0
-	@opentelemetry/sdk-trace-base@2.8.0
-	@opentelemetry/sdk-trace-node@2.8.0
 	@opentelemetry/semantic-conventions@1.43.0
-	@opentui/core@0.9.9
-	@opentui/core-linux-arm64@0.9.9|arm64
-	@opentui/core-linux-arm64-musl@0.9.9|arm64,elibc_musl
-	@opentui/core-linux-x64@0.9.9|amd64
-	@opentui/core-linux-x64-musl@0.9.9|amd64,elibc_musl
-	@opentui/keymap@0.9.9
-	@opentui/solid@0.9.9
+	@opentui/core@0.9.12
+	@opentui/core-linux-arm64@0.9.12|arm64
+	@opentui/core-linux-arm64-musl@0.9.12|arm64,elibc_musl
+	@opentui/core-linux-x64@0.9.12|amd64
+	@opentui/core-linux-x64-musl@0.9.12|amd64,elibc_musl
+	@opentui/keymap@0.9.12
+	@opentui/solid@0.9.12
 	@opentunnel/client@0.6.1
 	@opentunnel/protocol@0.6.1
 	@oxc-parser/binding-linux-arm64-gnu@0.141.0|arm64
@@ -407,7 +396,6 @@ NPM_PKGS="
 	@pierre/theming@1.0.0
 	@pierre/theming@1.0.2
 	@pierre/trees@1.0.0-beta.6
-	@pkgjs/parseargs@0.11.0
 	@planetscale/database@1.19.0
 	@playwright/test@1.60.0
 	@poppinss/colors@4.1.6
@@ -599,6 +587,7 @@ NPM_PKGS="
 	@typescript/typescript-linux-x64@7.1.0-beta|amd64
 	@typescript/typescript6@6.0.2
 	@ungap/structured-clone@1.3.3
+	@valibot/to-json-schema@1.8.0
 	@vitejs/plugin-react@4.7.0
 	@webgpu/types@0.1.54
 	@xmldom/xmldom@0.8.14
@@ -612,6 +601,7 @@ NPM_PKGS="
 	abbrev@4.0.0
 	accepts@2.0.0
 	acorn@8.15.0
+	acorn@8.16.0
 	acorn@8.18.0
 	acorn-jsx@5.3.2
 	agent-base@6.0.2
@@ -804,7 +794,6 @@ NPM_PKGS="
 	drizzle-orm@1.0.0-rc.5-169397b
 	dunder-proto@1.0.1
 	duplexer2@0.1.4
-	eastasianwidth@0.2.0
 	ecdsa-sig-formatter@1.0.11
 	ee-first@1.1.1
 	effect@4.1.0
@@ -823,7 +812,6 @@ NPM_PKGS="
 	electron-winstaller@5.4.0
 	emoji-regex@10.6.0
 	emoji-regex@8.0.0
-	emoji-regex@9.2.2
 	emoji-regex-xs@2.0.1
 	encodeurl@2.0.0
 	end-of-stream@1.4.5
@@ -916,9 +904,8 @@ NPM_PKGS="
 	function.prototype.name@1.2.0
 	functions-have-names@1.2.3
 	fuzzysort@3.1.0
-	gaxios@7.1.3
 	gaxios@7.3.1
-	gcp-metadata@8.1.4
+	gcp-metadata@8.1.2
 	generator-function@2.0.1
 	gensync@1.0.0-beta.2
 	get-caller-file@2.0.5
@@ -931,7 +918,6 @@ NPM_PKGS="
 	get-tsconfig@4.14.3
 	github-slugger@2.0.0
 	gitlab-ai-provider@6.24.0
-	glob@10.5.0
 	glob@11.1.0
 	glob@13.0.5
 	glob@13.0.6
@@ -939,7 +925,7 @@ NPM_PKGS="
 	glob-parent@5.1.2
 	global-agent@3.0.0
 	globalthis@1.0.4
-	google-auth-library@10.5.0
+	google-auth-library@10.9.1
 	google-logging-utils@1.1.3
 	google-logging-utils@1.2.0
 	gopd@1.2.0
@@ -948,7 +934,6 @@ NPM_PKGS="
 	graphql@16.14.2
 	graphql-request@6.1.0
 	gray-matter@4.0.3
-	gtoken@8.0.0
 	h3@2.0.7
 	happy-dom@20.11.1
 	harfbuzzjs@0.10.0
@@ -1055,7 +1040,6 @@ NPM_PKGS="
 	isexe@3.1.5
 	isexe@4.0.0
 	isomorphic-ws@5.0.0
-	jackspeak@3.4.3
 	jackspeak@4.2.3
 	jake@10.9.4
 	jiti@2.7.0
@@ -1124,7 +1108,6 @@ NPM_PKGS="
 	longest-streak@3.1.0
 	lookup-closest-locale@6.2.0
 	lowercase-keys@2.0.0
-	lru-cache@10.4.3
 	lru-cache@11.5.2
 	lru-cache@5.1.1
 	lru-cache@6.0.0
@@ -1289,7 +1272,6 @@ NPM_PKGS="
 	path-is-absolute@1.0.1
 	path-key@3.1.1
 	path-parse@1.0.7
-	path-scurry@1.11.1
 	path-scurry@2.0.2
 	path-to-regexp@6.3.0
 	path-to-regexp@8.4.2
@@ -1330,7 +1312,7 @@ NPM_PKGS="
 	property-information@7.2.0
 	proxy-addr@2.0.8
 	proxy-from-env@1.1.0
-	psychoscript@0.3.0
+	psychoscript@0.9.0
 	pump@3.0.4
 	pupa@3.3.0
 	puppeteer-core@25.9.0
@@ -1390,7 +1372,6 @@ NPM_PKGS="
 	retry@0.12.0
 	reusify@1.1.0
 	rimraf@2.6.3
-	rimraf@5.0.10
 	roarr@2.15.4
 	robots-parser@3.0.1
 	rolldown@1.2.14
@@ -1483,7 +1464,6 @@ NPM_PKGS="
 	statuses@2.0.2
 	stop-iteration-iterator@1.1.0
 	string-width@4.2.3
-	string-width@5.1.2
 	string-width@7.2.0
 	string-width@8.2.2
 	string.prototype.codepointat@0.2.1
@@ -1590,6 +1570,7 @@ NPM_PKGS="
 	uqr@0.1.3
 	utf8-byte-length@1.0.5
 	util-deprecate@1.0.2
+	valibot@1.5.0
 	validate-npm-package-name@7.0.2
 	vary@1.1.2
 	vfile@6.0.3
@@ -1645,7 +1626,6 @@ NPM_PKGS="
 	wrangler@4.110.0
 	wrangler@4.156.2
 	wrap-ansi@7.0.0
-	wrap-ansi@8.1.0
 	wrap-ansi@9.0.2
 	wrappy@1.0.2
 	write-file-atomic@7.0.1
@@ -1678,6 +1658,10 @@ NPM_PKGS="
 	zwitch@2.0.4
 "
 NPM_STUB_PKGS="
+	@anomaly/tear-cli-darwin-arm64@0.1.0
+	@anomaly/tear-cli-darwin-x64@0.1.0
+	@anomaly/tear-cli-win32-arm64@0.1.0
+	@anomaly/tear-cli-win32-x64@0.1.0
 	@anthropic-ai/claude-agent-sdk-darwin-arm64@0.3.301
 	@anthropic-ai/claude-agent-sdk-darwin-x64@0.3.301
 	@anthropic-ai/claude-agent-sdk-win32-arm64@0.3.301
@@ -1845,10 +1829,10 @@ NPM_STUB_PKGS="
 	@opencode/pty-darwin-x64@0.6.0
 	@opencode/pty-win32-arm64@0.6.0
 	@opencode/pty-win32-x64@0.6.0
-	@opentui/core-darwin-arm64@0.9.9
-	@opentui/core-darwin-x64@0.9.9
-	@opentui/core-win32-arm64@0.9.9
-	@opentui/core-win32-x64@0.9.9
+	@opentui/core-darwin-arm64@0.9.12
+	@opentui/core-darwin-x64@0.9.12
+	@opentui/core-win32-arm64@0.9.12
+	@opentui/core-win32-x64@0.9.12
 	@oxc-parser/binding-android-arm-eabi@0.141.0
 	@oxc-parser/binding-android-arm64@0.141.0
 	@oxc-parser/binding-darwin-arm64@0.141.0
