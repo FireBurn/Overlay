@@ -1149,7 +1149,7 @@ VERSIONS="$RUN_DIR/versions.tsv"
 timed - version-check scripts/upstream-version.py "${WORK[@]}" >"$VERSIONS" ||
     die "scripts/upstream-version.py failed"
 
-# Several ebuilds, each in its own slot (SLOT="${PV}"): versions are added when
+# Ebuilds slotted by version (SLOT="${PV}"), even a lone one: versions are added when
 # a consumer needs one, so a newer upstream release is not a reason to bump.
 on_demand() {
     local f n=0
@@ -1158,7 +1158,7 @@ on_demand() {
         grep -q '^SLOT="${PV}"' "$f" || return 1
         n=$((n + 1))
     done
-    (( n > 1 ))
+    (( n > 0 ))
 }
 
 # One ebuild per package, none live: a plain rename can bump it.
