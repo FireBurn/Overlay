@@ -1,0 +1,18 @@
+--- a/build/config/compiler/BUILD.gn	2026-12-04 00:21:28.645488735 +0000
++++ b/build/config/compiler/BUILD.gn	2026-12-04 00:21:36.213562472 +0000
+@@ -677,14 +677,7 @@
+       cflags += [ "-Wa,--crel,--allow-experimental-crel" ]
+     }
+ 
+-    # TODO(crbug.com/587906184): Remove once issues are resolved.
+-    if (!is_wasm) {
+-      if (is_win) {
+-        cflags += [ "/clang:-fno-module-local-hints" ]
+-      } else {
+-        cflags += [ "-fno-module-local-hints" ]
+-      }
+-    }
++    # (removed; clang-23 does not know this flag)
+   }
+ 
+   # C23/C++ compiler flags setup.
