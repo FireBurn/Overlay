@@ -13,7 +13,7 @@ EAPI=8
 # Versions come from electron's DEPS file. NPM_PKGS comes from its yarn.lock:
 #   scripts/npm-deps.py electron/yarn.lock --ebuild <this ebuild>
 
-CHROMIUM_VER="156.0.8078.102"
+CHROMIUM_VER="156.0.8078.129"
 ELECTRON_NODE_VER="24.23.0"
 ELECTRON_NAN_COMMIT="675cefebca42410733da8a454c8d9391fcebfbc2"
 
@@ -874,7 +874,7 @@ inherit python-any-r1 chromium-rust toolchain-funcs
 DESCRIPTION="Build cross-platform desktop apps with JavaScript, HTML, and CSS"
 HOMEPAGE="https://www.electronjs.org/ https://github.com/electron/electron"
 SRC_URI="
-	https://commondatastorage.googleapis.com/chromium-browser-official/chromium-${CHROMIUM_VER}-lite.tar.xz
+	https://github.com/chromium-linux-tarballs/chromium-tarballs/releases/download/${CHROMIUM_VER}/chromium-${CHROMIUM_VER}-linux.tar.xz
 	https://github.com/electron/electron/archive/refs/tags/v${PV}.tar.gz -> ${P}.gh.tar.gz
 	https://github.com/nodejs/node/archive/refs/tags/v${ELECTRON_NODE_VER}.tar.gz
 		-> electron-node-${ELECTRON_NODE_VER}.gh.tar.gz
@@ -1080,7 +1080,7 @@ pkg_setup() {
 
 src_unpack() {
 	chromium_rust_unpack_crubit
-	unpack chromium-${CHROMIUM_VER}-lite.tar.xz
+	unpack chromium-${CHROMIUM_VER}-linux.tar.xz
 	unpack chromium-patches-copium-${COPIUM_COMMIT:0:10}.tar.gz
 
 	# Put Electron, Node.js and nan where gclient would check them out
@@ -1147,19 +1147,10 @@ remove_compiler_builtins() {
 }
 
 # @USAGE: <repo dir> <patch>
-# The -lite Chromium tarball has no tests or test data; skip the parts of a
+# The Chromium tarball leaves out some tests and test data; skip the parts of a
 # patch that touch files it does not ship (but never files the patch adds).
-# Cherry-picks for changes newer than the Chromium tarball, which is the newest
-# one Google published and is behind the version Electron pins. These are
-# Windows-only and do not apply to the older code.
-ELECTRON_SKIP_PATCHES=()
-
 electron_apply_patch() {
 	local repo=${1} patch=${2} file
-	if has "${patch##*/}" "${ELECTRON_SKIP_PATCHES[@]}"; then
-		einfo "  ${patch##*/}: skipped, see ELECTRON_SKIP_PATCHES"
-		return
-	fi
 	local git=( git -C "${repo}" apply --whitespace=nowarn -p1 )
 	if ! "${git[@]}" --check "${patch}" 2>/dev/null; then
 		local -a excludes=() created=()
@@ -1170,9 +1161,8 @@ electron_apply_patch() {
 			[[ -e ${repo}/${file} ]] || has "${file}" "${created[@]}" ||
 				excludes+=( --exclude="${file}" )
 		done < <("${git[@]}" --numstat "${patch}")
-		# the tarball is a different Chromium build from the one Electron
-		# pins, so a hunk against a test file that has moved is dropped; a
-		# source file that does not apply is still an error
+		# a hunk against a test file that has moved is dropped; a source
+		# file that does not apply is still an error
 		while IFS=$'\t' read -r _ _ file; do
 			[[ ${file} == *test*.cc || ${file} == *test*.h || ${file} == */test/* ]] || continue
 			"${git[@]}" --check "${excludes[@]}" --include="${file}" "${patch}" 2>/dev/null ||
@@ -1215,12 +1205,6 @@ for e in json.load(open("electron/patches/config.json")):
 src_prepare() {
 	chromium_rust_prepare_crubit
 	python_setup
-
-	# 45.6.0 updates refactor_expose_file_system_access_blocklist.patch against
-	# Chromium 156.0.8078.114, which has no tarball; use a patch made for the
-	# 156.0.8078.102 code
-	cp "${FILESDIR}/electron-45.6.0-refactor_expose_file_system_access_blocklist.patch" \
-		electron/patches/chromium/refactor_expose_file_system_access_blocklist.patch || die
 
 	# Electron's patches are made against pristine Chromium, apply them first
 	electron_apply_patches
@@ -1670,7 +1654,7 @@ src_configure() {
 
 	# 45.4 derives v8_embedder_string by running electron/script/v8-patch-fingerprint.py
 	# with the bundled hermetic Python, which bin-finder removes; the script also needs
-	# a V8 git checkout the -lite tarball does not ship. Set the same value ourselves
+	# a V8 git checkout the tarball does not ship. Set the same value ourselves
 	# from a hash of the v8 patch series so V8 code caches still invalidate when the
 	# patches change.
 	local v8_patch_dir="electron/patches/v8"
