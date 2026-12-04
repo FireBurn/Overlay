@@ -155,14 +155,9 @@ DESCRIPTION="Open-source version of Google Chrome web browser"
 HOMEPAGE="https://www.chromium.org/"
 PPC64_HASH="a85b64f07b489b8c6fdb13ecf79c16c56c560fc6"
 PATCH_V="${PV%%\.*}"
-COPIUM_COMMIT="b00f26bb5e0781020da5f830981472a142c6baf1"
 # 160 generates Rust bindings from C++ (orb sniffers) with Crubit's rs_bindings_from_cc.
 CRUBIT_EXTRA_BINS="rs_bindings_from_cc"
 SRC_URI="https://github.com/chromium-linux-tarballs/chromium-tarballs/releases/download/${PV}/chromium-${PV}-linux.tar.xz
-	!bundled-toolchain? (
-		https://codeberg.org/selfisekai/copium/archive/${COPIUM_COMMIT}.tar.gz
-			-> chromium-patches-copium-${COPIUM_COMMIT:0:10}.tar.gz
-	)
 	bundled-toolchain? (
 		https://commondatastorage.googleapis.com/chromium-browser-clang/Linux_x64/clang-${BUNDLED_CLANG_VER}.tar.xz
 			-> chromium-clang-${BUNDLED_CLANG_VER}.tar.xz
@@ -516,10 +511,6 @@ pkg_setup() {
 src_unpack() {
 	use bundled-toolchain || chromium_rust_unpack_crubit
 	unpack ${P}-linux.tar.xz
-	# These should only be required when we're not using the official toolchain
-	if use !bundled-toolchain; then
-		unpack chromium-patches-copium-${COPIUM_COMMIT:0:10}.tar.gz
-	fi
 
 	use pgo && unpack chromium-profiler-0.2.tar
 
@@ -669,7 +660,6 @@ src_prepare() {
 	else
 		# We don't need our toolchain patches if we're using the official toolchain
 
-		# Copium patches go here.
 		PATCHES+=(
 			"${FILESDIR}/cr158-libsync-src-__BEGIN_DECLS.patch"
 			"${FILESDIR}/cr158-system-crubit.patch"
