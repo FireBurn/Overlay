@@ -152,8 +152,11 @@ chromium_rust_prepare_crubit() {
 		ver_test "${RUST_SLOT}" -ge 1.100.0 && eapply "${FILESDIR}/crubit-rustc-1.100-api.patch"
 	fi
 	# Newer Crubit commits moved the constant to paths.rs; patch every file that defines it.
-	sed -i 's/const LIB_EXTENSION: &str = "a";/const LIB_EXTENSION: \&str = "so";/' \
-		cargo/build/absl.rs cargo/build/clang.rs cargo/build/paths.rs || die
+	local f
+	for f in cargo/build/{absl,clang,paths}.rs; do
+		[[ -f ${f} ]] || continue
+		sed -i 's/const LIB_EXTENSION: &str = "a";/const LIB_EXTENSION: \&str = "so";/' "${f}" || die
+	done
 	# The scanner uses lstat, which skips the symlinks we create to system libraries.
 	sed -i 's/let Ok(meta) = entry.metadata() else { continue };/let Ok(meta) = entry.path().metadata() else { continue };/' \
 		cargo/build/paths.rs || die
@@ -172,6 +175,24 @@ chromium_rust_prepare_crubit() {
 	# Same DenseMap `= {}` issue in a function parameter default.
 	sed -i 's/virtual_headers_contents_for_testing = {});/virtual_headers_contents_for_testing = llvm::DenseMap<HeaderName, std::string>());/' \
 		rs_bindings_from_cc/generate_bindings_and_metadata.h || die
+	# Newer Clang takes APValue& for isCXX11ConstantExpr; LLVM 23 takes a pointer.
+	if [[ -f rs_bindings_from_cc/macro_constants.cc ]]; then
+		sed -i 's/isCXX11ConstantExpr(ast_context, value)/isCXX11ConstantExpr(ast_context, \&value)/' \
+			rs_bindings_from_cc/macro_constants.cc || die
+	fi
+	# Same DenseMap issue for members omitted from the aggregate init.
+	if [[ -f rs_bindings_from_cc/cmdline.h ]]; then
+		sed -i -e 's/llvm::DenseMap<HeaderName, BazelLabel> headers_to_targets;/llvm::DenseMap<HeaderName, BazelLabel> headers_to_targets = llvm::DenseMap<HeaderName, BazelLabel>();/' \
+			-e 's/llvm::DenseMap<BazelLabel, llvm::StringSet<>> target_to_features;/llvm::DenseMap<BazelLabel, llvm::StringSet<>> target_to_features = llvm::DenseMap<BazelLabel, llvm::StringSet<>>();/' \
+			-e 's/llvm::DenseMap<BazelLabel, std::string> target_to_crate_name;/llvm::DenseMap<BazelLabel, std::string> target_to_crate_name = llvm::DenseMap<BazelLabel, std::string>();/' \
+			rs_bindings_from_cc/cmdline.h || die
+	fi
+	# The second formatting pass needs a nightly rustfmt, and Crubit panics
+	# rather than falling back when a stable one rejects --unstable-features.
+	if [[ -f common/token_stream_printer.rs ]]; then
+		sed -i 's/if file_lines.is_empty() {/if true || file_lines.is_empty() {/' \
+			common/token_stream_printer.rs || die
+	fi
 	popd >/dev/null || die
 }
 
