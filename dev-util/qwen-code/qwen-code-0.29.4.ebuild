@@ -108,15 +108,22 @@ NPM_PKGS="
 	@eslint-community/eslint-utils@4.9.1
 	@eslint-community/regexpp@4.12.1
 	@eslint/config-array@0.20.1
+	@eslint/config-array@0.21.2
 	@eslint/config-helpers@0.2.3
+	@eslint/config-helpers@0.4.2
 	@eslint/core@0.14.0
 	@eslint/core@0.15.2
+	@eslint/core@0.17.0
 	@eslint/eslintrc@2.1.4
 	@eslint/eslintrc@3.3.1
+	@eslint/eslintrc@3.3.7
 	@eslint/js@8.57.1
 	@eslint/js@9.29.0
+	@eslint/js@9.39.5
 	@eslint/object-schema@2.1.6
+	@eslint/object-schema@2.1.7
 	@eslint/plugin-kit@0.3.5
+	@eslint/plugin-kit@0.4.1
 	@fast-csv/format@4.3.5
 	@fast-csv/parse@4.3.6
 	@floating-ui/core@1.8.0
@@ -301,6 +308,10 @@ NPM_PKGS="
 	@opentui/core-linux-x64@0.5.10|amd64
 	@opentui/core-linux-x64-musl@0.5.10|amd64,elibc_musl
 	@opentui/react@0.5.10
+	@oxlint/binding-linux-arm64-gnu@1.96.0|arm64
+	@oxlint/binding-linux-arm64-musl@1.96.0|arm64,elibc_musl
+	@oxlint/binding-linux-x64-gnu@1.96.0|amd64
+	@oxlint/binding-linux-x64-musl@1.96.0|amd64,elibc_musl
 	@paralleldrive/cuid2@2.3.1
 	@pierre/diffs@1.5.2
 	@pierre/theme@2.0.0
@@ -1021,6 +1032,7 @@ NPM_PKGS="
 	escape-string-regexp@5.0.0
 	eslint@8.57.1
 	eslint@9.29.0
+	eslint@9.39.5
 	eslint-config-prettier@10.1.5
 	eslint-import-resolver-node@0.3.9
 	eslint-module-utils@2.12.1
@@ -1029,6 +1041,7 @@ NPM_PKGS="
 	eslint-plugin-import@2.32.0
 	eslint-plugin-license-header@0.8.0
 	eslint-plugin-notice@1.0.0
+	eslint-plugin-oxlint@1.96.0
 	eslint-plugin-react@7.37.5
 	eslint-plugin-react-hooks@5.2.0
 	eslint-scope@7.2.2
@@ -1604,6 +1617,7 @@ NPM_PKGS="
 	os-browserify@0.3.0
 	outvariant@1.4.3
 	own-keys@1.0.1
+	oxlint@1.96.0
 	p-limit@2.3.0
 	p-limit@3.1.0
 	p-limit@5.0.0
@@ -2303,6 +2317,21 @@ NPM_STUB_PKGS="
 	@opentui/core-darwin-x64@0.5.10
 	@opentui/core-win32-arm64@0.5.10
 	@opentui/core-win32-x64@0.5.10
+	@oxlint/binding-android-arm-eabi@1.96.0
+	@oxlint/binding-android-arm64@1.96.0
+	@oxlint/binding-darwin-arm64@1.96.0
+	@oxlint/binding-darwin-x64@1.96.0
+	@oxlint/binding-freebsd-x64@1.96.0
+	@oxlint/binding-linux-arm-gnueabihf@1.96.0
+	@oxlint/binding-linux-arm-musleabihf@1.96.0
+	@oxlint/binding-linux-ppc64-gnu@1.96.0
+	@oxlint/binding-linux-riscv64-gnu@1.96.0
+	@oxlint/binding-linux-riscv64-musl@1.96.0
+	@oxlint/binding-linux-s390x-gnu@1.96.0
+	@oxlint/binding-openharmony-arm64@1.96.0
+	@oxlint/binding-win32-arm64-msvc@1.96.0
+	@oxlint/binding-win32-ia32-msvc@1.96.0
+	@oxlint/binding-win32-x64-msvc@1.96.0
 	@rollup/rollup-android-arm-eabi@4.62.5
 	@rollup/rollup-android-arm64@4.62.5
 	@rollup/rollup-darwin-arm64@4.62.5
