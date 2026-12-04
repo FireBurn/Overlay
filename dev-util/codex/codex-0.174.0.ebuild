@@ -20,6 +20,7 @@ CRATES="
 	allocator-api2@0.2.21
 	alsa-sys@0.4.0
 	alsa@0.11.0
+	ambient-authority@0.0.2
 	android_system_properties@0.1.5
 	annotate-snippets@0.9.2
 	ansi-to-tui@8.0.1
@@ -137,6 +138,9 @@ CRATES="
 	cached_proc_macro@0.25.0
 	cached_proc_macro_types@0.1.1
 	calendrical_calculations@0.2.4
+	cap-fs-ext@3.4.6
+	cap-primitives@3.4.6
+	cap-std@3.4.6
 	caseless@0.2.2
 	castaway@0.2.4
 	cbc@0.1.2
@@ -163,7 +167,7 @@ CRATES="
 	clap_derive@4.5.55
 	clap_lex@1.0.0
 	clatter@2.2.0
-	clipboard-win@5.4.1
+	clipboard-win@5.4.3
 	clru@0.6.3
 	cmake@0.1.57
 	cmov@0.5.3
@@ -190,7 +194,7 @@ CRATES="
 	convert_case@0.10.0
 	convert_case@0.6.0
 	cookie-factory@0.3.3
-	cookie@0.18.1
+	cookie@0.18.3
 	cookie_store@0.22.1
 	core-foundation-sys@0.8.7
 	core-foundation@0.10.1
@@ -320,7 +324,7 @@ CRATES="
 	errno@0.3.14
 	error-code@3.3.2
 	etcetera@0.11.0
-	etherparse@0.21.0
+	etherparse@0.21.1
 	euclid@0.22.14
 	event-listener-strategy@0.5.4
 	event-listener@5.4.1
@@ -361,7 +365,8 @@ CRATES="
 	foldhash@0.2.0
 	foreign-types-shared@0.1.1
 	foreign-types@0.3.2
-	form_urlencoded@1.2.2
+	form_urlencoded@1.2.3
+	fs-set-times@0.20.3
 	fs_extra@1.3.0
 	fsevent-sys@4.1.0
 	fslock@0.2.1
@@ -531,6 +536,8 @@ CRATES="
 	intl-memoizer@0.5.3
 	intl_pluralrules@7.0.2
 	inventory@0.3.24
+	io-extras@0.18.4
+	io-lifetimes@2.0.4
 	io_tee@0.1.1
 	ipconfig@0.3.2
 	ipnet@2.11.0
@@ -603,6 +610,7 @@ CRATES="
 	matchers@0.2.0
 	matchit@0.8.4
 	matchit@0.9.1
+	maybe-owned@0.3.4
 	md-5@0.10.6
 	md-5@0.11.0
 	md5@0.8.0
@@ -626,6 +634,7 @@ CRATES="
 	ndk-context@0.1.1
 	ndk-sys@0.6.0+11769913
 	ndk@0.9.0
+	new_debug_unreachable@1.0.6
 	nibble_vec@0.1.0
 	nix@0.28.0
 	nix@0.29.0
@@ -652,6 +661,7 @@ CRATES="
 	num_enum_derive@0.7.6
 	num_threads@0.1.7
 	numtoa@0.2.4
+	oai-statsig-rust-client@0.1.1
 	oauth2@5.0.0
 	objc2-app-kit@0.3.2
 	objc2-audio-toolbox@0.3.2
@@ -733,6 +743,7 @@ CRATES="
 	phf_generator@0.11.3
 	phf_macros@0.11.3
 	phf_shared@0.11.3
+	phf_shared@0.14.0
 	pin-project-internal@1.1.10
 	pin-project-lite@0.2.16
 	pin-project@1.1.10
@@ -752,6 +763,7 @@ CRATES="
 	potential_utf@0.1.4
 	powerfmt@0.2.0
 	ppv-lite86@0.2.21
+	precomputed-hash@0.1.1
 	predicates-core@1.0.9
 	predicates-tree@1.0.12
 	predicates@3.1.3
@@ -881,6 +893,7 @@ CRATES="
 	rustc-hash@2.1.1
 	rustc_version@0.4.1
 	rusticata-macros@4.1.0
+	rustix-linux-procfs@0.1.1
 	rustix@0.38.44
 	rustix@1.1.4
 	rustls-native-certs@0.8.3
@@ -995,6 +1008,7 @@ CRATES="
 	stop-words@0.9.0
 	strck@1.0.0
 	streaming-iterator@0.1.9
+	string_cache@0.11.0
 	stringprep@0.1.5
 	strong_hash@0.1.0
 	strong_hash_derive@0.1.0
@@ -1143,7 +1157,7 @@ CRATES="
 	untrusted@0.9.0
 	ureq-proto@0.6.0
 	ureq@3.3.0
-	url@2.5.8
+	url@2.5.9
 	urlencoding@2.1.3
 	utf-8@0.7.6
 	utf8-zero@0.8.1
@@ -1264,6 +1278,7 @@ CRATES="
 	winresource@0.1.34
 	winsafe@0.0.19
 	winsplit@0.1.0
+	winx@0.36.4
 	wiremock@0.6.5
 	wit-bindgen-core@0.51.0
 	wit-bindgen-rust-macro@0.51.0
