@@ -11,9 +11,9 @@ if [[ ${PV} == 9999 ]]; then
 	EGIT_SUBMODULES=( 'ggml' )
 else
 	MY_BUILD="${PV#0_p}"
-	MY_COMMIT="5fdf590"
+	MY_COMMIT="f036d77"
 	MY_PV="master-${MY_BUILD}-${MY_COMMIT}"
-	GGML_COMMIT="a30080c041b263044264b4dac3d043b3cdf6653b"
+	GGML_COMMIT="5db9ef67837ac4595b7d1470ef8070bf6c69b0f3"
 	SRC_URI="
 		https://github.com/leejet/stable-diffusion.cpp/archive/refs/tags/${MY_PV}.tar.gz -> ${P}.tar.gz
 		https://github.com/leejet/ggml/archive/${GGML_COMMIT}.tar.gz -> ${PN}-ggml-${GGML_COMMIT:0:10}.tar.gz
@@ -98,6 +98,7 @@ if [[ ${PV} != 9999 ]]; then
 	PATCHES+=(
 		"${FILESDIR}/0004-vulkan-fa-cm1-shift-last-partial-kv-block.patch"
 		"${FILESDIR}/0005-vulkan-include-functional.patch"
+	"${FILESDIR}/0007-ffmpeg-process-include-exception.patch"
 	)
 fi
 
