@@ -65,7 +65,7 @@ index c830f1d..2fe302f 100644
      bool use_mask_opt = mask && !use_sparse && nem1 >= 32 && nem0 * nem1 > 32768 && nem0 >= tuning_params.block_cols * 16
                          && (ctx->device->architecture != vk_device_architecture::AMD_GCN || HSK > 256 || HSV > 256);
 +    // coopmat1 reads the f16 scratch as 16x16 tiles, one contiguous fragment per load
-+    const bool use_tiled_kv = use_dequant_kv && !kv_raw_strided && !use_sparse && aligned && gqa_tok == 1 &&
++    const bool use_tiled_kv = use_dequant_kv && !compact_kv && !kv_raw_strided && !use_sparse && aligned && gqa_tok == 1 &&
 +                              tuning_params.path == FA_COOPMAT1 && !tuning_params.shmem_staging &&
 +                              HSK % 16 == 0 && HSV % 16 == 0 && KV % 16 == 0 &&
 +                              ctx->device->pipeline_dequant_ktile[k->type] != nullptr &&
