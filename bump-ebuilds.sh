@@ -945,6 +945,13 @@ chromium_slot_paths() {
         while read -r f; do [[ -e "$f" ]] && echo "$f"; done
 }
 
+# Whether a slot's own ebuild or patches differ from HEAD.
+chromium_slot_changed() {
+    local -a own=()
+    mapfile -t own < <(chromium_slot_paths "$1" | grep -vx "$CHROMIUM/Manifest")
+    [[ -n "$(git status --porcelain -- "${own[@]}")" ]]
+}
+
 # chromium_commit SLOT -- commit what changed for a slot that has just built.
 chromium_commit() {
     local slot="$1" e v line
@@ -1065,8 +1072,11 @@ bump_chromium() {
     mkdir -p "$CHROMIUM_LOGS"
     changed_any=0
     # Slots that are installed but not yet committed (an interrupted run).
+    # While slots remain to build, an unchanged one must not take the removed
+    # ebuilds and the Manifest into a commit of its own.
     for slot in stable beta unstable; do
         in_list "$slot" "${todo[@]}" && continue
+        (( ${#todo[@]} )) && ! chromium_slot_changed "$slot" && continue
         chromium_commit "$slot" && { changed_any=1; push_commits; }
     done
     if (( ${#todo[@]} )); then
