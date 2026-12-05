@@ -357,13 +357,13 @@ NPM_PKGS="
 	@opentelemetry/sdk-trace@2.11.0
 	@opentelemetry/sdk-trace-base@2.11.0
 	@opentelemetry/semantic-conventions@1.43.0
-	@opentui/core@0.9.12
-	@opentui/core-linux-arm64@0.9.12|arm64
-	@opentui/core-linux-arm64-musl@0.9.12|arm64,elibc_musl
-	@opentui/core-linux-x64@0.9.12|amd64
-	@opentui/core-linux-x64-musl@0.9.12|amd64,elibc_musl
-	@opentui/keymap@0.9.12
-	@opentui/solid@0.9.12
+	@opentui/core@0.9.13
+	@opentui/core-linux-arm64@0.9.13|arm64
+	@opentui/core-linux-arm64-musl@0.9.13|arm64,elibc_musl
+	@opentui/core-linux-x64@0.9.13|amd64
+	@opentui/core-linux-x64-musl@0.9.13|amd64,elibc_musl
+	@opentui/keymap@0.9.13
+	@opentui/solid@0.9.13
 	@opentunnel/client@0.6.1
 	@opentunnel/protocol@0.6.1
 	@oxc-parser/binding-linux-arm64-gnu@0.141.0|arm64
@@ -917,7 +917,7 @@ NPM_PKGS="
 	get-symbol-description@1.1.0
 	get-tsconfig@4.14.3
 	github-slugger@2.0.0
-	gitlab-ai-provider@6.24.0
+	gitlab-ai-provider@6.25.1
 	glob@11.1.0
 	glob@13.0.5
 	glob@13.0.6
@@ -1312,7 +1312,7 @@ NPM_PKGS="
 	property-information@7.2.0
 	proxy-addr@2.0.8
 	proxy-from-env@1.1.0
-	psychoscript@0.9.0
+	psychoscript@0.11.0
 	pump@3.0.4
 	pupa@3.3.0
 	puppeteer-core@25.9.0
@@ -1829,10 +1829,10 @@ NPM_STUB_PKGS="
 	@opencode/pty-darwin-x64@0.6.0
 	@opencode/pty-win32-arm64@0.6.0
 	@opencode/pty-win32-x64@0.6.0
-	@opentui/core-darwin-arm64@0.9.12
-	@opentui/core-darwin-x64@0.9.12
-	@opentui/core-win32-arm64@0.9.12
-	@opentui/core-win32-x64@0.9.12
+	@opentui/core-darwin-arm64@0.9.13
+	@opentui/core-darwin-x64@0.9.13
+	@opentui/core-win32-arm64@0.9.13
+	@opentui/core-win32-x64@0.9.13
 	@oxc-parser/binding-android-arm-eabi@0.141.0
 	@oxc-parser/binding-android-arm64@0.141.0
 	@oxc-parser/binding-darwin-arm64@0.141.0
@@ -2055,7 +2055,7 @@ src_prepare() {
 }
 
 src_compile() {
-	# Built with 1.4.2 and 1.4.3; older bun builds a binary that runs and then
+	# Built with 1.4.4; older bun builds a binary that runs and then
 	# crashes on any request
 	local want have
 	want=$(sed -n 's/.*"packageManager": "bun@\([^"]*\)".*/\1/p' package.json)
