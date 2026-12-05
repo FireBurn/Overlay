@@ -43,34 +43,107 @@ PYTHON_COMPAT=( python3_{11..14} )
 PYTHON_REQ_USE="xml(+)"
 RUST_MIN_VER=1.99.1
 RUST_NEEDS_LLVM="yes please"
-CRUBIT_COMMIT=6ce4ac2e07631f21f2d9699499d98793380492b9
-CHROMIUM_CRUBIT_VERSION=0_pre20261110
+CRUBIT_COMMIT=eb002c31665fa41c640479d29dc5655919900c72
+CHROMIUM_CRUBIT_VERSION=0_pre20261126
 CRUBIT_CRATES="
-	aho-corasick@1.1.5 anstream@1.0.0 anstyle-parse@1.0.0 anstyle-query@1.1.5
-	anstyle-wincon@3.0.11 anstyle@1.0.14 anyhow@1.0.104 autocfg@1.5.1
-	base64@0.22.1 bitflags@2.13.1 camino@1.2.5 cargo-platform@0.3.3
-	cargo_metadata@0.23.1 cc@1.4.4 cfg-if@1.0.4 clap-cargo@0.18.3 clap@4.6.7
-	clap_builder@4.6.7 clap_derive@4.6.7 clap_lex@1.1.0 colorchoice@1.0.5
-	either@1.18.0 errno@0.3.14 fastrand@2.5.0 find-msvc-tools@0.1.11
-	flagset@0.4.7 futures-channel@0.3.34 futures-core@0.3.34
-	futures-executor@0.3.34 futures-io@0.3.34 futures-macro@0.3.34
-	futures-sink@0.3.34 futures-task@0.3.34 futures-timer@3.0.4
-	futures-util@0.3.34 futures@0.3.34 getrandom@0.4.3 googletest@0.14.3
-	googletest_macro@0.14.3 heck@0.5.0 indenter@0.3.4
-	is_terminal_polyfill@1.70.2 itertools@0.13.0 itoa@1.0.18 jobserver@0.1.35
-	libc@0.2.189 linux-raw-sys@0.12.1 memchr@2.8.3 num-traits@0.2.19
-	object@0.36.7 once_cell@1.21.4 once_cell_polyfill@1.70.2
-	open-enum-derive@0.5.3 open-enum@0.5.3 phf@0.11.3 phf_generator@0.11.3
-	phf_macros@0.11.3 phf_shared@0.11.3 pin-project-lite@0.2.17
-	proc-macro2@1.0.107 quote@1.0.47 r-efi@6.0.0 rand@0.8.8 rand_core@0.6.4
-	regex-automata@0.4.18 regex-syntax@0.8.11 regex@1.13.1 rstest@0.16.0
-	rstest_macros@0.16.0 rustc-stable-hash@0.1.2 rustc_version@0.4.1
-	rustix@1.1.4 rustversion@1.0.23 semver@1.0.28 serde@1.0.229
-	serde_core@1.0.229 serde_derive@1.0.229 serde_json@1.0.151 shlex@2.0.1
-	siphasher@1.0.3 slab@0.4.12 static_assertions@1.1.0 strsim@0.11.1
-	syn@1.0.109 syn@2.0.119 syn@3.0.4 tempfile@3.27.0 thiserror-impl@2.0.20
-	thiserror@2.0.20 unicode-ident@1.0.24 utf8parse@0.2.2 windows-link@0.2.1
-	windows-sys@0.61.2 zmij@1.0.23
+	aho-corasick@1.1.5
+	anstream@1.0.0
+	anstyle-parse@1.0.0
+	anstyle-query@1.1.5
+	anstyle-wincon@3.0.11
+	anstyle@1.0.14
+	anyhow@1.0.104
+	autocfg@1.5.1
+	base64@0.22.1
+	bitflags@2.13.1
+	camino@1.2.5
+	cargo-platform@0.3.3
+	cargo_metadata@0.23.1
+	cc@1.4.4
+	cfg-if@1.0.4
+	clap-cargo@0.18.3
+	clap@4.6.7
+	clap_builder@4.6.7
+	clap_derive@4.6.7
+	clap_lex@1.1.0
+	colorchoice@1.0.5
+	either@1.18.0
+	errno@0.3.14
+	fastrand@2.5.0
+	find-msvc-tools@0.1.11
+	flagset@0.4.7
+	futures-channel@0.3.34
+	futures-core@0.3.34
+	futures-executor@0.3.34
+	futures-io@0.3.34
+	futures-macro@0.3.34
+	futures-sink@0.3.34
+	futures-task@0.3.34
+	futures-timer@3.0.4
+	futures-util@0.3.34
+	futures@0.3.34
+	genco-macros@0.20.0
+	genco@0.20.0
+	getrandom@0.4.3
+	googletest@0.14.3
+	googletest_macro@0.14.3
+	heck@0.5.0
+	indenter@0.3.4
+	is_terminal_polyfill@1.70.2
+	itertools@0.13.0
+	itoa@1.0.18
+	jobserver@0.1.35
+	libc@0.2.189
+	linux-raw-sys@0.12.1
+	memchr@2.8.3
+	num-traits@0.2.19
+	object@0.36.7
+	once_cell@1.21.4
+	once_cell_polyfill@1.70.2
+	open-enum-derive@0.5.3
+	open-enum@0.5.3
+	phf@0.11.3
+	phf_generator@0.11.3
+	phf_macros@0.11.3
+	phf_shared@0.11.3
+	pin-project-lite@0.2.17
+	proc-macro2@1.0.107
+	quote@1.0.47
+	r-efi@6.0.0
+	rand@0.8.8
+	rand_core@0.6.4
+	regex-automata@0.4.18
+	regex-syntax@0.8.11
+	regex@1.13.1
+	relative-path@2.0.3
+	rstest@0.16.0
+	rstest_macros@0.16.0
+	rustc-stable-hash@0.1.2
+	rustc_version@0.4.1
+	rustix@1.1.4
+	rustversion@1.0.23
+	semver@1.0.28
+	serde@1.0.229
+	serde_core@1.0.229
+	serde_derive@1.0.229
+	serde_json@1.0.151
+	shlex@2.0.1
+	siphasher@1.0.3
+	slab@0.4.12
+	smallvec@1.16.6
+	static_assertions@1.1.0
+	strsim@0.11.1
+	syn@1.0.109
+	syn@2.0.119
+	syn@3.0.4
+	tempfile@3.27.0
+	thiserror-impl@2.0.20
+	thiserror@2.0.20
+	unicode-ident@1.0.27
+	utf8parse@0.2.2
+	windows-link@0.2.1
+	windows-sys@0.61.2
+	zmij@1.0.23
 "
 RUST_OPTIONAL="yes" # Not actually optional, but we don't need system Rust (or LLVM) with USE=bundled-toolchain
 RUST_REQ_USE="rustfmt" # Upstream run rustfmt on bindgen output, so we need it to be available.
@@ -539,8 +612,9 @@ src_prepare() {
 		"${FILESDIR}/cr159-channel-aware-build.patch"
 		"${FILESDIR}/cr156-devtools-public-inputs.patch"
 		"${FILESDIR}/cr156-devtools-isolated-declarations.patch"
-		"${FILESDIR}/cr160-bidi-isolated-declarations.patch"
-		"${FILESDIR}/cr154-devtools-typescript-tsc-fallback.patch"
+		"${FILESDIR}/cr160-beta-bidi-isolated-declarations.patch"
+		"${FILESDIR}/cr160-beta-typescript-tsc-fallback.patch"
+		"${FILESDIR}/cr160-beta-no-module-local-hints.patch"
 		"${FILESDIR}/cr156-devtools-tsc-native.patch"
 		"${FILESDIR}/cr152-dawn-system-go.patch"
 		"${FILESDIR}/cr152-unbundle-minizip-undo-unicode.patch"
@@ -686,7 +760,13 @@ src_prepare() {
 	done
 
 	# adjust python interpreter version
-	sed -i -e "s|\(^script_executable = \).*|\1\"${EPYTHON}\"|g" .gn || die
+	${EPYTHON} - .gn "${EPYTHON}" <<'PY' || die
+import re, sys
+path, python = sys.argv[1], sys.argv[2]
+src = open(path).read()
+src = re.sub(r'script_executable = \[[^\]]*\]', 'script_executable = "%s"' % python, src, count=1)
+open(path, 'w').write(src)
+PY
 
 	# Use the system copy of hwdata's usb.ids; upstream is woefully out of date (2015!)
 	sed 's|//third_party/usb_ids/usb.ids|/usr/share/hwdata/usb.ids|g' \
