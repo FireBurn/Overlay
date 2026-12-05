@@ -6,21 +6,22 @@ Subject: [PATCH 09/18] hip : share the FA vec K/V pass between the Q heads of
 
 Assisted-by: Claude Code (Claude Opus 5.5)
 ---
- ggml/src/ggml-cuda/fattn-vec.cuh | 130 +++++++++++++++++++++++++++------------
+ ggml/src/ggml-cuda/fattn-vec.cuh | 140 ++++++++++++++++++++++++++-------------
  tests/test-backend-ops.cpp       |  17 +++++
- 2 files changed, 107 insertions(+), 40 deletions(-)
+ 2 files changed, 112 insertions(+), 45 deletions(-)
+
 diff --git a/ggml/src/ggml-cuda/fattn-vec.cuh b/ggml/src/ggml-cuda/fattn-vec.cuh
-index 978a2a0..a78fab7 100644
+index 0ea46cc..bb9776e 100644
 --- a/ggml/src/ggml-cuda/fattn-vec.cuh
 +++ b/ggml/src/ggml-cuda/fattn-vec.cuh
 @@ -16,7 +16,9 @@ static constexpr __device__ int ggml_cuda_fattn_vec_get_nthreads_device() {
  #pragma clang diagnostic push
  #pragma clang diagnostic ignored "-Wpass-failed"
  #endif // __clang__
--template<int D, int ncols, ggml_type type_K, ggml_type type_V, bool use_logit_softcap> // D == head size
+-template<int D, int ncols, ggml_type type_K, ggml_type type_V, bool use_logit_softcap, bool bias_indexed, bool use_kv_rows> // D == head size
 +// ncols1: Q columns (tokens) per block, ncols2: Q heads of the same GQA group per block.
 +// With ncols2 > 1 the K/V data is loaded once for all ncols2 heads.
-+template<int D, int ncols1, int ncols2, ggml_type type_K, ggml_type type_V, bool use_logit_softcap> // D == head size
++template<int D, int ncols1, int ncols2, ggml_type type_K, ggml_type type_V, bool use_logit_softcap, bool bias_indexed, bool use_kv_rows> // D == head size
  __launch_bounds__(ggml_cuda_fattn_vec_get_nthreads_device(), 1)
  static __global__ void flash_attn_ext_vec(
          const float2 * Q_ptr,
@@ -35,13 +36,13 @@ index 978a2a0..a78fab7 100644
  
  #ifdef GGML_USE_HIP
  #ifdef RDNA
--    constexpr int nthreads_KQ_q = 2;
+-    constexpr int nthreads_KQ_q = bias_indexed && type_K == GGML_TYPE_F8_E4M3 ? 16 : 2;
 +    // With several heads per block Q must not be held whole by 2 threads per column (VGPR budget).
-+    constexpr int nthreads_KQ_q = ncols2 > 1 ? 8 : 2;
++    constexpr int nthreads_KQ_q = ncols2 > 1 ? 8 : (bias_indexed && type_K == GGML_TYPE_F8_E4M3 ? 16 : 2);
  #else
-     constexpr int nthreads_KQ_q = 4;
+     constexpr int nthreads_KQ_q = type_K == GGML_TYPE_F8_E4M3 && D == 256 && ncols == 2 ? 16 : 4;
  #endif // RDNA
-@@ -103,18 +108,19 @@ static __global__ void flash_attn_ext_vec(
+@@ -103,19 +108,20 @@ static __global__ void flash_attn_ext_vec(
      constexpr dequantize_V_t dequantize_V = get_dequantize_V<type_V, float, V_rows_per_thread>();
  #endif // V_DOT2_F32_F16_AVAILABLE
  
@@ -50,8 +51,10 @@ index 978a2a0..a78fab7 100644
  
 -    const int sequence = blockIdx.z / ne02;
 -    const int head = blockIdx.z - sequence*ne02;
+-    const fattn_bias_indexed head_bias = bias_indexed ? bias.for_head(int64_t(sequence)*ne01.z, head) : bias;
 +    const int sequence = blockIdx.z / (ne02/ncols2);
 +    const int head0 = blockIdx.z*ncols2 - sequence*ne02; // First Q head of this block.
++    const fattn_bias_indexed head_bias = bias_indexed ? bias.for_head(int64_t(sequence)*ne01.z, head0) : bias;
      const int gqa_ratio = ne02 / ne12; // With grouped query attention there are > 1 Q matrices per K, V matrix.
 -    Q += s03*sequence + s02* head              + s01*ic0;
 -    K += s13*sequence + s12*(head / gqa_ratio);
@@ -60,8 +63,8 @@ index 978a2a0..a78fab7 100644
 +    K += s13*sequence + s12*(head0 / gqa_ratio);
 +    V += s23*sequence + s22*(head0 / gqa_ratio);
  
--    const half * maskh  = mask ? mask + s33*(sequence % ne33) + s32*(head % ne32) + s31*ic0 : nullptr;
-+    const half * maskh  = mask ? mask + s33*(sequence % ne33) + s32*(head0 % ne32) + s31*ic0 : nullptr;
+-    const half * maskh  = bias_indexed || mask ? mask + s33*(sequence % ne33) + s32*(head % ne32) + s31*ic0 : nullptr;
++    const half * maskh  = bias_indexed || mask ? mask + s33*(sequence % ne33) + s32*(head0 % ne32) + s31*ic0 : nullptr;
  
 -    const float slope = get_alibi_slope(max_bias, head, n_head_log2, m0, m1);
 +    // ALiBi is excluded on the host when ncols2 > 1.
@@ -69,7 +72,7 @@ index 978a2a0..a78fab7 100644
  
      static_assert(D % (2*WARP_SIZE) == 0, "D not divisible by 2*WARP_SIZE == 64.");
      constexpr int nwarps = nthreads / WARP_SIZE;
-@@ -163,7 +169,7 @@ static __global__ void flash_attn_ext_vec(
+@@ -164,7 +170,7 @@ static __global__ void flash_attn_ext_vec(
              float2 * tmp_q_ds  = (float2 *) (tmp_q_i32 + D/sizeof(int));
  
              // Set memory to zero if out of bounds:
@@ -78,7 +81,7 @@ index 978a2a0..a78fab7 100644
  #pragma unroll
                  for (int i0 = 0; i0 < int(D/sizeof(int)); i0 += WARP_SIZE) {
                      const int i = i0 + threadIdx.x;
-@@ -176,7 +182,7 @@ static __global__ void flash_attn_ext_vec(
+@@ -177,7 +183,7 @@ static __global__ void flash_attn_ext_vec(
                      tmp_q_ds[threadIdx.x] = make_float2(0.0f, 0.0f);
                  }
              } else {
@@ -87,7 +90,7 @@ index 978a2a0..a78fab7 100644
                  constexpr int nthreads_quantize = D/sizeof(int) < WARP_SIZE ? D/sizeof(int) : WARP_SIZE;
  #pragma unroll
                  for (int i0 = 0; i0 < int(D/sizeof(int)); i0 += nthreads_quantize) {
-@@ -229,13 +235,13 @@ static __global__ void flash_attn_ext_vec(
+@@ -230,13 +236,13 @@ static __global__ void flash_attn_ext_vec(
          const half2 scale_h2 = make_half2(scale, scale);
  #pragma unroll
          for (int j = 0; j < ncols; ++j) {
@@ -103,7 +106,7 @@ index 978a2a0..a78fab7 100644
                      ggml_cuda_memcpy_1<cpy_nb>(tmp,            &Q_j[i]);
                      ggml_cuda_memcpy_1<cpy_nb>(tmp + cpy_ne/2, &Q_j[i + cpy_ne/2]);
                  }
-@@ -252,11 +258,11 @@ static __global__ void flash_attn_ext_vec(
+@@ -253,11 +259,11 @@ static __global__ void flash_attn_ext_vec(
  #else
  #pragma unroll
          for (int j = 0; j < ncols; ++j) {
@@ -117,18 +120,27 @@ index 978a2a0..a78fab7 100644
                      ggml_cuda_memcpy_1<cpy_nb>(&Q_reg[j][i0/nthreads_KQ],            &Q_j[i]);
                      ggml_cuda_memcpy_1<cpy_nb>(&Q_reg[j][i0/nthreads_KQ + cpy_ne/2], &Q_j[i + cpy_ne/2]);
                  }
-@@ -300,8 +306,8 @@ static __global__ void flash_attn_ext_vec(
-                     sum = logit_softcap*tanhf(sum);
+@@ -306,8 +312,8 @@ static __global__ void flash_attn_ext_vec(
                  }
  
--                if (mask && (ncols == 1 || ic0 + j < int(ne01.z))) {
--                    sum += slope*__half2float(maskh[j*ne11 + i_KQ]);
-+                if (mask && (ncols1 == 1 || ic0 + j/ncols2 < int(ne01.z))) {
-+                    sum += slope*__half2float(maskh[(j/ncols2)*ne11 + i_KQ]);
-                 }
+                 if constexpr (!bias_indexed) {
+-                    if (mask && (ncols == 1 || ic0 + j < int(ne01.z))) {
+-                        sum += slope*__half2float(maskh[j*ne11 + i_KQ]);
++                    if (mask && (ncols1 == 1 || ic0 + j/ncols2 < int(ne01.z))) {
++                        sum += slope*__half2float(maskh[(j/ncols2)*ne11 + i_KQ]);
+                     }
  
-                 KQ_max_new[j] = fmaxf(KQ_max_new[j], sum + FATTN_KQ_MAX_OFFSET);
-@@ -402,8 +408,6 @@ static __global__ void flash_attn_ext_vec(
+                     KQ_max_new[j] = fmaxf(KQ_max_new[j], sum + FATTN_KQ_MAX_OFFSET);
+@@ -323,7 +329,7 @@ static __global__ void flash_attn_ext_vec(
+         for (int j = 0; j < ncols; ++j) {
+             if constexpr (bias_indexed) {
+                 const int k = k_VKQ_0 + tid;
+-                const float m = head_bias.add(__half2float(maskh[j*ne11 + tid]), ic0 + j, k);
++                const float m = head_bias.add(__half2float(maskh[(j/ncols2)*ne11 + tid]), ic0 + j/ncols2, k);
+                 KQ_reg[j] += slope*m;
+                 KQ_max_new[j] = fmaxf(KQ_max[j], KQ_reg[j] + FATTN_KQ_MAX_OFFSET);
+             }
+@@ -416,8 +422,6 @@ static __global__ void flash_attn_ext_vec(
      }
  
      if (sinks && blockIdx.y == 0) {
@@ -137,7 +149,7 @@ index 978a2a0..a78fab7 100644
  #pragma unroll
          for (int j0 = 0; j0 < ncols; j0 += nwarps) {
              const int j = j0 + threadIdx.y;
-@@ -412,6 +416,8 @@ static __global__ void flash_attn_ext_vec(
+@@ -426,6 +430,8 @@ static __global__ void flash_attn_ext_vec(
                  break;
              }
  
@@ -146,7 +158,7 @@ index 978a2a0..a78fab7 100644
              const float kqmax_new_j = fmaxf(sink, KQ_max[j]);
              const float KQ_max_scale = expf(KQ_max[j] - kqmax_new_j);
              KQ_max[j] = kqmax_new_j;
-@@ -456,7 +462,7 @@ static __global__ void flash_attn_ext_vec(
+@@ -470,7 +476,7 @@ static __global__ void flash_attn_ext_vec(
  
  #pragma unroll
      for (int j_VKQ = 0; j_VKQ < ncols; ++j_VKQ) {
@@ -155,16 +167,16 @@ index 978a2a0..a78fab7 100644
              break;
          }
  
-@@ -523,7 +529,7 @@ static __global__ void flash_attn_ext_vec(
+@@ -537,7 +543,7 @@ static __global__ void flash_attn_ext_vec(
                  if (gridDim.y == 1) {
-                     dst_val /= KQ_sum[j_VKQ];
+                     dst_val = fattn_normalize(dst_val, KQ_sum[j_VKQ]);
                  }
 -                dst[(((sequence*int(ne01.z) + ic0 + j_VKQ)*ne02 + head)*gridDim.y + blockIdx.y)*D + i0 + tid] = dst_val;
 +                dst[(((sequence*int(ne01.z) + ic0 + j_VKQ/ncols2)*ne02 + head0 + j_VKQ%ncols2)*gridDim.y + blockIdx.y)*D + i0 + tid] = dst_val;
              }
          }
  
-@@ -533,8 +539,8 @@ static __global__ void flash_attn_ext_vec(
+@@ -547,8 +553,8 @@ static __global__ void flash_attn_ext_vec(
  
      }
  
@@ -175,35 +187,11 @@ index 978a2a0..a78fab7 100644
      }
  #else
      GGML_UNUSED_VARS(Q_ptr, K_ptr, V_ptr, mask_ptr, sinks_ptr, KV_max_ptr, KV_rows_ptr, dst_ptr, dst_meta_ptr, scale,
-@@ -553,17 +559,52 @@ static __global__ void flash_attn_ext_vec(
+@@ -567,28 +573,63 @@ static __global__ void flash_attn_ext_vec(
  #pragma clang diagnostic pop
  #endif // __clang__
  
 -template <int D, int cols_per_block, ggml_type type_K, ggml_type type_V, bool use_logit_softcap>
-+template <int D, int cols_per_block, int ncols2, ggml_type type_K, ggml_type type_V, bool use_logit_softcap>
- void ggml_cuda_flash_attn_ext_vec_case_impl(ggml_backend_cuda_context & ctx, ggml_tensor * dst) {
-     const int cc = ggml_cuda_info().devices[ggml_cuda_get_device()].cc;
- 
-     const int nthreads = ggml_cuda_fattn_vec_get_nthreads_host(cc);
-     const int nwarps   = nthreads / WARP_SIZE;
--    fattn_kernel_t fattn_kernel = flash_attn_ext_vec<D, cols_per_block, type_K, type_V, use_logit_softcap>;
-+    fattn_kernel_t fattn_kernel = flash_attn_ext_vec<D, cols_per_block, ncols2, type_K, type_V, use_logit_softcap>;
-     const bool need_f16_K = type_K == GGML_TYPE_F16;
-     const bool need_f16_V = type_V == GGML_TYPE_F16;
-     constexpr size_t nbytes_shared = 0;
--    launch_fattn<D, cols_per_block, 1, char, char>(ctx, dst, fattn_kernel, nwarps, nbytes_shared, D, need_f16_K, need_f16_V, false, false);
-+    launch_fattn<D, cols_per_block, ncols2, char, char>(ctx, dst, fattn_kernel, nwarps, nbytes_shared, D, need_f16_K, need_f16_V, false, false);
-+}
-+
-+template <int D, int cols_per_block, int ncols2, ggml_type type_K, ggml_type type_V>
-+static void ggml_cuda_flash_attn_ext_vec_case_softcap(ggml_backend_cuda_context & ctx, ggml_tensor * dst, const float logit_softcap) {
-+    if (logit_softcap == 0.0f) {
-+        ggml_cuda_flash_attn_ext_vec_case_impl<D, cols_per_block, ncols2, type_K, type_V, false>(ctx, dst);
-+    } else {
-+        ggml_cuda_flash_attn_ext_vec_case_impl<D, cols_per_block, ncols2, type_K, type_V, true>(ctx, dst);
-+    }
-+}
-+
 +// Number of Q heads of a GQA group to process per block, 1 if the packing can not be used.
 +static int ggml_cuda_fattn_vec_get_ncols2(const ggml_tensor * dst) {
 +    const ggml_tensor * Q    = dst->src[0];
@@ -228,10 +216,48 @@ index 978a2a0..a78fab7 100644
 +        }
 +    }
 +    return 1;
++}
++
++template <int D, int cols_per_block, int ncols2, ggml_type type_K, ggml_type type_V>
++static void ggml_cuda_flash_attn_ext_vec_case_softcap(ggml_backend_cuda_context & ctx, ggml_tensor * dst, const float logit_softcap) {
++    if (logit_softcap == 0.0f) {
++        ggml_cuda_flash_attn_ext_vec_case_impl<D, cols_per_block, ncols2, type_K, type_V, false>(ctx, dst);
++    } else {
++        ggml_cuda_flash_attn_ext_vec_case_impl<D, cols_per_block, ncols2, type_K, type_V, true>(ctx, dst);
++    }
++}
++
++template <int D, int cols_per_block, int ncols2, ggml_type type_K, ggml_type type_V, bool use_logit_softcap>
+ void ggml_cuda_flash_attn_ext_vec_case_impl(ggml_backend_cuda_context & ctx, ggml_tensor * dst) {
+     const int cc = ggml_cuda_info().devices[ggml_cuda_get_device()].cc;
+ 
+     const int nthreads = ggml_cuda_fattn_vec_get_nthreads_host(cc);
+     const int nwarps   = nthreads / WARP_SIZE;
+-    fattn_kernel_t fattn_kernel = flash_attn_ext_vec<D, cols_per_block, type_K, type_V, use_logit_softcap, false, false>;
++    fattn_kernel_t fattn_kernel = flash_attn_ext_vec<D, cols_per_block, ncols2, type_K, type_V, use_logit_softcap, false, false>;
+     if constexpr (cols_per_block == 1 && !use_logit_softcap) {
+         if (dst->src[5]) {
+-            fattn_kernel = flash_attn_ext_vec<D, cols_per_block, type_K, type_V, use_logit_softcap, false, true>;
++            fattn_kernel = flash_attn_ext_vec<D, cols_per_block, ncols2, type_K, type_V, use_logit_softcap, false, true>;
+         }
+     }
+     if constexpr (cols_per_block == 1 && (D == 64 || D == 128) && !use_logit_softcap) {
+         if (ggml_flash_attn_ext_bias_is_indexed(dst)) {
+-            fattn_kernel = dst->src[5] ? flash_attn_ext_vec<D, cols_per_block, type_K, type_V, use_logit_softcap, true, true>
+-                                       : flash_attn_ext_vec<D, cols_per_block, type_K, type_V, use_logit_softcap, true, false>;
++            fattn_kernel = dst->src[5] ? flash_attn_ext_vec<D, cols_per_block, ncols2, type_K, type_V, use_logit_softcap, true, true>
++                                       : flash_attn_ext_vec<D, cols_per_block, ncols2, type_K, type_V, use_logit_softcap, true, false>;
+         }
+     }
+     const bool need_f16_K = type_K == GGML_TYPE_F16;
+     const bool need_f16_V = type_V == GGML_TYPE_F16;
+     constexpr size_t nbytes_shared = 0;
+-    launch_fattn<D, cols_per_block, 1, char, char>(ctx, dst, fattn_kernel, nwarps, nbytes_shared, D, need_f16_K, need_f16_V, false, false);
++    launch_fattn<D, cols_per_block, ncols2, char, char>(ctx, dst, fattn_kernel, nwarps, nbytes_shared, D, need_f16_K, need_f16_V, false, false);
  }
  
  template <int D, ggml_type type_K, ggml_type type_V>
-@@ -576,24 +617,33 @@ void ggml_cuda_flash_attn_ext_vec_case(ggml_backend_cuda_context & ctx, ggml_ten
+@@ -604,24 +645,33 @@ void ggml_cuda_flash_attn_ext_vec_case(ggml_backend_cuda_context & ctx, ggml_ten
  
      if (Q->ne[1] == 1) {
          constexpr int cols_per_block = 1;
@@ -279,10 +305,10 @@ index 978a2a0..a78fab7 100644
  
  #define DECL_FATTN_VEC_CASE(D, type_K, type_V)                              \
 diff --git a/tests/test-backend-ops.cpp b/tests/test-backend-ops.cpp
-index 7df1c38..c97128f 100644
+index 520f314..cfc0799 100644
 --- a/tests/test-backend-ops.cpp
 +++ b/tests/test-backend-ops.cpp
-@@ -14373,6 +14373,17 @@ static std::vector<std::unique_ptr<test_case>> make_test_cases_eval() {
+@@ -15293,6 +15293,17 @@ static std::vector<std::unique_ptr<test_case>> make_test_cases_eval() {
          }
      }
  
@@ -300,7 +326,7 @@ index 7df1c38..c97128f 100644
      // asymmetric head_dim (hsk != hsv) with one or both sides not 64-aligned
      test_cases.emplace_back(new test_flash_attn_ext(72, 64, 4, {1, 1}, 256, 2, true, false, 0, 0, GGML_PREC_F32, GGML_TYPE_F16, GGML_TYPE_F16));
      test_cases.emplace_back(new test_flash_attn_ext(64, 72, 4, {1, 1}, 256, 2, true, false, 0, 0, GGML_PREC_F32, GGML_TYPE_F16, GGML_TYPE_F16));
-@@ -14947,6 +14958,12 @@ static std::vector<std::unique_ptr<test_case>> make_test_cases_perf() {
+@@ -15970,6 +15981,12 @@ static std::vector<std::unique_ptr<test_case>> make_test_cases_perf() {
      test_cases.emplace_back(new test_timestep_embedding(GGML_TYPE_F32, {65, 1, 1, 1}, 2, 10000));
      test_cases.emplace_back(new test_timestep_embedding(GGML_TYPE_F32, {65, 1, 1, 1}, 7, 1000));
      test_cases.emplace_back(new test_timestep_embedding(GGML_TYPE_F32, {65, 1, 1, 1}, 256, 10000));

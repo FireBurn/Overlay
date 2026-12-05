@@ -43,6 +43,7 @@ index 66a6f9e..49a2d16 100644
  layout (constant_id = 10) const uint WARP = 32;
  layout (constant_id = 11) const uint DEVICE_ARCH = 0; // vk_device_architecture (ggml-vulkan.cpp)
 +layout (constant_id = 12) const uint CONST_LUT = 0;   // look up iq4/mxfp4 codebooks as a constant array
+ #define VK_ARCH_AMD_RDNA3 4u
  #define VK_ARCH_AMD_RDNA4 5u
  
  #define BK 32

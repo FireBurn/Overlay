@@ -7,12 +7,17 @@ query rows this produced wrong output (garbage text with q8_0 K/V).
 
 Assisted-by: Claude Code (Claude Sonnet 5.5)
 ---
+ ggml/src/ggml-vulkan/ggml-vulkan.cpp | 3 ++-
+ 1 file changed, 2 insertions(+), 1 deletion(-)
+
+diff --git a/ggml/src/ggml-vulkan/ggml-vulkan.cpp b/ggml/src/ggml-vulkan/ggml-vulkan.cpp
+index 5fddb72..a0af57e 100644
 --- a/ggml/src/ggml-vulkan/ggml-vulkan.cpp
 +++ b/ggml/src/ggml-vulkan/ggml-vulkan.cpp
-@@ -9297,7 +9297,8 @@
+@@ -9738,7 +9738,8 @@ void ggml_vk_flash_attn(ggml_backend_vk_context * ctx, vk_context& subctx, const
                          && (ctx->device->architecture != vk_device_architecture::AMD_GCN || HSK > 256 || HSV > 256);
      // coopmat1 reads the f16 scratch as 16x16 tiles, one contiguous fragment per load
-     const bool use_tiled_kv = use_dequant_kv && !kv_raw_strided && !use_sparse && aligned && gqa_nq == 1 &&
+     const bool use_tiled_kv = use_dequant_kv && !kv_raw_strided && !use_sparse && aligned && gqa_tok == 1 &&
 -                              tuning_params.path == FA_COOPMAT1 && !tuning_params.shmem_staging &&
 +                              // the flipped path reads the scratch as plain rows
 +                              !tuning_params.flip && tuning_params.path == FA_COOPMAT1 && !tuning_params.shmem_staging &&

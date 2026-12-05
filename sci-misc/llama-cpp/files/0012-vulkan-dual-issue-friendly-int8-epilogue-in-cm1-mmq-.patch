@@ -16,7 +16,8 @@ index 7cab9a119..9f0596ce7 100644
 @@ -125,6 +125,9 @@ const uint CM_ELEMS = (TM * TN) / WARP;
  #define ACC_BIAS_BITS 0x4B400000
  #define ACC_BIAS_F    12582912.0f
- const bool USE_MAGIC_BIAS = WARP != 32;
+ // wave32: the bias measured faster on RDNA3 for all tested models, but slower on RDNA4 for MoE models
+ #define USE_MAGIC_BIAS (WARP != 32 || DEVICE_ARCH == VK_ARCH_AMD_RDNA3)
 +// wave32: accumulators start at the bits of 2^23 + 2^22, so the int result read as float is bias + acc (|acc| < 2^22 per K block).
 +// A subtract, which can dual issue unlike v_cvt_f32_i32, then gives float(acc).
 +const bool USE_MAGIC_SUB = WARP == 32;
