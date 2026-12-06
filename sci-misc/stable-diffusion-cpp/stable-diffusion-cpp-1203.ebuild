@@ -11,7 +11,7 @@ if [[ ${PV} == 9999 ]]; then
 	EGIT_SUBMODULES=( 'ggml' )
 else
 	MY_BUILD="${PV#0_p}"
-	MY_COMMIT="f036d77"
+	MY_COMMIT="da1c031"
 	MY_PV="master-${MY_BUILD}-${MY_COMMIT}"
 	GGML_COMMIT="5db9ef67837ac4595b7d1470ef8070bf6c69b0f3"
 	SRC_URI="
