@@ -609,6 +609,8 @@ NPM_PKGS="
 	@typescript-eslint/utils@8.35.0
 	@typescript-eslint/visitor-keys@7.18.0
 	@typescript-eslint/visitor-keys@8.35.0
+	@typescript/typescript-linux-arm64@7.0.2|arm64
+	@typescript/typescript-linux-x64@7.0.2|amd64
 	@typespec/ts-http-runtime@0.3.6
 	@ubjs/core@0.31.0-3
 	@ungap/structured-clone@1.3.0
@@ -2051,6 +2053,7 @@ NPM_PKGS="
 	typedarray@0.0.6
 	typescript@5.8.2
 	typescript@5.8.3
+	typescript@7.0.2
 	typescript-eslint@8.35.0
 	uc.micro@2.1.0
 	uc.micro@3.0.0
@@ -2365,6 +2368,24 @@ NPM_STUB_PKGS="
 	@teddyzhu/clipboard-darwin-x64@0.0.5
 	@teddyzhu/clipboard-win32-arm64-msvc@0.0.5
 	@teddyzhu/clipboard-win32-x64-msvc@0.0.5
+	@typescript/typescript-aix-ppc64@7.0.2
+	@typescript/typescript-darwin-arm64@7.0.2
+	@typescript/typescript-darwin-x64@7.0.2
+	@typescript/typescript-freebsd-arm64@7.0.2
+	@typescript/typescript-freebsd-x64@7.0.2
+	@typescript/typescript-linux-arm@7.0.2
+	@typescript/typescript-linux-loong64@7.0.2
+	@typescript/typescript-linux-mips64el@7.0.2
+	@typescript/typescript-linux-ppc64@7.0.2
+	@typescript/typescript-linux-riscv64@7.0.2
+	@typescript/typescript-linux-s390x@7.0.2
+	@typescript/typescript-netbsd-arm64@7.0.2
+	@typescript/typescript-netbsd-x64@7.0.2
+	@typescript/typescript-openbsd-arm64@7.0.2
+	@typescript/typescript-openbsd-x64@7.0.2
+	@typescript/typescript-sunos-x64@7.0.2
+	@typescript/typescript-win32-arm64@7.0.2
+	@typescript/typescript-win32-x64@7.0.2
 	@vscode/vsce-sign-alpine-arm64@2.0.6
 	@vscode/vsce-sign-alpine-x64@2.0.6
 	@vscode/vsce-sign-darwin-arm64@2.0.6
@@ -2448,6 +2469,11 @@ src_compile() {
 	# Upstream's prepare script builds and bundles during install
 	export QWEN_SKIP_PREPARE=1
 	npm_with_registry pnpm install --frozen-lockfile
+	# core depends on network-policy through a file: path, which pnpm leaves
+	# unlinked here
+	mkdir -p packages/core/node_modules/@qwen-code || die
+	ln -s ../../../network-policy \
+		packages/core/node_modules/@qwen-code/network-policy || die
 	local platform=linux-$(usex arm64 arm64 x64)-$(usex elibc_musl musl gnu)
 	npm_native_link_all rollup "@rollup/rollup-${platform}" \
 		"${BROOT}/usr/$(get_libdir)/rollup-@V@/rollup.node"
@@ -2455,7 +2481,7 @@ src_compile() {
 		"${BROOT}/usr/$(get_libdir)/lightningcss-@V@/lightningcss.node"
 	npm_native_link_all @tailwindcss/oxide "@tailwindcss/oxide-${platform}" \
 		"${BROOT}/usr/$(get_libdir)/tailwindcss-oxide-@V@/tailwindcss-oxide.node"
-	edo pnpm --recursive run build
+	edo pnpm --recursive --workspace-concurrency=2 run build
 	edo $(tc-getCC) ${CFLAGS} ${LDFLAGS} -std=c11 -static \
 		-o "${WORKDIR}"/qwen-landlock-run \
 		packages/core/vendor/landlock-run/src/qwen-landlock-run.c
