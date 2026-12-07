@@ -2028,7 +2028,10 @@ KEYWORDS="~amd64"
 # application bundle after the ELF image
 RESTRICT="mirror strip test"
 
-RDEPEND="dev-vcs/git"
+RDEPEND="
+	dev-vcs/git
+	sys-apps/ripgrep
+"
 BDEPEND="
 	${NPM_NODE_DEPEND}
 	>=dev-lang/bun-1.4.4
@@ -2074,7 +2077,7 @@ src_compile() {
 	# --single builds for the host only; --skip-install keeps the build from
 	# pulling every platform's prebuilt native libraries
 	cd packages/cli || die
-	edo bun run script/build.ts --single --skip-install
+	edo bun run script/build.ts --single --skip-install --skip-ripgrep
 }
 
 src_install() {
