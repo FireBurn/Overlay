@@ -11,39 +11,39 @@ GE_TAG=GE-Proton${PV/./-}
 # the commit Proton's prep script reverts to bring back the configure files
 WINE_REVERT_COMMIT=e813ca5771658b00875924ab88d525322e50d39f
 
-VKD3D_PROTON_COMMIT=71cae091b06571e51446cf2a937f0b04c237c04d
+VKD3D_PROTON_COMMIT=16ff748bd71a8662ac993fdf66f79370357608c4
 
-# Proton's submodules at the commits the GE-Proton11-15 tag pins, and theirs
+# Proton's submodules at the commits the GE-Proton11-17 tag pins, and theirs
 # in turn: "path repository commit". Parents come before what lives under them.
 PROTON_TREES=(
-	"wine ValveSoftware/wine 0be231deb686bc9c9dd15dae836baa5b3b02150e"
+	"wine ValveSoftware/wine 66fd96e326cbc1ca2eb2a09b09b12deaf01f963e"
 	"wine-staging wine-staging/wine-staging 6cc805ea57132eeaf44764e9213823c9b8d0d300"
-	"dxvk doitsujin/dxvk 1011dd97474a1c8c2608f3466429e4df45b36b7c"
-	"vkd3d-proton HansKristian-Work/vkd3d-proton 71cae091b06571e51446cf2a937f0b04c237c04d"
-	"d7vk WinterSnowfall/d7vk 9fb6a2d5046bbda0ab31d8399b68f6e979127320"
-	"dxvk-nvapi jp7677/dxvk-nvapi e6642d051706479ef82e19f91f3bf7c741dd3447"
+	"dxvk doitsujin/dxvk ac01fcec0d7d0ecd526694bcf6bbe1dd51f4e7b6"
+	"vkd3d-proton HansKristian-Work/vkd3d-proton 16ff748bd71a8662ac993fdf66f79370357608c4"
+	"d7vk WinterSnowfall/d7vk c714cbb7813f4123ec18b4460d9d342a6f8d158d"
+	"dxvk-nvapi jp7677/dxvk-nvapi 4fc25a58b24259630378350ef4b2ef4f9f91f99c"
 	"Vulkan-Headers KhronosGroup/Vulkan-Headers 36872f9062b17b1a30b8ed1d81ca5ea6bb608a72"
 	"openvr ValveSoftware/openvr 91825305130f446f82054c1ec3d416321ace0072"
-	"protonfixes open-wine-components/umu-protonfixes 89b49b5c49a0fd288f7e95b018364e839b978e4a"
+	"protonfixes open-wine-components/umu-protonfixes fbdf2cf6854cc5dc094f47a30b739f436da1ff7f"
 	"vklayers/low_latency_layer Korthos-Software/low_latency_layer 4e7fe12b797d89be07919acf3d2df5cda3f4d89f"
 	"dxvk/include/native/directx Joshua-Ashton/mingw-directx-headers 9df86f2341616ef1888ae59919feaa6d4fad693d"
 	"dxvk/include/spirv KhronosGroup/SPIRV-Headers 04f10f650d514df88b76d25e83db360142c7b174"
 	"dxvk/include/vulkan KhronosGroup/Vulkan-Headers 6802bb4733b63ed5efd3adb308a6c885ef180ea1"
-	"dxvk/subprojects/dxbc-spirv doitsujin/dxbc-spirv 43d274a81abd3196725b2e6f9d0e9145f7e6d4d3"
+	"dxvk/subprojects/dxbc-spirv doitsujin/dxbc-spirv ffb2ce3d07acbeebcc0599a6de97c6972a5cea4e"
 	"dxvk/subprojects/dxbc-spirv/submodules/spirv_headers KhronosGroup/SPIRV-Headers c8ad050fcb29e42a2f57d9f59e97488f465c436d"
 	"dxvk/subprojects/libdisplay-info doitsujin/libdisplay-info e31831929007a7b46c4150a43597a2ba73d0db76"
 	"vkd3d-proton/khronos/SPIRV-Headers KhronosGroup/SPIRV-Headers f88a2d766840fc825af1fc065977953ba1fa4a91"
 	"vkd3d-proton/khronos/Vulkan-Headers KhronosGroup/Vulkan-Headers ee2ec5fd83dafce291024683b50dc89219333076"
-	"vkd3d-proton/subprojects/dxil-spirv HansKristian-Work/dxil-spirv b540c8a2484eecc7c2155994c806bbd8a8706f41"
-	"vkd3d-proton/subprojects/dxil-spirv/subprojects/dxbc-spirv doitsujin/dxbc-spirv d82d9eaa6cab5c7277a6839f328e1b4d2f146894"
+	"vkd3d-proton/subprojects/dxil-spirv HansKristian-Work/dxil-spirv 7ce4a2d2aae92fd4a078c10a59178bafa0668af0"
+	"vkd3d-proton/subprojects/dxil-spirv/subprojects/dxbc-spirv doitsujin/dxbc-spirv ffb2ce3d07acbeebcc0599a6de97c6972a5cea4e"
 	"vkd3d-proton/subprojects/dxil-spirv/subprojects/dxbc-spirv/submodules/spirv_headers KhronosGroup/SPIRV-Headers c8ad050fcb29e42a2f57d9f59e97488f465c436d"
-	"vkd3d-proton/subprojects/dxil-spirv/third_party/SPIRV-Cross KhronosGroup/SPIRV-Cross be71ee8c12cd7dc5ca8fa9581f708c2e8561fe2a"
-	"vkd3d-proton/subprojects/dxil-spirv/third_party/SPIRV-Tools KhronosGroup/SPIRV-Tools 199cb207b911501ddd76dcddf100a6e21c15ef23"
-	"vkd3d-proton/subprojects/dxil-spirv/third_party/spirv-headers KhronosGroup/SPIRV-Headers c63848ecf2200425511319fd8bf2c17b751e501e"
+	"vkd3d-proton/subprojects/dxil-spirv/third_party/SPIRV-Cross KhronosGroup/SPIRV-Cross c8eacd0f807daa80d7c80762eda6343b03f50c9b"
+	"vkd3d-proton/subprojects/dxil-spirv/third_party/SPIRV-Tools KhronosGroup/SPIRV-Tools ce1291d6b94ff29a7421c8bb9a67c3c2bc224f79"
+	"vkd3d-proton/subprojects/dxil-spirv/third_party/spirv-headers KhronosGroup/SPIRV-Headers f6f78c717057ac7f5f3ea021f3f962aaf9d4da7e"
 	"d7vk/include/native/directx Joshua-Ashton/mingw-directx-headers 9df86f2341616ef1888ae59919feaa6d4fad693d"
 	"d7vk/include/spirv KhronosGroup/SPIRV-Headers 04f10f650d514df88b76d25e83db360142c7b174"
 	"d7vk/include/vulkan KhronosGroup/Vulkan-Headers 6802bb4733b63ed5efd3adb308a6c885ef180ea1"
-	"d7vk/subprojects/dxbc-spirv doitsujin/dxbc-spirv 6196cc6c62b7b04acb4f3e713ff3bb1a7e7950fd"
+	"d7vk/subprojects/dxbc-spirv doitsujin/dxbc-spirv ffb2ce3d07acbeebcc0599a6de97c6972a5cea4e"
 	"d7vk/subprojects/dxbc-spirv/submodules/spirv_headers KhronosGroup/SPIRV-Headers c8ad050fcb29e42a2f57d9f59e97488f465c436d"
 	"d7vk/subprojects/libdisplay-info doitsujin/libdisplay-info e31831929007a7b46c4150a43597a2ba73d0db76"
 	"dxvk-nvapi/external/DirectX-Headers microsoft/DirectX-Headers ea2799ce66647c69710a81338e828b19973e0370"
