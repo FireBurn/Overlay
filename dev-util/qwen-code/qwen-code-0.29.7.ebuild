@@ -150,21 +150,13 @@ NPM_PKGS="
 	@iconify/types@2.0.0
 	@iconify/utils@3.1.3
 	@img/colour@1.1.0
-	@img/sharp-libvips-linux-arm64@1.2.4|arm64
 	@img/sharp-libvips-linux-arm64@1.3.4|arm64
-	@img/sharp-libvips-linux-x64@1.2.4|amd64
 	@img/sharp-libvips-linux-x64@1.3.4|amd64
-	@img/sharp-libvips-linuxmusl-arm64@1.2.4|arm64,elibc_musl
 	@img/sharp-libvips-linuxmusl-arm64@1.3.4|arm64,elibc_musl
-	@img/sharp-libvips-linuxmusl-x64@1.2.4|amd64,elibc_musl
 	@img/sharp-libvips-linuxmusl-x64@1.3.4|amd64,elibc_musl
-	@img/sharp-linux-arm64@0.34.5|arm64
 	@img/sharp-linux-arm64@0.35.5|arm64
-	@img/sharp-linux-x64@0.34.5|amd64
 	@img/sharp-linux-x64@0.35.5|amd64
-	@img/sharp-linuxmusl-arm64@0.34.5|arm64,elibc_musl
 	@img/sharp-linuxmusl-arm64@0.35.5|arm64,elibc_musl
-	@img/sharp-linuxmusl-x64@0.34.5|amd64,elibc_musl
 	@img/sharp-linuxmusl-x64@0.35.5|amd64,elibc_musl
 	@img/sharp-wasm32@0.35.5
 	@inquirer/confirm@5.1.14
@@ -329,7 +321,6 @@ NPM_PKGS="
 	@protobufjs/eventemitter@1.1.1
 	@protobufjs/fetch@1.1.1
 	@protobufjs/float@1.0.2
-	@protobufjs/inquire@1.1.2
 	@protobufjs/path@1.1.2
 	@protobufjs/pool@1.1.0
 	@protobufjs/utf8@1.1.1
@@ -873,7 +864,7 @@ NPM_PKGS="
 	crelt@1.0.6
 	cross-env@7.0.3
 	cross-spawn@6.0.6
-	cross-spawn@7.0.6
+	cross-spawn@7.1.2
 	crypto-browserify@3.12.1
 	crypto-random-string@4.0.0
 	css-select@5.2.2
@@ -1735,7 +1726,7 @@ NPM_PKGS="
 	property-information@7.2.0
 	proto-list@1.2.4
 	protobufjs@7.6.5
-	protobufjs@8.0.0
+	protobufjs@8.8.1
 	proxy-addr@2.0.8
 	proxy-from-env@2.1.0
 	psl@1.15.0
@@ -1863,7 +1854,6 @@ NPM_PKGS="
 	setprototypeof@1.2.0
 	sha.js@2.4.12
 	shadcn@4.13.0
-	sharp@0.34.5
 	sharp@0.35.5
 	shasum-object@1.0.1
 	shebang-command@1.2.0
@@ -1971,6 +1961,7 @@ NPM_PKGS="
 	tailwindcss@4.3.2
 	tapable@2.3.3
 	tar@7.5.22
+	tar@8.1.3
 	tar-fs@2.1.4
 	tar-stream@2.2.0
 	tar-stream@3.1.7
@@ -2145,8 +2136,8 @@ NPM_PKGS="
 	wrap-ansi@7.0.0
 	wrap-ansi@9.0.2
 	wrappy@1.0.2
-	ws@7.5.13
-	ws@8.21.3
+	ws@7.5.14
+	ws@8.23.1
 	wsl-utils@0.1.0
 	wsl-utils@0.3.1
 	xcase@2.0.1
@@ -2259,38 +2250,22 @@ NPM_STUB_PKGS="
 	@esbuild/win32-x64@0.21.5
 	@esbuild/win32-x64@0.25.12
 	@esbuild/win32-x64@0.28.2
-	@img/sharp-darwin-arm64@0.34.5
 	@img/sharp-darwin-arm64@0.35.5
-	@img/sharp-darwin-x64@0.34.5
 	@img/sharp-darwin-x64@0.35.5
 	@img/sharp-freebsd-wasm32@0.35.5
-	@img/sharp-libvips-darwin-arm64@1.2.4
 	@img/sharp-libvips-darwin-arm64@1.3.4
-	@img/sharp-libvips-darwin-x64@1.2.4
 	@img/sharp-libvips-darwin-x64@1.3.4
-	@img/sharp-libvips-linux-arm@1.2.4
 	@img/sharp-libvips-linux-arm@1.3.4
-	@img/sharp-libvips-linux-ppc64@1.2.4
 	@img/sharp-libvips-linux-ppc64@1.3.4
-	@img/sharp-libvips-linux-riscv64@1.2.4
 	@img/sharp-libvips-linux-riscv64@1.3.4
-	@img/sharp-libvips-linux-s390x@1.2.4
 	@img/sharp-libvips-linux-s390x@1.3.4
-	@img/sharp-linux-arm@0.34.5
 	@img/sharp-linux-arm@0.35.5
-	@img/sharp-linux-ppc64@0.34.5
 	@img/sharp-linux-ppc64@0.35.5
-	@img/sharp-linux-riscv64@0.34.5
 	@img/sharp-linux-riscv64@0.35.5
-	@img/sharp-linux-s390x@0.34.5
 	@img/sharp-linux-s390x@0.35.5
-	@img/sharp-wasm32@0.34.5
 	@img/sharp-webcontainers-wasm32@0.35.5
-	@img/sharp-win32-arm64@0.34.5
 	@img/sharp-win32-arm64@0.35.5
-	@img/sharp-win32-ia32@0.34.5
 	@img/sharp-win32-ia32@0.35.5
-	@img/sharp-win32-x64@0.34.5
 	@img/sharp-win32-x64@0.35.5
 	@lydell/node-pty-darwin-arm64@1.1.0
 	@lydell/node-pty-darwin-arm64@1.2.0-beta.10
