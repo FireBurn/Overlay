@@ -1,0 +1,11 @@
+BufferSurface.cpp calls GdkIsWaylandDisplay() without including the header
+that declares it, so it only builds when unified with a file that does.
+
+--- a/widget/gtk/BufferSurface.cpp
++++ b/widget/gtk/BufferSurface.cpp
+@@ -18,4 +18,5 @@
+ #include "GLContextProvider.h"
+ #include "ScopedGLHelpers.h"
++#include "WidgetUtilsGtk.h"
+ #include "mozilla/widget/DMABufDevice.h"
+ 
