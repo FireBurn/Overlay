@@ -364,8 +364,8 @@ NPM_PKGS="
 	@opentui/core-linux-x64-musl@0.9.13|amd64,elibc_musl
 	@opentui/keymap@0.9.13
 	@opentui/solid@0.9.13
-	@opentunnel/client@0.6.1
-	@opentunnel/protocol@0.6.1
+	@opentunnel/client@0.6.2
+	@opentunnel/protocol@0.6.2
 	@oxc-parser/binding-linux-arm64-gnu@0.141.0|arm64
 	@oxc-parser/binding-linux-arm64-musl@0.141.0|arm64,elibc_musl
 	@oxc-parser/binding-linux-x64-gnu@0.141.0|amd64
@@ -1312,7 +1312,7 @@ NPM_PKGS="
 	property-information@7.2.0
 	proxy-addr@2.0.8
 	proxy-from-env@1.1.0
-	psychoscript@0.11.0
+	psychoscript@0.15.0
 	pump@3.0.4
 	pupa@3.3.0
 	puppeteer-core@25.9.0
