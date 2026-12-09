@@ -71,6 +71,7 @@ CRATES="
 	async-std@1.13.2
 	async-stream-impl@0.3.6
 	async-stream@0.3.6
+	async-tar@0.7.0
 	async-trait@0.1.89
 	async-tungstenite@0.33.0
 	async_zip@0.0.18
@@ -249,7 +250,7 @@ CRATES="
 	cranelift-isle@0.135.9
 	cranelift-native@0.135.9
 	cranelift-srcgen@0.135.9
-	crash-handler@0.8.0
+	crash-handler@0.8.1
 	crc-catalog@2.4.0
 	crc-fast@1.9.0
 	crc32fast@1.5.0
@@ -377,7 +378,6 @@ CRATES="
 	fearless_simd@0.4.1
 	ff@0.14.0
 	filedescriptor@0.8.3
-	filetime@0.2.29
 	find-msvc-tools@0.1.11
 	fixedbitset@0.5.7
 	flatbuffers@25.12.19
@@ -913,7 +913,7 @@ CRATES="
 	read-fonts@0.37.0
 	read-fonts@0.41.0
 	redox_syscall@0.5.18
-	redox_syscall@0.7.5
+	redox_syscall@0.9.5
 	redox_users@0.5.2
 	ref-cast-impl@1.0.25
 	ref-cast@1.0.25
@@ -1474,7 +1474,6 @@ declare -A GIT_CRATES=(
 	[alacritty_terminal]='https://github.com/zed-industries/alacritty;4c129667ce56611becdc82de6e28218c80e2e88f;alacritty-%commit%/alacritty_terminal'
 	[async-pipe]='https://github.com/zed-industries/async-pipe-rs;82d00a04211cf4e1236029aa03e6b6ce2a74c553;async-pipe-rs-%commit%'
 	[async-process]='https://github.com/zed-industries/async-process;0b6d6713570af61806e1e5cb40e0f757cb93fd9d;async-process-%commit%'
-	[async-tar]='https://github.com/zed-industries/async-tar;bd3ad6f89df9a9da7a8535958756d6bf465936a0;async-tar-%commit%'
 	[async-task]='https://github.com/smol-rs/async-task;41fd3359c75e221bd8b187a8ee361aa309c1714c;async-task-%commit%'
 	[calloop]='https://github.com/zed-industries/calloop;3759371fee14c40066d64777e2a36b6ffcc22590;calloop-%commit%'
 	[cpal]='https://github.com/RustAudio/cpal;e1612d5d98152f8dc2a62e1b51ef7cbf4f7f26b7;cpal-%commit%'
@@ -1489,8 +1488,8 @@ declare -A GIT_CRATES=(
 	[livekit-protocol]='https://github.com/zed-industries/livekit-rust-sdks;fbda05eb278b4a7c5be8fc9b2a92e9b62e732236;livekit-rust-sdks-%commit%/livekit-protocol'
 	[livekit-runtime]='https://github.com/zed-industries/livekit-rust-sdks;fbda05eb278b4a7c5be8fc9b2a92e9b62e732236;livekit-rust-sdks-%commit%/livekit-runtime'
 	[lsp-types]='https://github.com/zed-industries/lsp-types;82d7fc66ebdfabcfeb26ba16bbed9f3d26211fc3;lsp-types-%commit%'
-	[naga]='https://github.com/gfx-rs/wgpu;cddb2f5d80dc0009b2ef6767635140cacf90a007;wgpu-%commit%/naga'
-	[naga-types]='https://github.com/gfx-rs/wgpu;cddb2f5d80dc0009b2ef6767635140cacf90a007;wgpu-%commit%/naga-types'
+	[naga]='https://github.com/gfx-rs/wgpu;40f4aac8ab1a6c7830f869a4eefd643322a897d5;wgpu-%commit%/naga'
+	[naga-types]='https://github.com/gfx-rs/wgpu;40f4aac8ab1a6c7830f869a4eefd643322a897d5;wgpu-%commit%/naga-types'
 	[notify]='https://github.com/zed-industries/notify;d842f16b2716bd60f09caf3ae3a894237ab38f54;notify-%commit%/notify'
 	[notify-types]='https://github.com/zed-industries/notify;d842f16b2716bd60f09caf3ae3a894237ab38f54;notify-%commit%/notify-types'
 	[nvim-rs]='https://github.com/KillTheMule/nvim-rs;764dd270c642f77f10f3e19d05cc178a6cbe69f3;nvim-rs-%commit%'
@@ -1538,17 +1537,17 @@ declare -A GIT_CRATES=(
 	[wasm_thread]='https://github.com/zed-industries/wasm_thread;0cf96c7708dfb97ccf3da50347e25edcf75d6937;wasm_thread-%commit%'
 	[webrtc-sys]='https://github.com/zed-industries/livekit-rust-sdks;fbda05eb278b4a7c5be8fc9b2a92e9b62e732236;livekit-rust-sdks-%commit%/webrtc-sys'
 	[webrtc-sys-build]='https://github.com/zed-industries/livekit-rust-sdks;fbda05eb278b4a7c5be8fc9b2a92e9b62e732236;livekit-rust-sdks-%commit%/webrtc-sys/build'
-	[wgpu]='https://github.com/gfx-rs/wgpu;cddb2f5d80dc0009b2ef6767635140cacf90a007;wgpu-%commit%/wgpu'
-	[wgpu-core]='https://github.com/gfx-rs/wgpu;cddb2f5d80dc0009b2ef6767635140cacf90a007;wgpu-%commit%/wgpu-core'
-	[wgpu-core-deps-apple]='https://github.com/gfx-rs/wgpu;cddb2f5d80dc0009b2ef6767635140cacf90a007;wgpu-%commit%/wgpu-core/platform-deps/apple'
-	[wgpu-core-deps-emscripten]='https://github.com/gfx-rs/wgpu;cddb2f5d80dc0009b2ef6767635140cacf90a007;wgpu-%commit%/wgpu-core/platform-deps/emscripten'
-	[wgpu-core-deps-linux-android-bsd]='https://github.com/gfx-rs/wgpu;cddb2f5d80dc0009b2ef6767635140cacf90a007;wgpu-%commit%/wgpu-core/platform-deps/linux-android-bsd'
-	[wgpu-core-deps-wasm]='https://github.com/gfx-rs/wgpu;cddb2f5d80dc0009b2ef6767635140cacf90a007;wgpu-%commit%/wgpu-core/platform-deps/wasm'
-	[wgpu-core-deps-windows]='https://github.com/gfx-rs/wgpu;cddb2f5d80dc0009b2ef6767635140cacf90a007;wgpu-%commit%/wgpu-core/platform-deps/windows'
-	[wgpu-hal]='https://github.com/gfx-rs/wgpu;cddb2f5d80dc0009b2ef6767635140cacf90a007;wgpu-%commit%/wgpu-hal'
-	[wgpu-naga-bridge]='https://github.com/gfx-rs/wgpu;cddb2f5d80dc0009b2ef6767635140cacf90a007;wgpu-%commit%/wgpu-naga-bridge'
-	[wgpu-sync]='https://github.com/gfx-rs/wgpu;cddb2f5d80dc0009b2ef6767635140cacf90a007;wgpu-%commit%/wgpu-sync'
-	[wgpu-types]='https://github.com/gfx-rs/wgpu;cddb2f5d80dc0009b2ef6767635140cacf90a007;wgpu-%commit%/wgpu-types'
+	[wgpu]='https://github.com/gfx-rs/wgpu;40f4aac8ab1a6c7830f869a4eefd643322a897d5;wgpu-%commit%/wgpu'
+	[wgpu-core]='https://github.com/gfx-rs/wgpu;40f4aac8ab1a6c7830f869a4eefd643322a897d5;wgpu-%commit%/wgpu-core'
+	[wgpu-core-deps-apple]='https://github.com/gfx-rs/wgpu;40f4aac8ab1a6c7830f869a4eefd643322a897d5;wgpu-%commit%/wgpu-core/platform-deps/apple'
+	[wgpu-core-deps-emscripten]='https://github.com/gfx-rs/wgpu;40f4aac8ab1a6c7830f869a4eefd643322a897d5;wgpu-%commit%/wgpu-core/platform-deps/emscripten'
+	[wgpu-core-deps-linux-android-bsd]='https://github.com/gfx-rs/wgpu;40f4aac8ab1a6c7830f869a4eefd643322a897d5;wgpu-%commit%/wgpu-core/platform-deps/linux-android-bsd'
+	[wgpu-core-deps-wasm]='https://github.com/gfx-rs/wgpu;40f4aac8ab1a6c7830f869a4eefd643322a897d5;wgpu-%commit%/wgpu-core/platform-deps/wasm'
+	[wgpu-core-deps-windows]='https://github.com/gfx-rs/wgpu;40f4aac8ab1a6c7830f869a4eefd643322a897d5;wgpu-%commit%/wgpu-core/platform-deps/windows'
+	[wgpu-hal]='https://github.com/gfx-rs/wgpu;40f4aac8ab1a6c7830f869a4eefd643322a897d5;wgpu-%commit%/wgpu-hal'
+	[wgpu-naga-bridge]='https://github.com/gfx-rs/wgpu;40f4aac8ab1a6c7830f869a4eefd643322a897d5;wgpu-%commit%/wgpu-naga-bridge'
+	[wgpu-sync]='https://github.com/gfx-rs/wgpu;40f4aac8ab1a6c7830f869a4eefd643322a897d5;wgpu-%commit%/wgpu-sync'
+	[wgpu-types]='https://github.com/gfx-rs/wgpu;40f4aac8ab1a6c7830f869a4eefd643322a897d5;wgpu-%commit%/wgpu-types'
 	[windows-capture]='https://github.com/zed-industries/windows-capture;f0d6c1b6691db75461b732f6d5ff56eed002eeb9;windows-capture-%commit%'
 	[wprcontrol]='https://github.com/zed-industries/wprcontrol;cd811f7d744f65291e13131b1d907fda63ed91a1;wprcontrol-%commit%'
 	[xim-ctext]='https://github.com/zed-industries/xim-rs;16f35a2c881b815a2b6cdfd6687988e84f8447d8;xim-rs-%commit%/xim-ctext'
