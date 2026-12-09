@@ -729,7 +729,7 @@ NPM_PKGS="
 	cors@2.8.6
 	cross-dirname@0.1.0
 	cross-fetch@3.2.0
-	cross-spawn@7.0.6
+	cross-spawn@7.1.2
 	crossws@0.4.15
 	crypto-random-string@2.0.0
 	csp_evaluator@1.1.8
@@ -1312,7 +1312,7 @@ NPM_PKGS="
 	property-information@7.2.0
 	proxy-addr@2.0.8
 	proxy-from-env@1.1.0
-	psychoscript@0.15.0
+	psychoscript@0.16.0
 	pump@3.0.4
 	pupa@3.3.0
 	puppeteer-core@25.9.0
