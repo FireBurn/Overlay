@@ -4,4 +4,7 @@
   <upstream>
     <remote-id type="github">FireBurn/Q2RTX</remote-id>
   </upstream>
+  <use>
+    <flag name="universal-scalers">Enable UniversalScalers-Vulkan multi-vendor upscalers, frame generation, and DLSS 5 Neural Rendering</flag>
+  </use>
 </pkgmetadata>
