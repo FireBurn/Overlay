@@ -11,7 +11,7 @@ if [[ ${PV} == 9999 ]]; then
 	EGIT_SUBMODULES=( 'ggml' )
 else
 	MY_BUILD="${PV#0_p}"
-	MY_COMMIT="4e1f8e1"
+	MY_COMMIT="1f84309"
 	MY_PV="master-${MY_BUILD}-${MY_COMMIT}"
 	GGML_COMMIT="5db9ef67837ac4595b7d1470ef8070bf6c69b0f3"
 	SRC_URI="
@@ -92,6 +92,7 @@ BDEPEND="
 PATCHES=(
 	"${FILESDIR}/0003-model-loader-dequantize-int8-tensorwise-when-converting.patch"
 	"${FILESDIR}/0006-webp-encode-h.patch"
+	"${FILESDIR}/0008-name-conversion-include-set.patch"
 )
 # 0004 and 0005 are written for the pinned ggml, not the submodule master uses.
 if [[ ${PV} != 9999 ]]; then

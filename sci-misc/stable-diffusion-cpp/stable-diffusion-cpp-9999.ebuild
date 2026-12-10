@@ -92,6 +92,7 @@ BDEPEND="
 PATCHES=(
 	"${FILESDIR}/0003-model-loader-dequantize-int8-tensorwise-when-converting.patch"
 	"${FILESDIR}/0006-webp-encode-h.patch"
+	"${FILESDIR}/0008-name-conversion-include-set.patch"
 )
 # 0004 is written for the pinned ggml, not the submodule master uses.
 if [[ ${PV} != 9999 ]]; then
@@ -101,7 +102,6 @@ if [[ ${PV} != 9999 ]]; then
 else
 	PATCHES+=(
 		"${FILESDIR}/0007-ffmpeg-process-include-exception.patch"
-		"${FILESDIR}/0008-name-conversion-include-set.patch"
 	)
 fi
 
