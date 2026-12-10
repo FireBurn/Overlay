@@ -23,7 +23,7 @@ EAPI=8
 # using an external CI system that we have some control over, in case
 # issues pop up again with official tarball generation.
 
-GN_MIN_VER=0.2619
+GN_MIN_VER=0.2617
 # chromium-tools/get-chromium-toolchain-strings.py (or just use Chromicler)
 # Node for M145+ should be 24.12.0 but that's not packaged in Gentoo yet. See #969145
 TEST_FONT="9c07d19d9c5ee1ff94f717e6fb17e0c8c354e6f9"
@@ -43,8 +43,8 @@ PYTHON_COMPAT=( python3_{11..14} )
 PYTHON_REQ_USE="xml(+)"
 RUST_MIN_VER=1.99.1
 RUST_NEEDS_LLVM="yes please"
-CRUBIT_COMMIT=6ce4ac2e07631f21f2d9699499d98793380492b9
-CHROMIUM_CRUBIT_VERSION=0_pre20261110
+CRUBIT_COMMIT=6cdbd6b427cbaf539e32c84d8df42a4830981304
+CHROMIUM_CRUBIT_VERSION=0_pre20261104
 CRUBIT_CRATES="
 	aho-corasick@1.1.5 anstream@1.0.0 anstyle-parse@1.0.0 anstyle-query@1.1.5
 	anstyle-wincon@3.0.11 anstyle@1.0.14 anyhow@1.0.104 autocfg@1.5.1
@@ -69,7 +69,7 @@ CRUBIT_CRATES="
 	serde_core@1.0.229 serde_derive@1.0.229 serde_json@1.0.151 shlex@2.0.1
 	siphasher@1.0.3 slab@0.4.12 static_assertions@1.1.0 strsim@0.11.1
 	syn@1.0.109 syn@2.0.119 syn@3.0.4 tempfile@3.27.0 thiserror-impl@2.0.20
-	thiserror@2.0.20 unicode-ident@1.0.24 utf8parse@0.2.2 windows-link@0.2.1
+	thiserror@2.0.20 unicode-ident@1.0.27 utf8parse@0.2.2 windows-link@0.2.1
 	windows-sys@0.61.2 zmij@1.0.23
 "
 RUST_OPTIONAL="yes" # Not actually optional, but we don't need system Rust (or LLVM) with USE=bundled-toolchain
@@ -534,7 +534,7 @@ src_prepare() {
 		"${FILESDIR}/cr144-glibc-2.43.patch"
 		"${FILESDIR}/cr145-oauth2-client-switches.patch"
 		"${FILESDIR}/cr148-v8-fix-cfi-sanitizer-set-death-callback.patch"
-		"${FILESDIR}/cr158-channel-aware-build.patch"
+		"${FILESDIR}/cr159-channel-aware-build.patch"
 		"${FILESDIR}/cr156-devtools-public-inputs.patch"
 		"${FILESDIR}/cr156-devtools-isolated-declarations.patch"
 		"${FILESDIR}/cr156-bidi-isolated-declarations.patch"
@@ -587,7 +587,7 @@ src_prepare() {
 		PATCHES+=(
 			"${FILESDIR}/cr158-libsync-src-__BEGIN_DECLS.patch"
 			"${FILESDIR}/cr158-system-crubit.patch"
-			"${FILESDIR}/cr158-cbor-crubit-enable-cpp-api-from-rust.patch"
+			"${FILESDIR}/cr159-cbor-crubit-enable-cpp-api-from-rust.patch"
 			"${FILESDIR}/cr158-bindgen-libclang-path.patch"
 			"${FILESDIR}/cr157-system-clang-runtime.patch"
 			"${FILESDIR}/cr153-bytemuck-stable-simd.patch"
@@ -784,7 +784,6 @@ src_prepare() {
 		third_party/devtools-frontend/src/front_end/third_party/wasmparser
 		third_party/devtools-frontend/src/front_end/third_party/web-vitals
 		third_party/devtools-frontend/src/third_party
-		third_party/dom_distiller_js
 		third_party/dragonbox
 		third_party/eigen3
 		third_party/emoji-segmenter
@@ -829,7 +828,6 @@ src_prepare() {
 		third_party/libaddressinput
 		third_party/libaom
 		third_party/libaom/source/libaom/third_party/fastfeat
-		third_party/libaom/source/libaom/third_party/vector
 		third_party/libaom/source/libaom/third_party/x86inc
 		third_party/libc++
 		third_party/libdrm
@@ -913,6 +911,7 @@ src_prepare() {
 		third_party/rust
 		third_party/ruy
 		third_party/s2cellid
+		third_party/safeint
 		third_party/search_engines_data
 		third_party/securemessage
 		third_party/selenium-atoms
