@@ -28,19 +28,6 @@ exist in the generated platform list when that platform is built.
        "//ui/gtk:gtk_config",
        "//ui/linux:display_server_utils",
        "//ui/linux:linux_ui",
-@@ -772,7 +769,12 @@
-       "//ui/wm",
-     ]
-     if (ozone_platform_x11) {
-+      libs = [ "xshmfence" ]
-       sources += filenames.lib_sources_linux_x11
-+      deps += [
-+        "//ui/events/devices/x11",
-+        "//ui/events/platform/x11",
-+      ]
-       public_deps += [
-         "//ui/base/x",
-         "//ui/ozone/platform/x11",
 --- a/electron/shell/browser/api/electron_api_desktop_capturer.cc
 +++ b/electron/shell/browser/api/electron_api_desktop_capturer.cc
 @@ -55,7 +55,7 @@
