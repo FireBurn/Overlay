@@ -33,8 +33,8 @@ NPM_PKGS="
 	@aws-sdk/xml-builder@3.972.40
 	@aws/lambda-invoke-store@0.3.0
 	@babel/runtime@7.29.10
-	@base-ui/react@1.8.0
-	@base-ui/utils@0.4.0
+	@base-ui/react@1.9.0
+	@base-ui/utils@0.5.0
 	@biomejs/biome@2.3.5
 	@biomejs/cli-linux-arm64@2.3.5|arm64
 	@biomejs/cli-linux-arm64-musl@2.3.5|arm64
@@ -56,10 +56,10 @@ NPM_PKGS="
 	@discordjs/rest@2.6.3
 	@discordjs/util@1.2.0
 	@discordjs/ws@1.2.3
-	@earendil-works/design-tokens@0.1.2
+	@earendil-works/design-tokens@0.1.3
 	@earendil-works/elanor-fonts@0.1.0
 	@earendil-works/elanor-icons-react@0.1.0
-	@earendil-works/elanor-react@0.1.4
+	@earendil-works/elanor-react@0.1.6
 	@earendil-works/gondolin@0.14.0
 	@earendil-works/gondolin-krun-runner-linux-x64@0.14.0|amd64
 	@earendil-works/pi-images@0.1.1
@@ -248,6 +248,7 @@ NPM_PKGS="
 	magic-string@0.30.21
 	marked@18.0.11
 	marked@18.0.14
+	marked@18.3.0
 	marked-cjk-friendly@0.1.2
 	mimic-response@3.1.0
 	miniflare@5.20261023.2-beta
