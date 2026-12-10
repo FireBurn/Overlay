@@ -1,0 +1,11 @@
+name_conversion.cpp uses std::set without including <set>.
+
+--- a/src/name_conversion.cpp
++++ b/src/name_conversion.cpp
+@@ -1,5 +1,6 @@
+ #include <initializer_list>
+ #include <map>
++#include <set>
+ #include <unordered_map>
+ #include <unordered_set>
+ 

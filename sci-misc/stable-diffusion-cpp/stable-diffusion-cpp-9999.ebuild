@@ -101,6 +101,7 @@ if [[ ${PV} != 9999 ]]; then
 else
 	PATCHES+=(
 		"${FILESDIR}/0007-ffmpeg-process-include-exception.patch"
+		"${FILESDIR}/0008-name-conversion-include-set.patch"
 	)
 fi
 
