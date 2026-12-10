@@ -93,7 +93,6 @@ PATCHES=(
 	"${FILESDIR}/0007-hip-keep-MMQ-WMMA-k-loops-rolled-to-avoid-VGPR-spill.patch"
 	"${FILESDIR}/0010-vulkan-write-gated-delta-net-state-straight-into-the.patch"
 	"${FILESDIR}/0011-vulkan-keep-the-rms_norm-row-in-registers-for-the-.patch"
-	"${FILESDIR}/9999/0012-vulkan-dual-issue-friendly-int8-epilogue-in-cm1-mmq-.patch"
 	"${FILESDIR}/0016-vulkan-load-16-values-per-thread-for-q4_K-q5_K-q6_K-.patch"
 	"${FILESDIR}/0017-vulkan-stage-large-writes-to-host-visible-VRAM-throu.patch"
 	"${FILESDIR}/9999/0018-vulkan-index-iq4-mxfp4-codebooks-as-a-constant-array.patch"
