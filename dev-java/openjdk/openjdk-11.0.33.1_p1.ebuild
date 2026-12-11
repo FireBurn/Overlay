@@ -180,9 +180,11 @@ src_configure() {
 	filter-flags -fdevirtualize-at-ltrans
 
 	# hotspot 11 calls member functions on a markOop whose "this" holds tag
-	# bits, so clang must not assume it is aligned
+	# bits or is null, so clang must not assume it is aligned or non-null.
+	# Without the last two, Thread.holdsLock gives wrong answers under load.
 	if tc-is-clang || use elibc_llvm; then
-		append-flags -fmax-type-align=1
+		append-flags -fmax-type-align=1 \
+			-fno-delete-null-pointer-checks -fno-lifetime-dse
 	fi
 
 	# bug #945282
