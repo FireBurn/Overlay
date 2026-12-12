@@ -8,6 +8,7 @@
 
 #define _GNU_SOURCE
 #include <ctype.h>
+#include <link.h>
 #include <dlfcn.h>
 #include <locale.h>
 #include <pthread.h>
@@ -318,3 +319,88 @@ int res_ninit(void *);
 void res_nclose(void *);
 ABI int __res_ninit(void *s) { return res_ninit(s); }
 ABI void __res_nclose(void *s) { res_nclose(s); }
+
+// Starting a program. glibc's _start passes the program's own main and, for
+// binaries older than glibc 2.34, its constructors and destructors to
+// __libc_start_main. Newer ones pass none, and expect it to run what the
+// program's dynamic section lists. The loader has already set up the thread,
+// the environment and the program name by the time this runs.
+typedef void (*init_fn)(int, char **, char **);
+typedef void (*fini_fn)(void);
+
+static struct {
+	ElfW(Addr) base;
+	const ElfW(Dyn) *dynamic;
+} exe;
+
+static int find_exe(struct dl_phdr_info *info, size_t size, void *data) {
+	(void)size;
+	(void)data;
+	exe.base = info->dlpi_addr;
+	for (int i = 0; i < info->dlpi_phnum; i++)
+		if (info->dlpi_phdr[i].p_type == PT_DYNAMIC)
+			exe.dynamic = (const ElfW(Dyn) *)(info->dlpi_addr + info->dlpi_phdr[i].p_vaddr);
+	return 1; // the first object is the program
+}
+
+static ElfW(Addr) exe_tag(ElfW(Sxword) tag) {
+	for (const ElfW(Dyn) *d = exe.dynamic; d && d->d_tag != DT_NULL; d++)
+		if (d->d_tag == tag)
+			return d->d_un.d_val;
+	return 0;
+}
+
+static void exe_fini(void) {
+	if (exe_tag(DT_FINI_ARRAY)) {
+		fini_fn *a = (fini_fn *)(exe.base + exe_tag(DT_FINI_ARRAY));
+		for (size_t i = exe_tag(DT_FINI_ARRAYSZ) / sizeof *a; i > 0; i--)
+			a[i - 1]();
+	}
+	if (exe_tag(DT_FINI))
+		((fini_fn)(exe.base + exe_tag(DT_FINI)))();
+}
+
+ABI void *__libc_stack_end;
+
+// The exit handler the loader would pass is not run: the loader's own
+// finalisers belong to the libc that is already running them.
+ABI int __libc_start_main(int (*main_fn)(int, char **, char **), int argc,
+                          char **argv, init_fn init, fini_fn fini,
+                          fini_fn rtld_fini, void *stack_end) {
+	(void)rtld_fini;
+	__libc_stack_end = stack_end;
+	char **envp = argv + argc + 1;
+	if (!environ)
+		environ = envp;
+	dl_iterate_phdr(find_exe, 0);
+	if (fini)
+		atexit(fini);
+	if (init) {
+		init(argc, argv, envp);
+	} else {
+		atexit(exe_fini);
+		if (exe_tag(DT_INIT))
+			((init_fn)(exe.base + exe_tag(DT_INIT)))(argc, argv, envp);
+		if (exe_tag(DT_INIT_ARRAY)) {
+			init_fn *a = (init_fn *)(exe.base + exe_tag(DT_INIT_ARRAY));
+			for (size_t i = 0; i < exe_tag(DT_INIT_ARRAYSZ) / sizeof *a; i++)
+				a[i](argc, argv, envp);
+		}
+	}
+	exit(main_fn(argc, argv, envp));
+}
+
+// glibc's own spellings of functions this libc has under their usual names.
+ABI size_t __mbrlen(const char *s, size_t n, mbstate_t *p) { return mbrlen(s, n, p); }
+ABI void *__rawmemchr(const void *s, int c) { return memchr(s, c, (size_t)-1); }
+ABI ssize_t __getdelim(char **l, size_t *n, int d, FILE *f) { return getdelim(l, n, d, f); }
+ABI unsigned long __strtoul_internal(const char *s, char **e, int b, int g) {
+	(void)g;
+	return strtoul(s, e, b);
+}
+#undef _IO_getc
+#undef __getpagesize
+ABI int _IO_getc(FILE *f) { return getc(f); }
+ABI int __getpagesize(void) { return getpagesize(); }
+// sigsetjmp is a macro here, so the shim cannot call it by that name.
+__asm__(".globl __sigsetjmp\n.type __sigsetjmp,@function\n__sigsetjmp:\n\tjmp sigsetjmp@PLT\n");
