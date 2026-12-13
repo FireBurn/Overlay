@@ -1,0 +1,31 @@
+#!/bin/bash
+# Run "sashiko review" against a running llama-server.
+# LLAMA_URL selects the server, any other argument goes to "sashiko review".
+set -euo pipefail
+
+url=${LLAMA_URL:-http://127.0.0.1:8080}
+
+if ! props=$(curl -sf -m 10 "${url}/props"); then
+	echo "no llama-server at ${url}, start one first or set LLAMA_URL" >&2
+	exit 1
+fi
+model=$(curl -sf -m 10 "${url}/v1/models" | jq -er '.data[0].id')
+ctx=$(jq -er '.default_generation_settings.n_ctx' <<<"${props}")
+
+max_tokens=$(( ctx / 8 < 32768 ? ctx / 8 : 32768 ))
+max_input=$(( ctx - max_tokens - 8192 ))
+max_input=$(( max_input < 150000 ? max_input : 150000 ))
+# Sashiko does not compact its history to fit, tool results included
+if (( ctx < 524288 )); then
+	echo "warning: ${ctx} token context, 524288 is recommended; stages may fail" >&2
+fi
+
+export SASHIKO__AI__MODEL=${model}
+export SASHIKO__AI__MAX_INPUT_TOKENS=${max_input}
+export SASHIKO__AI__OPENAI_COMPAT__BASE_URL=${url}/v1
+export SASHIKO__AI__OPENAI_COMPAT__CONTEXT_WINDOW_SIZE=${ctx}
+export SASHIKO__AI__OPENAI_COMPAT__MAX_TOKENS=${max_tokens}
+export LLM_API_KEY=${LLM_API_KEY:-unused}
+
+echo "sashiko-llama: ${model}, ${ctx} token context" >&2
+exec sashiko review --settings "${SASHIKO_LLAMA_SETTINGS:-/usr/share/sashiko/Settings.llama.toml}" "$@"

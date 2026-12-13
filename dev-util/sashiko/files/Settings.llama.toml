@@ -1,0 +1,29 @@
+# Local review against llama-server. sashiko-llama overrides the model, URL and
+# context sizes with what the running server reports.
+log_level = "warn"
+
+[ai]
+provider = "openai-compatible"
+model = "local"
+max_input_tokens = 150000
+max_interactions = 50
+temperature = 0.6
+# No streaming limit applies per token, so this bounds a whole generation.
+api_timeout_secs = 3600
+
+[ai.openai_compat]
+base_url = "http://127.0.0.1:8080/v1"
+context_window_size = 524288
+max_tokens = 32768
+stream = true
+# Keeps llama-server's prompt cache valid across tool calls.
+send_reasoning_content = true
+
+[git]
+repository_path = "."
+
+[review]
+# llama-server runs with --parallel 1
+concurrency = 1
+timeout_seconds = 86400
+max_retries = 3
