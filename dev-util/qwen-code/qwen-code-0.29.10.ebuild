@@ -2447,7 +2447,7 @@ src_compile() {
 	# core depends on network-policy through a file: path, which pnpm leaves
 	# unlinked here
 	mkdir -p packages/core/node_modules/@qwen-code || die
-	ln -s ../../../network-policy \
+	ln -sfn ../../../network-policy \
 		packages/core/node_modules/@qwen-code/network-policy || die
 	local platform=linux-$(usex arm64 arm64 x64)-$(usex elibc_musl musl gnu)
 	npm_native_link_all rollup "@rollup/rollup-${platform}" \
