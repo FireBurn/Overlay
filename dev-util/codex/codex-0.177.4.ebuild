@@ -31,7 +31,7 @@ CRATES="
 	anstyle@1.0.13
 	anyhow@1.0.103
 	approx@0.5.1
-	arboard@3.6.1
+	arboard@3.7.0
 	arc-swap@1.9.0
 	arrayref@0.3.9
 	arrayvec@0.7.6
@@ -307,6 +307,7 @@ CRATES="
 	elliptic-curve@0.13.8
 	embedded-io@0.4.0
 	embedded-io@0.6.1
+	emojis@0.9.1
 	encode_unicode@1.0.0
 	encoding_rs@0.8.35
 	endi@1.1.1
@@ -602,7 +603,7 @@ CRATES="
 	lru-slab@0.1.2
 	lru@0.18.2
 	lsp-types@0.97.0
-	lzma-rust2@0.22.0
+	lzma-rust2@0.25.0
 	mac_address@1.1.8
 	mach2@0.6.0
 	managed@0.8.0
@@ -739,10 +740,12 @@ CRATES="
 	pest_meta@2.8.7
 	petgraph@0.8.3
 	phf@0.11.3
+	phf@0.13.1
 	phf_codegen@0.11.3
 	phf_generator@0.11.3
 	phf_macros@0.11.3
 	phf_shared@0.11.3
+	phf_shared@0.13.1
 	phf_shared@0.14.0
 	pin-project-internal@1.1.10
 	pin-project-lite@0.2.16
@@ -868,22 +871,22 @@ CRATES="
 	ring@0.17.14
 	rkyv@0.8.18
 	rkyv_derive@0.8.18
-	rtc-datachannel@0.20.3
-	rtc-dtls@0.20.3
-	rtc-ice@0.20.3
-	rtc-interceptor-derive@0.20.3
-	rtc-interceptor@0.20.3
-	rtc-mdns@0.20.3
-	rtc-media@0.20.3
-	rtc-rtcp@0.20.3
-	rtc-rtp@0.20.3
-	rtc-sctp@0.20.3
-	rtc-sdp@0.20.3
-	rtc-shared@0.20.3
-	rtc-srtp@0.20.3
-	rtc-stun@0.20.3
-	rtc-turn@0.20.3
-	rtc@0.20.3
+	rtc-crypto@0.21.2
+	rtc-datachannel@0.21.2
+	rtc-dtls@0.21.2
+	rtc-ice@0.21.2
+	rtc-interceptor@0.21.2
+	rtc-mdns@0.21.2
+	rtc-media@0.21.2
+	rtc-rtcp@0.21.2
+	rtc-rtp@0.21.2
+	rtc-sctp@0.21.2
+	rtc-sdp@0.21.2
+	rtc-shared@0.21.2
+	rtc-srtp@0.21.2
+	rtc-stun@0.21.2
+	rtc-turn@0.21.2
+	rtc@0.21.2
 	rubato@5.0.0
 	rust-embed-impl@8.11.0
 	rust-embed-utils@8.11.0
@@ -941,7 +944,7 @@ CRATES="
 	serde_derive_internals@0.29.1
 	serde_html_form@0.3.2
 	serde_ignored@0.1.14
-	serde_json@1.0.149
+	serde_json@1.0.157
 	serde_path_to_error@0.1.20
 	serde_repr@0.1.20
 	serde_spanned@1.0.4
@@ -1130,7 +1133,7 @@ CRATES="
 	ts-rs@11.1.0
 	two-face@0.5.1
 	type-map@0.5.1
-	typed-path@0.12.3
+	typed-path@0.13.0
 	typeid@1.0.3
 	typenum@1.20.0
 	ucd-trie@0.1.7
@@ -1201,7 +1204,7 @@ CRATES="
 	webbrowser@1.2.4
 	webpki-root-certs@1.0.10
 	webpki-roots@1.0.10
-	webrtc@0.20.3
+	webrtc@0.21.2
 	weezl@0.1.12
 	wezterm-bidi@0.2.3
 	wezterm-blob-leases@0.1.1
@@ -1306,22 +1309,22 @@ CRATES="
 	zerocopy@0.8.37
 	zerofrom-derive@0.1.6
 	zerofrom@0.1.6
-	zeroize@1.8.2
-	zeroize_derive@1.4.3
+	zeroize@1.9.2
+	zeroize_derive@1.5.0
 	zerotrie@0.2.4
 	zerovec-derive@0.11.3
 	zerovec@0.11.6
-	zip@9.0.5
+	zip@9.9.0
 	zlib-rs@0.5.5
 	zlib-rs@0.6.3
 	zmij@1.0.19
 	zoneinfo64@0.3.0
 	zopfli@0.8.3
 	zstd-safe@7.2.4
-	zstd-safe@8.2.0
-	zstd-sys@2.1.2+zstd.1.5.7
+	zstd-safe@8.4.0
+	zstd-sys@2.2.0+zstd.1.6.0
 	zstd@0.13.3
-	zstd@0.14.3
+	zstd@0.14.5
 	zune-core@0.4.12
 	zune-core@0.5.1
 	zune-jpeg@0.4.21
@@ -1399,14 +1402,18 @@ RESTRICT="mirror test"
 DEPEND="
 	sys-apps/dbus
 "
-RDEPEND="${DEPEND}"
+RDEPEND="
+	${DEPEND}
+	sys-apps/bubblewrap
+	sys-apps/ripgrep
+"
 BDEPEND="
 	dev-lang/perl
 	virtual/pkgconfig
 "
 
 # rust does not use *FLAGS from make.conf, silence portage warning
-QA_FLAGS_IGNORED="usr/bin/${PN}"
+QA_FLAGS_IGNORED="usr/lib/${PN}/bin/.*"
 
 pkg_pretend() {
 	check-reqs_pkg_pretend
@@ -1488,7 +1495,32 @@ src_compile() {
 }
 
 src_install() {
-	dobin "$(cargo_target_dir)/codex"
-	use code-mode && dobin "$(cargo_target_dir)/codex-code-mode-host"
+	local pkg=/usr/lib/${PN}
+	local target
+	use amd64 && target=x86_64-unknown-linux-gnu
+	use arm64 && target=aarch64-unknown-linux-gnu
+
+	# Codex's app-server daemon only installs from a complete package layout
+	exeinto "${pkg}/bin"
+	doexe "$(cargo_target_dir)/codex"
+	use code-mode && doexe "$(cargo_target_dir)/codex-code-mode-host"
+	dosym "../lib/${PN}/bin/codex" /usr/bin/codex
+
+	# Package links may not leave the package, so use wrappers
+	local dir bin
+	for dir in codex-path:rg codex-resources:bwrap; do
+		bin=${dir#*:}
+		exeinto "${pkg}/${dir%:*}"
+		newexe - "${bin}" <<-EOF || die
+			#!/bin/sh
+			exec ${EPREFIX}/usr/bin/${bin} "\$@"
+		EOF
+	done
+
+	insinto "${pkg}"
+	newins - codex-package.json <<-EOF || die
+		{"version":"${PV}","target":"${target}","entrypoint":"bin/codex"}
+	EOF
+
 	einstalldocs
 }
