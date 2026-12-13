@@ -274,7 +274,7 @@ CRATES="
 	rand_core@0.10.1
 	rand_core@0.6.4
 	rand_pcg@0.10.2
-	rcgen@0.14.10
+	rcgen@0.14.12
 	redox_syscall@0.5.18
 	ref-cast-impl@1.0.27
 	ref-cast@1.0.27
@@ -312,7 +312,7 @@ CRATES="
 	serde@1.0.229
 	serde_core@1.0.229
 	serde_derive@1.0.229
-	serde_json@1.0.154
+	serde_json@1.0.157
 	serde_path_to_error@0.1.20
 	serde_spanned@1.1.3
 	serde_urlencoded@0.7.1
