@@ -56,10 +56,12 @@ NPM_PKGS="
 	@discordjs/rest@2.6.3
 	@discordjs/util@1.2.0
 	@discordjs/ws@1.2.3
-	@earendil-works/design-tokens@0.1.3
-	@earendil-works/elanor-fonts@0.1.0
+	@earendil-works/design-tokens@0.2.0
+	@earendil-works/elanor-code-themes@0.1.1
+	@earendil-works/elanor-fonts@0.2.1
 	@earendil-works/elanor-icons-react@0.1.0
-	@earendil-works/elanor-react@0.1.6
+	@earendil-works/elanor-markdown@0.1.0
+	@earendil-works/elanor-react@0.2.0
 	@earendil-works/gondolin@0.14.0
 	@earendil-works/gondolin-krun-runner-linux-x64@0.14.0|amd64
 	@earendil-works/pi-images@0.1.1
@@ -70,7 +72,6 @@ NPM_PKGS="
 	@floating-ui/dom@1.8.0
 	@floating-ui/react-dom@2.1.9
 	@floating-ui/utils@0.2.12
-	@fontsource-variable/inter@5.3.0
 	@google/genai@3.6.1
 	@img/colour@1.1.0
 	@img/sharp-libvips-linux-arm64@1.3.4|arm64
@@ -109,6 +110,14 @@ NPM_PKGS="
 	@sapphire/async-queue@1.5.5
 	@sapphire/shapeshift@4.0.0
 	@sapphire/snowflake@3.5.5
+	@shikijs/core@4.4.3
+	@shikijs/engine-javascript@4.4.3
+	@shikijs/engine-oniguruma@4.4.3
+	@shikijs/langs@4.4.3
+	@shikijs/primitive@4.4.3
+	@shikijs/themes@4.4.3
+	@shikijs/types@4.4.3
+	@shikijs/vscode-textmate@10.1.0
 	@silvia-odwyer/photon@0.3.3
 	@silvia-odwyer/photon-node@0.3.4
 	@sindresorhus/is@7.2.0
@@ -127,6 +136,7 @@ NPM_PKGS="
 	@types/estree@1.0.9
 	@types/hast@3.0.5
 	@types/hosted-git-info@3.0.5
+	@types/mdast@4.0.4
 	@types/ms@2.1.0
 	@types/node@22.19.19
 	@types/proper-lockfile@4.1.4
@@ -139,6 +149,7 @@ NPM_PKGS="
 	@types/ws@8.18.2
 	@typescript/typescript-linux-arm64@7.0.2|arm64
 	@typescript/typescript-linux-x64@7.0.2|amd64
+	@ungap/structured-clone@1.4.0
 	@vitest-evals/core@0.15.0
 	@vitest-evals/report-ui@0.15.0
 	@vitest/expect@4.1.12
@@ -170,10 +181,16 @@ NPM_PKGS="
 	buildcheck@0.0.7
 	canvas@3.2.3
 	cbor2@2.3.0
+	ccount@2.0.1
 	chai@6.3.0
 	chalk@6.0.0
+	character-entities@2.0.2
+	character-entities-html4@2.1.0
+	character-entities-legacy@3.0.0
 	chownr@1.1.4
 	cjs-module-lexer@1.2.3
+	comma-separated-tokens@2.0.3
+	commander@15.1.0
 	convert-source-map@2.0.0
 	cookie@1.1.1
 	cpu-features@0.0.10
@@ -214,9 +231,12 @@ NPM_PKGS="
 	google-logging-utils@1.1.3
 	graceful-fs@4.2.11
 	grok-mermaid@0.2.3
+	hast-util-to-html@9.0.7
+	hast-util-whitespace@3.0.0
 	highlight.js@10.7.3
 	highlight.js@11.11.2
 	hosted-git-info@9.0.3
+	html-void-elements@3.0.0
 	http-proxy-agent@9.1.0
 	https-proxy-agent@7.0.6
 	https-proxy-agent@9.1.0
@@ -232,6 +252,7 @@ NPM_PKGS="
 	json-schema-traverse@1.0.0
 	jwa@2.0.1
 	jws@4.0.1
+	katex@0.19.1
 	kleur@4.1.5
 	lightningcss@1.33.0
 	lightningcss-linux-arm64-gnu@1.33.0|arm64
@@ -250,6 +271,13 @@ NPM_PKGS="
 	marked@18.0.14
 	marked@18.3.0
 	marked-cjk-friendly@0.1.2
+	marked-cjk-friendly@0.1.3
+	mdast-util-to-hast@13.2.2
+	micromark-util-character@2.1.1
+	micromark-util-encode@2.0.1
+	micromark-util-sanitize-uri@2.0.1
+	micromark-util-symbol@2.0.1
+	micromark-util-types@2.0.3
 	mimic-response@3.1.0
 	miniflare@5.20261023.2-beta
 	minimatch@11.0.9
@@ -265,18 +293,22 @@ NPM_PKGS="
 	node-fetch@3.3.2
 	obug@2.1.3
 	once@1.4.0
+	oniguruma-parser@0.12.2
+	oniguruma-to-es@4.3.6
 	openai@7.59.0
 	p-retry@4.6.2
 	partial-json@0.1.7
 	path-key@3.1.1
 	path-to-regexp@6.3.0
 	pathe@2.0.3
+	pele@1.13.0
 	picocolors@1.1.1
 	picomatch@4.0.7
 	pnpm@11.15.1
 	postcss@8.5.31
 	prebuild-install@7.1.3
 	proper-lockfile@4.1.2
+	property-information@7.2.0
 	protobufjs@7.6.6
 	proxy-agent-negotiate@1.1.0
 	pump@3.0.4
@@ -285,6 +317,9 @@ NPM_PKGS="
 	react@19.3.0
 	react-dom@19.3.0
 	readable-stream@3.6.2
+	regex@6.1.0
+	regex-recursion@6.0.2
+	regex-utilities@2.3.0
 	require-from-string@2.0.2
 	reselect@5.3.0
 	retry@0.12.0
@@ -297,16 +332,19 @@ NPM_PKGS="
 	sharp@0.35.5
 	shebang-command@2.0.0
 	shebang-regex@3.0.0
+	shiki@4.4.3
 	siginfo@2.0.0
 	signal-exit@3.0.7
 	simple-concat@1.0.1
 	simple-get@4.0.1
 	source-map-js@1.2.2
+	space-separated-tokens@2.0.2
 	ssh2@1.17.0
 	stackback@0.0.2
 	standardwebhooks@1.1.1
 	std-env@4.2.0
 	string_decoder@1.3.0
+	stringify-entities@4.0.5
 	strip-json-comments@2.0.1
 	supports-color@10.2.2
 	tar-fs@2.1.4
@@ -315,6 +353,7 @@ NPM_PKGS="
 	tinyexec@1.2.4
 	tinyglobby@0.2.17
 	tinyrainbow@3.1.0
+	trim-lines@3.0.1
 	ts-algebra@2.0.0
 	ts-mixer@6.0.4
 	tslib@2.8.1
@@ -329,8 +368,15 @@ NPM_PKGS="
 	undici@8.12.4
 	undici-types@6.21.0
 	unenv@2.0.0-rc.24
+	unist-util-is@6.0.1
+	unist-util-position@5.0.0
+	unist-util-stringify-position@4.0.0
+	unist-util-visit@5.2.0
+	unist-util-visit-parents@6.1.0
 	use-sync-external-store@1.7.0
 	util-deprecate@1.0.2
+	vfile@6.0.3
+	vfile-message@4.0.4
 	vite@8.3.4
 	vitest@4.1.12
 	vitest-evals@0.15.0
@@ -347,6 +393,7 @@ NPM_PKGS="
 	youch-core@0.3.3
 	zod@4.6.6
 	zod@4.6.7
+	zwitch@2.0.4
 "
 NPM_STUB_PKGS="
 	@ata-validator/native-darwin-arm64@1.61.3
