@@ -1,0 +1,180 @@
+--- a/third_party/litert/src/tflite/acceleration/configuration/configuration_generated.h
++++ b/third_party/litert/src/tflite/acceleration/configuration/configuration_generated.h
+@@ -23,8 +23,7 @@
+ // Ensure the included flatbuffers.h is the same version as when this file was
+ // generated, otherwise it may not be compatible.
+ static_assert(FLATBUFFERS_VERSION_MAJOR == 25 &&
+-              FLATBUFFERS_VERSION_MINOR == 9 &&
+-              FLATBUFFERS_VERSION_REVISION == 23,
++              FLATBUFFERS_VERSION_MINOR >= 9,
+              "Non-compatible flatbuffers version included");
+ 
+ namespace tflite {
+--- a/third_party/litert/src/tflite/converter/schema/conversion_metadata_generated.h
++++ b/third_party/litert/src/tflite/converter/schema/conversion_metadata_generated.h
+@@ -23,8 +23,7 @@
+ // Ensure the included flatbuffers.h is the same version as when this file was
+ // generated, otherwise it may not be compatible.
+ static_assert(FLATBUFFERS_VERSION_MAJOR == 25 &&
+-              FLATBUFFERS_VERSION_MINOR == 9 &&
+-              FLATBUFFERS_VERSION_REVISION == 23,
++              FLATBUFFERS_VERSION_MINOR >= 9,
+              "Non-compatible flatbuffers version included");
+ 
+ namespace tflite {
+--- a/third_party/litert/src/tflite/converter/schema/schema_generated.h
++++ b/third_party/litert/src/tflite/converter/schema/schema_generated.h
+@@ -23,8 +23,7 @@
+ // Ensure the included flatbuffers.h is the same version as when this file was
+ // generated, otherwise it may not be compatible.
+ static_assert(FLATBUFFERS_VERSION_MAJOR == 25 &&
+-              FLATBUFFERS_VERSION_MINOR == 9 &&
+-              FLATBUFFERS_VERSION_REVISION == 23,
++              FLATBUFFERS_VERSION_MINOR >= 9,
+              "Non-compatible flatbuffers version included");
+ 
+ namespace tflite {
+--- a/third_party/litert/src/tflite/delegates/gpu/cl/compiled_program_cache_generated.h
++++ b/third_party/litert/src/tflite/delegates/gpu/cl/compiled_program_cache_generated.h
+@@ -23,8 +23,7 @@
+ // Ensure the included flatbuffers.h is the same version as when this file was
+ // generated, otherwise it may not be compatible.
+ static_assert(FLATBUFFERS_VERSION_MAJOR == 25 &&
+-              FLATBUFFERS_VERSION_MINOR == 9 &&
+-              FLATBUFFERS_VERSION_REVISION == 23,
++              FLATBUFFERS_VERSION_MINOR >= 9,
+              "Non-compatible flatbuffers version included");
+ 
+ namespace tflite {
+--- a/third_party/litert/src/tflite/delegates/gpu/cl/serialization_generated.h
++++ b/third_party/litert/src/tflite/delegates/gpu/cl/serialization_generated.h
+@@ -23,8 +23,7 @@
+ // Ensure the included flatbuffers.h is the same version as when this file was
+ // generated, otherwise it may not be compatible.
+ static_assert(FLATBUFFERS_VERSION_MAJOR == 25 &&
+-              FLATBUFFERS_VERSION_MINOR == 9 &&
+-              FLATBUFFERS_VERSION_REVISION == 23,
++              FLATBUFFERS_VERSION_MINOR >= 9,
+              "Non-compatible flatbuffers version included");
+ 
+ #include "gpu_model_generated.h"
+--- a/third_party/litert/src/tflite/delegates/gpu/common/gpu_model_generated.h
++++ b/third_party/litert/src/tflite/delegates/gpu/common/gpu_model_generated.h
+@@ -22,8 +22,7 @@
+ // Ensure the included flatbuffers.h is the same version as when this file was
+ // generated, otherwise it may not be compatible.
+ static_assert(FLATBUFFERS_VERSION_MAJOR == 25 &&
+-              FLATBUFFERS_VERSION_MINOR == 9 &&
+-              FLATBUFFERS_VERSION_REVISION == 23,
++              FLATBUFFERS_VERSION_MINOR >= 9,
+              "Non-compatible flatbuffers version included");
+ 
+ #include "tflite_serialization_base_generated.h"
+--- a/third_party/litert/src/tflite/delegates/gpu/common/task/tflite_serialization_base_generated.h
++++ b/third_party/litert/src/tflite/delegates/gpu/common/task/tflite_serialization_base_generated.h
+@@ -23,8 +23,7 @@
+ // Ensure the included flatbuffers.h is the same version as when this file was
+ // generated, otherwise it may not be compatible.
+ static_assert(FLATBUFFERS_VERSION_MAJOR == 25 &&
+-              FLATBUFFERS_VERSION_MINOR == 9 &&
+-              FLATBUFFERS_VERSION_REVISION == 23,
++              FLATBUFFERS_VERSION_MINOR >= 9,
+              "Non-compatible flatbuffers version included");
+ 
+ namespace tflite {
+--- a/third_party/tflite/src/tensorflow/compiler/mlir/lite/schema/conversion_metadata_generated.h
++++ b/third_party/tflite/src/tensorflow/compiler/mlir/lite/schema/conversion_metadata_generated.h
+@@ -23,8 +23,7 @@
+ // Ensure the included flatbuffers.h is the same version as when this file was
+ // generated, otherwise it may not be compatible.
+ static_assert(FLATBUFFERS_VERSION_MAJOR == 25 &&
+-              FLATBUFFERS_VERSION_MINOR == 9 &&
+-              FLATBUFFERS_VERSION_REVISION == 23,
++              FLATBUFFERS_VERSION_MINOR >= 9,
+              "Non-compatible flatbuffers version included");
+ 
+ namespace tflite {
+--- a/third_party/tflite/src/tensorflow/compiler/mlir/lite/schema/schema_generated.h
++++ b/third_party/tflite/src/tensorflow/compiler/mlir/lite/schema/schema_generated.h
+@@ -23,8 +23,7 @@
+ // Ensure the included flatbuffers.h is the same version as when this file was
+ // generated, otherwise it may not be compatible.
+ static_assert(FLATBUFFERS_VERSION_MAJOR == 25 &&
+-              FLATBUFFERS_VERSION_MINOR == 9 &&
+-              FLATBUFFERS_VERSION_REVISION == 23,
++              FLATBUFFERS_VERSION_MINOR >= 9,
+              "Non-compatible flatbuffers version included");
+ 
+ namespace tflite {
+--- a/third_party/tflite/src/tensorflow/lite/acceleration/configuration/configuration_generated.h
++++ b/third_party/tflite/src/tensorflow/lite/acceleration/configuration/configuration_generated.h
+@@ -23,8 +23,7 @@
+ // Ensure the included flatbuffers.h is the same version as when this file was
+ // generated, otherwise it may not be compatible.
+ static_assert(FLATBUFFERS_VERSION_MAJOR == 25 &&
+-              FLATBUFFERS_VERSION_MINOR == 9 &&
+-              FLATBUFFERS_VERSION_REVISION == 23,
++              FLATBUFFERS_VERSION_MINOR >= 9,
+              "Non-compatible flatbuffers version included");
+ 
+ namespace tflite {
+--- a/third_party/tflite/src/tensorflow/lite/delegates/gpu/cl/compiled_program_cache_generated.h
++++ b/third_party/tflite/src/tensorflow/lite/delegates/gpu/cl/compiled_program_cache_generated.h
+@@ -23,8 +23,7 @@
+ // Ensure the included flatbuffers.h is the same version as when this file was
+ // generated, otherwise it may not be compatible.
+ static_assert(FLATBUFFERS_VERSION_MAJOR == 25 &&
+-              FLATBUFFERS_VERSION_MINOR == 9 &&
+-              FLATBUFFERS_VERSION_REVISION == 23,
++              FLATBUFFERS_VERSION_MINOR >= 9,
+              "Non-compatible flatbuffers version included");
+ 
+ namespace tflite {
+--- a/third_party/tflite/src/tensorflow/lite/delegates/gpu/cl/serialization_generated.h
++++ b/third_party/tflite/src/tensorflow/lite/delegates/gpu/cl/serialization_generated.h
+@@ -23,8 +23,7 @@
+ // Ensure the included flatbuffers.h is the same version as when this file was
+ // generated, otherwise it may not be compatible.
+ static_assert(FLATBUFFERS_VERSION_MAJOR == 25 &&
+-              FLATBUFFERS_VERSION_MINOR == 9 &&
+-              FLATBUFFERS_VERSION_REVISION == 23,
++              FLATBUFFERS_VERSION_MINOR >= 9,
+              "Non-compatible flatbuffers version included");
+ 
+ #include "gpu_model_generated.h"
+--- a/third_party/tflite/src/tensorflow/lite/delegates/gpu/common/gpu_model_generated.h
++++ b/third_party/tflite/src/tensorflow/lite/delegates/gpu/common/gpu_model_generated.h
+@@ -22,8 +22,7 @@
+ // Ensure the included flatbuffers.h is the same version as when this file was
+ // generated, otherwise it may not be compatible.
+ static_assert(FLATBUFFERS_VERSION_MAJOR == 25 &&
+-              FLATBUFFERS_VERSION_MINOR == 9 &&
+-              FLATBUFFERS_VERSION_REVISION == 23,
++              FLATBUFFERS_VERSION_MINOR >= 9,
+              "Non-compatible flatbuffers version included");
+ 
+ #include "tflite_serialization_base_generated.h"
+--- a/third_party/tflite/src/tensorflow/lite/delegates/gpu/common/task/tflite_serialization_base_generated.h
++++ b/third_party/tflite/src/tensorflow/lite/delegates/gpu/common/task/tflite_serialization_base_generated.h
+@@ -23,8 +23,7 @@
+ // Ensure the included flatbuffers.h is the same version as when this file was
+ // generated, otherwise it may not be compatible.
+ static_assert(FLATBUFFERS_VERSION_MAJOR == 25 &&
+-              FLATBUFFERS_VERSION_MINOR == 9 &&
+-              FLATBUFFERS_VERSION_REVISION == 23,
++              FLATBUFFERS_VERSION_MINOR >= 9,
+              "Non-compatible flatbuffers version included");
+ 
+ namespace tflite {
+--- a/third_party/tflite/src/tensorflow/lite/experimental/acceleration/configuration/configuration_generated.h
++++ b/third_party/tflite/src/tensorflow/lite/experimental/acceleration/configuration/configuration_generated.h
+@@ -23,8 +23,7 @@
+ // Ensure the included flatbuffers.h is the same version as when this file was
+ // generated, otherwise it may not be compatible.
+ static_assert(FLATBUFFERS_VERSION_MAJOR == 25 &&
+-              FLATBUFFERS_VERSION_MINOR == 9 &&
+-              FLATBUFFERS_VERSION_REVISION == 23,
++              FLATBUFFERS_VERSION_MINOR >= 9,
+              "Non-compatible flatbuffers version included");
+ 
+ namespace tflite {

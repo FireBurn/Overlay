@@ -157,7 +157,12 @@ PPC64_HASH="a85b64f07b489b8c6fdb13ecf79c16c56c560fc6"
 PATCH_V="${PV%%\.*}"
 # 160 generates Rust bindings from C++ (orb sniffers) with Crubit's rs_bindings_from_cc.
 CRUBIT_EXTRA_BINS="rs_bindings_from_cc"
+# Some CI tarballs omit chrome/test/data/test_data_without_webui.json, which
+# chrome/test/data/BUILD.gn reads at gn gen time; fetch it from the mirror at
+# the version tag and install it in src_prepare.
+TEST_DATA_URL="https://raw.githubusercontent.com/chromium/chromium/${PV}/chrome/test/data/test_data_without_webui.json"
 SRC_URI="https://github.com/chromium-linux-tarballs/chromium-tarballs/releases/download/${PV}/chromium-${PV}-linux.tar.xz
+	${TEST_DATA_URL} -> chromium-test-data-without-webui-${PV}.json
 	bundled-toolchain? (
 		https://commondatastorage.googleapis.com/chromium-browser-clang/Linux_x64/clang-${BUNDLED_CLANG_VER}.tar.xz
 			-> chromium-clang-${BUNDLED_CLANG_VER}.tar.xz
@@ -603,7 +608,12 @@ src_prepare() {
 	local PATCHES=()
 
 	PATCHES+=(
-		"${FILESDIR}/cr109-system-zlib.patch"
+		"${FILESDIR}/cr161-system-zlib.patch"
+		# Bundled flatbuffers (25.12.19) is newer than the version the
+		# tflite/litert generated flatbuffers headers were made with
+		# (25.9.23); relax their exact-version static_asserts until
+		# upstream regenerates them.
+		"${FILESDIR}/cr161-tflite-flatbuffers-version.patch"
 		"${FILESDIR}/cr131-unbundle-icu-target.patch"
 		"${FILESDIR}/cr138-nodejs-version-check.patch"
 		"${FILESDIR}/cr144-glibc-2.43.patch"
@@ -713,6 +723,11 @@ src_prepare() {
 
 	default
 
+	# Install the test data manifest omitted by some CI tarballs (see SRC_URI).
+	cp "${DISTDIR}/chromium-test-data-without-webui-${PV}.json" \
+		chrome/test/data/test_data_without_webui.json ||
+		die "Failed to install test_data_without_webui.json"
+
 	# Sanity check esbuild version before we start removing files.
 	# We _could_ patch the version check out - in theory esbuild upstream are being super conservative after
 	# arch(AUR) packaged an `esbuild` binary and set ESBUILD_BINARY_PATH=/usr/bin/esbuild, causing much breakage,
@@ -790,7 +805,6 @@ PY
 		third_party/abseil-cpp
 		third_party/angle
 		third_party/angle/src/common/third_party/xxhash
-		third_party/angle/src/third_party/ceval
 		third_party/angle/src/third_party/volk
 		third_party/anonymous_tokens
 		third_party/apple_apsl
@@ -958,7 +972,6 @@ PY
 		third_party/openh264rs
 		third_party/openscreen
 		third_party/openscreen/src/third_party/
-		third_party/openscreen/src/third_party/tinycbor/src/src
 		third_party/openxr
 		third_party/opus
 		third_party/ots
@@ -1002,7 +1015,6 @@ PY
 		third_party/sframe
 		third_party/shell-encryption
 		third_party/simdutf
-		third_party/simplejson
 		third_party/six
 		third_party/skia
 		third_party/skia/include/third_party/vulkan
@@ -1021,6 +1033,9 @@ PY
 		third_party/tensorflow_models
 		third_party/tensorflow-text
 		third_party/tflite
+		# Nested third_party paths escape the precise-exclusion matching for
+		# third_party/tflite above; the LiteRT include shims live there.
+		third_party/tflite/shims/third_party
 		third_party/tflite/src/third_party/fft2d
 		third_party/tflite/src/third_party/xla/third_party/tsl
 		third_party/tflite/src/third_party/xla/xla/tsl/framework
@@ -1184,6 +1199,7 @@ chromium_configure() {
 		libxslt
 		openh264
 		zlib
+		minizip
 	)
 
 	if use system-icu; then
