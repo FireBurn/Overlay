@@ -79,6 +79,7 @@ dev-util/opencode                 github-tag anomalyco/opencode prefix=v
 dev-util/opentui                  github-release anomalyco/opentui prefix=v
 dev-util/qwen-code                github-release QwenLM/qwen-code prefix=v
 dev-util/pi                       github-release earendil-works/pi prefix=v
+dev-util/sashiko                  github-release sashiko-dev/sashiko prefix=v.
 app-editors/zed                   github-release zed-industries/zed prefix=v
 games-util/heroic                 github-release Heroic-Games-Launcher/HeroicGamesLauncher prefix=v
 
