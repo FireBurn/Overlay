@@ -74,10 +74,17 @@ CDEPEND="
 	blis? ( sci-libs/blis:= )
 	hip? ( >=dev-util/hip-10.0:= >=sci-libs/hipBLAS-10.0:= )
 	cuda? ( dev-util/nvidia-cuda-toolkit:= )
+	vulkan? (
+		dev-util/spirv-tools
+		media-libs/shaderc
+	)
 "
 DEPEND="${CDEPEND}
 	opencl? ( dev-util/opencl-headers )
-	vulkan? ( dev-util/vulkan-headers )
+	vulkan? (
+		dev-util/spirv-headers
+		dev-util/vulkan-headers
+	)
 "
 RDEPEND="${CDEPEND}
 	dev-python/numpy
@@ -106,6 +113,7 @@ PATCHES=(
 	"${FILESDIR}/0030-vulkan-bind-the-right-buffers-for-cooperative-matrix.patch"
 	"${FILESDIR}/0032-vulkan-do-not-bind-an-empty-concat-source.patch"
 	"${FILESDIR}/0033-vulkan-only-allow-large-tensors-on-64-bit-indexing-p.patch"
+	"${FILESDIR}/9999/0034-vulkan-use-the-system-shaderc.patch"
 )
 
 pkg_setup() {
@@ -200,6 +208,7 @@ src_configure() {
 		-DGGML_OPENCL=$(usex opencl ON OFF)
 		-DGGML_OPENMP=$(usex openmp ON OFF)
 		-DGGML_VULKAN=$(usex vulkan ON OFF)
+		-DGGML_VULKAN_SYSTEM_SHADERC=ON
 
 		# avoid clashing with whisper.cpp
 		-DCMAKE_INSTALL_LIBDIR="${EPREFIX}/usr/$(get_libdir)/llama.cpp"
