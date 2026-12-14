@@ -2,11 +2,7 @@
 
 ## Communication
 
-- Be brief, direct and factual.
-- Do not use mannered prose, AI jargon, em dashes or running commentary.
-- Do not narrate routine actions. Report results, failures and decisions that matter.
 - Keep code and ebuild comments sparse. Comment only when the reason is not clear from the code.
-- Ask before making a material choice that is not settled by the repository or the request.
 
 ## Ebuilds
 
