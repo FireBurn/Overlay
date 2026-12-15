@@ -1,0 +1,22 @@
+Restore Vulkan compositing on Wayland
+
+Chromium 161 sets supports_vulkan_compositing = false for Wayland, which
+forces Skia Ganesh GL even with --enable-features=Vulkan. On radv this
+worked in 160, and the GL fallback crashes the GPU process when ANGLE
+Vulkan cannot import ABGR16161616F dma-bufs.
+
+diff --git a/ui/ozone/platform/wayland/ozone_platform_wayland.cc b/ui/ozone/platform/wayland/ozone_platform_wayland.cc
+index 6fc18266b72..9c2b5703c6c 100644
+--- a/ui/ozone/platform/wayland/ozone_platform_wayland.cc
++++ b/ui/ozone/platform/wayland/ozone_platform_wayland.cc
+@@ -387,10 +387,6 @@
+       // compositing on different GPUs.
+       properties->webgpu_on_vulkan_via_gl_interop = true;
+ 
+-      // Vulkan compositing is not supported on Wayland (only WebGPU-on-Vulkan
+-      // via GL interop is).
+-      properties->supports_vulkan_compositing = false;
+-
+       initialised = true;
+     }
+ 

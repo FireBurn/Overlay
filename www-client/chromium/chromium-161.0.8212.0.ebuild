@@ -614,6 +614,7 @@ src_prepare() {
 		# (25.9.23); relax their exact-version static_asserts until
 		# upstream regenerates them.
 		"${FILESDIR}/cr161-tflite-flatbuffers-version.patch"
+		"${FILESDIR}/cr161-wayland-vulkan-compositing.patch"
 		"${FILESDIR}/cr131-unbundle-icu-target.patch"
 		"${FILESDIR}/cr138-nodejs-version-check.patch"
 		"${FILESDIR}/cr144-glibc-2.43.patch"
