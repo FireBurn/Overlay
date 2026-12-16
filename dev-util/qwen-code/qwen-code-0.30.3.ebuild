@@ -1752,8 +1752,10 @@ NPM_PKGS="
 	raw-body@3.0.2
 	rc@1.2.8
 	rc-config-loader@4.1.4
+	react@18.3.1
 	react@19.2.4
 	react-devtools-core@6.1.5
+	react-dom@18.3.1
 	react-dom@19.2.4
 	react-is@16.13.1
 	react-is@17.0.2
@@ -1837,6 +1839,7 @@ NPM_PKGS="
 	sax@1.6.0
 	saxes@5.0.1
 	saxes@6.0.0
+	scheduler@0.23.2
 	scheduler@0.26.0
 	scheduler@0.27.0
 	secretlint@10.2.2
