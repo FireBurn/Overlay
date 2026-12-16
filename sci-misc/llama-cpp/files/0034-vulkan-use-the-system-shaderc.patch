@@ -1,0 +1,21 @@
+Portage provides shaderc, so do not download and build a private copy.
+
+--- a/ggml/src/ggml-vulkan/cmake/shaderc.cmake	2026-12-14 10:44:37.794849216 +0000
++++ b/ggml/src/ggml-vulkan/cmake/shaderc.cmake	2026-12-14 10:44:37.806532137 +0000
+@@ -3,6 +3,16 @@
+ set(GGML_VULKAN_SHADERC_SOURCE_DIR "" CACHE PATH "Use a local Shaderc checkout with its third_party dependencies")
+ 
+ function(ggml_vk_add_shaderc)
++    if (GGML_VULKAN_SYSTEM_SHADERC)
++        find_library(SHADERC_SHARED_LIBRARY shaderc_shared REQUIRED)
++        find_library(SPIRV_TOOLS_LIBRARY NAMES SPIRV-Tools-shared SPIRV-Tools REQUIRED)
++        add_library(ggml-vulkan::shaderc SHARED IMPORTED)
++        set_target_properties(ggml-vulkan::shaderc PROPERTIES
++            IMPORTED_LOCATION "${SHADERC_SHARED_LIBRARY}"
++            INTERFACE_LINK_LIBRARIES "${SPIRV_TOOLS_LIBRARY}")
++        return()
++    endif()
++
+     set(build_dir "${CMAKE_BINARY_DIR}/vk-shaderc")
+ 
+     # The private configure needs the target toolchain even when the shader metadata generator uses the host toolchain.

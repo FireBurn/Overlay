@@ -94,7 +94,10 @@ else
 		@lucide/svelte@1.46.0
 		@marijn/find-cluster-break@1.0.4
 		@mdx-js/react@3.1.1
-		@modelcontextprotocol/sdk@1.32.1
+		@modelcontextprotocol/client@2.4.0
+		@modelcontextprotocol/core@2.4.0
+		@modelcontextprotocol/node@2.1.2
+		@modelcontextprotocol/server@2.4.0
 		@napi-rs/canvas@0.1.100
 		@napi-rs/canvas-linux-arm64-gnu@0.1.100|arm64
 		@napi-rs/canvas-linux-arm64-musl@0.1.100|arm64,elibc_musl
@@ -208,12 +211,9 @@ else
 		@vitest/utils@3.2.4
 		@vitest/utils@4.1.12
 		@webcontainer/env@1.1.1
-		accepts@2.0.0
 		acorn@8.19.0
 		acorn-jsx@5.3.2
 		ajv@6.15.0
-		ajv@8.20.0
-		ajv-formats@3.0.1
 		ansi-regex@5.0.1
 		ansi-regex@6.6.0
 		ansi-styles@4.3.0
@@ -230,10 +230,8 @@ else
 		balanced-match@4.0.4
 		basic-auth@2.0.1
 		bits-ui@2.18.1
-		body-parser@2.4.0
 		brace-expansion@5.0.12
 		bundle-name@4.1.1
-		bytes@3.1.2
 		cac@6.7.14
 		cacheable@2.5.0
 		call-bind-apply-helpers@1.0.2
@@ -256,13 +254,8 @@ else
 		comma-separated-tokens@2.0.3
 		commander@15.1.0
 		consola@3.4.2
-		content-disposition@2.0.1
-		content-type@1.0.5
-		content-type@2.1.0
 		convert-source-map@2.0.0
 		cookie@1.1.1
-		cookie-signature@1.2.2
-		cors@2.8.6
 		corser@2.0.1
 		crelt@1.0.7
 		cross-spawn@7.0.6
@@ -282,7 +275,6 @@ else
 		default-browser-id@5.0.1
 		define-lazy-prop@3.0.0
 		defu@6.1.7
-		depd@2.0.0
 		dequal@2.0.3
 		detect-libc@2.1.2
 		devalue@5.9.4
@@ -292,8 +284,6 @@ else
 		dom-accessibility-api@0.6.3
 		dompurify@3.4.17
 		dunder-proto@1.0.1
-		ee-first@1.1.1
-		encodeurl@2.0.1
 		enhanced-resolve@5.26.1
 		entities@9.0.0
 		es-define-property@1.0.1
@@ -302,7 +292,6 @@ else
 		es-object-atoms@1.1.2
 		es-toolkit@1.53.2
 		esbuild@0.28.2
-		escape-html@1.0.3
 		escape-string-regexp@4.0.0
 		escape-string-regexp@5.0.0
 		eslint@10.14.0
@@ -328,28 +317,21 @@ else
 		estraverse@5.3.0
 		estree-walker@3.0.3
 		esutils@2.0.3
-		etag@1.8.1
 		eventemitter3@4.0.7
 		eventsource@3.0.7
 		eventsource-parser@3.1.1
 		expect-type@1.4.0
-		express@5.3.0
-		express-rate-limit@8.7.3
 		extend@3.0.2
 		fast-deep-equal@3.1.3
 		fast-json-stable-stringify@2.1.0
 		fast-levenshtein@2.0.6
-		fast-uri@3.1.9
 		fdir@6.5.0
 		fflate@0.8.3
 		file-entry-cache@11.1.5
-		finalhandler@2.1.1
 		find-up@5.0.0
 		flat-cache@6.1.23
 		flatted@3.4.4
 		follow-redirects@1.16.3
-		forwarded@0.2.0
-		fresh@2.0.0
 		function-bind@1.1.2
 		get-intrinsic@1.3.0
 		get-proto@1.0.1
@@ -379,26 +361,20 @@ else
 		html-encoding-sniffer@6.0.0
 		html-escaper@2.0.2
 		html-void-elements@3.0.0
-		http-errors@2.0.1
 		http-proxy@1.18.1
 		http-server@14.1.1
 		ico-endec@0.1.6
-		iconv-lite@0.7.3
 		ignore@5.3.2
 		ignore@7.0.14
 		immutable@5.1.10
 		imurmurhash@0.1.4
 		indent-string@4.0.0
-		inherits@2.0.4
 		inline-style-parser@0.2.7
-		ip-address@10.7.6
-		ipaddr.js@1.9.1
 		is-docker@3.0.0
 		is-extglob@2.1.1
 		is-glob@4.0.3
 		is-inside-container@1.0.0
 		is-plain-obj@4.1.0
-		is-promise@4.0.0
 		is-reference@3.0.3
 		is-wsl@3.1.1
 		isexe@2.0.0
@@ -411,8 +387,6 @@ else
 		js-tokens@4.0.0
 		json-rpc-2.0@1.8.1
 		json-schema-traverse@0.4.1
-		json-schema-traverse@1.0.0
-		json-schema-typed@8.0.2
 		json-stable-stringify-without-jsonify@1.0.1
 		jsonc-parser@3.3.1
 		jsonfile@6.2.1
@@ -453,8 +427,6 @@ else
 		mdast-util-to-markdown@2.2.3
 		mdast-util-to-string@4.0.0
 		mdsvex@0.12.7
-		media-typer@1.1.1
-		merge-descriptors@2.0.0
 		micromark@4.0.3
 		micromark-core-commonmark@2.0.4
 		micromark-extension-gfm@3.0.0
@@ -486,8 +458,6 @@ else
 		micromark-util-symbol@2.0.1
 		micromark-util-types@2.0.3
 		mime@1.6.0
-		mime-db@1.54.0
-		mime-types@3.0.2
 		min-indent@1.0.1
 		mini-svg-data-uri@1.4.4
 		minimatch@11.0.5
@@ -499,13 +469,9 @@ else
 		nanoid@3.3.20
 		natural-compare@1.4.0
 		natural-orderby@5.0.0
-		negotiator@1.1.0
 		node-addon-api@7.1.1
-		object-assign@4.1.1
 		object-inspect@1.13.4
 		obug@2.2.1
-		on-finished@2.4.2
-		once@1.4.0
 		open@10.2.0
 		opener@1.5.2
 		optionator@0.9.4
@@ -514,10 +480,8 @@ else
 		p-limit@3.1.0
 		p-locate@5.0.0
 		parse5@8.1.1
-		parseurl@1.3.3
 		path-exists@4.0.0
 		path-key@3.1.1
-		path-to-regexp@8.4.2
 		pathe@2.0.3
 		pathval@2.0.1
 		pdfjs-dist@5.4.54
@@ -542,13 +506,10 @@ else
 		prism-svelte@0.4.7
 		prismjs@1.30.0
 		property-information@7.2.0
-		proxy-addr@2.0.8
 		punycode@2.3.1
 		qified@0.10.1
 		qs@6.17.1
 		quansync@1.0.0
-		range-parser@1.3.0
-		raw-body@3.0.2
 		react@19.3.1
 		react-dom@19.3.1
 		react-is@17.0.2
@@ -567,10 +528,8 @@ else
 		remark-parse@11.0.0
 		remark-rehype@11.1.2
 		remark-stringify@11.0.0
-		require-from-string@2.0.2
 		requires-port@1.0.0
 		rolldown@1.2.18
-		router@2.2.0
 		run-applescript@7.1.0
 		runed@0.23.4
 		runed@0.25.0
@@ -578,15 +537,11 @@ else
 		runed@0.35.1
 		sade@1.8.1
 		safe-buffer@5.1.2
-		safer-buffer@2.1.2
 		sass@1.100.0
 		scheduler@0.28.0
 		scule@1.3.0
 		secure-compare@3.0.1
 		semver@7.8.6
-		send@1.2.1
-		serve-static@2.2.1
-		setprototypeof@1.2.0
 		sharp@0.35.5
 		sharp-ico@0.1.5
 		shebang-command@2.0.0
@@ -602,7 +557,6 @@ else
 		space-separated-tokens@2.0.2
 		sqids@0.3.0
 		stackback@0.0.2
-		statuses@2.0.2
 		std-env@4.3.0
 		storybook@10.6.6
 		stringify-entities@4.0.4
@@ -634,7 +588,6 @@ else
 		tinyspy@4.0.6
 		tmcp@1.20.1
 		to-data-view@1.1.0
-		toidentifier@1.0.1
 		totalist@3.0.1
 		trim-lines@3.0.1
 		trough@2.2.0
@@ -645,7 +598,6 @@ else
 		type-check@0.4.0
 		type-fest@2.19.0
 		type-fest@5.10.0
-		type-is@2.1.0
 		typescript@5.9.3
 		typescript@6.0.3
 		typescript-eslint@8.72.1
@@ -665,7 +617,6 @@ else
 		unist-util-visit-parents@3.1.1
 		unist-util-visit-parents@6.1.0
 		universalify@2.0.1
-		unpipe@1.0.0
 		unplugin@2.3.11
 		uri-js@4.4.1
 		uri-template-matcher@1.1.2
@@ -675,7 +626,6 @@ else
 		uuid@13.0.2
 		uuid@14.0.3
 		valibot@1.4.2
-		vary@1.1.2
 		vaul-svelte@1.0.0-next.7
 		vfile@6.0.3
 		vfile-location@5.0.4
@@ -692,7 +642,6 @@ else
 		which@2.0.2
 		why-is-node-running@2.3.0
 		word-wrap@1.2.5
-		wrappy@1.0.2
 		ws@8.22.2
 		wsl-utils@0.1.0
 		yaml@1.10.3
@@ -700,7 +649,6 @@ else
 		zimmerframe@1.1.2
 		zimmerframe@1.1.5
 		zod@4.6.7
-		zod-to-json-schema@3.25.2
 		zwitch@2.0.4
 	"
 	NPM_STUB_PKGS="
@@ -876,10 +824,17 @@ CDEPEND="
 	blis? ( sci-libs/blis:= )
 	hip? ( >=dev-util/hip-10.0:= >=sci-libs/hipBLAS-10.0:= )
 	cuda? ( dev-util/nvidia-cuda-toolkit:= )
+	vulkan? (
+		dev-util/spirv-tools
+		media-libs/shaderc
+	)
 "
 DEPEND="${CDEPEND}
 	opencl? ( dev-util/opencl-headers )
-	vulkan? ( dev-util/vulkan-headers )
+	vulkan? (
+		dev-util/spirv-headers
+		dev-util/vulkan-headers
+	)
 "
 RDEPEND="${CDEPEND}
 	dev-python/numpy
@@ -897,7 +852,6 @@ PATCHES=(
 	"${FILESDIR}/0010-vulkan-write-gated-delta-net-state-straight-into-the.patch"
 	"${FILESDIR}/0011-vulkan-keep-the-rms_norm-row-in-registers-for-the-.patch"
 	"${FILESDIR}/0012-vulkan-dual-issue-friendly-int8-epilogue-in-cm1-mmq-.patch"
-	"${FILESDIR}/0014-vulkan-store-the-flash-attention-quantized-K-V-scrat.patch"
 	"${FILESDIR}/0016-vulkan-load-16-values-per-thread-for-q4_K-q5_K-q6_K-.patch"
 	"${FILESDIR}/0017-vulkan-stage-large-writes-to-host-visible-VRAM-throu.patch"
 	"${FILESDIR}/0018-vulkan-index-iq4-mxfp4-codebooks-as-a-constant-array.patch"
@@ -905,10 +859,10 @@ PATCHES=(
 	"${FILESDIR}/0020-vulkan-hoist-loop-invariants-in-the-Q4_K-and-Q5_K-in.patch"
 	"${FILESDIR}/0021-vulkan-keep-P-transposed-in-shared-memory-for-the-co.patch"
 	"${FILESDIR}/0022-hip-allow-host-constexpr-use-of-physical-warp-size.patch"
-	"${FILESDIR}/0028-vulkan-no-tiled-K-V-scratch-with-the-flipped-flash-a.patch"
 	"${FILESDIR}/0030-vulkan-bind-the-right-buffers-for-cooperative-matrix.patch"
 	"${FILESDIR}/0032-vulkan-do-not-bind-an-empty-concat-source.patch"
-	"${FILESDIR}/0033-vulkan-only-allow-large-tensors-on-64-bit-indexing-p.patch"
+	"${FILESDIR}/0033-vulkan-only-allow-large-tensors-on-64-bit-indexing-p-1.2.0.patch"
+	"${FILESDIR}/0034-vulkan-use-the-system-shaderc.patch"
 )
 
 pkg_setup() {
@@ -1001,6 +955,7 @@ src_configure() {
 		-DGGML_OPENCL=$(usex opencl ON OFF)
 		-DGGML_OPENMP=$(usex openmp ON OFF)
 		-DGGML_VULKAN=$(usex vulkan ON OFF)
+		-DGGML_VULKAN_SYSTEM_SHADERC=ON
 
 		# avoid clashing with whisper.cpp
 		-DCMAKE_INSTALL_LIBDIR="${EPREFIX}/usr/$(get_libdir)/llama.cpp"
