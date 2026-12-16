@@ -27,27 +27,27 @@ inherit flag-o-matic toolchain-funcs
 # @ECLASS_VARIABLE: FRIDA_CORE_PV
 # @DESCRIPTION:
 # The frida-core release that the pins below belong to.
-FRIDA_CORE_PV=17.31.1
+FRIDA_CORE_PV=17.32.1
 
 # @ECLASS_VARIABLE: FRIDA_CORE_SRC_URI
 # @DESCRIPTION:
 # The frida-core release tarball and every pinned subproject.
 FRIDA_CORE_SRC_URI="
 	https://github.com/frida/frida-core/archive/refs/tags/${FRIDA_CORE_PV}.tar.gz -> frida-core-${FRIDA_CORE_PV}.tar.gz
-	https://github.com/frida/efni/archive/d0a03c2b32cc4a96b0294991983bf1fda8c49535.tar.gz -> frida-efni-d0a03c2b32cc4a96b0294991983bf1fda8c49535.tar.gz
+	https://github.com/frida/efni/archive/b36e30fa8bb269326392c378b9502636a788d489.tar.gz -> frida-efni-b36e30fa8bb269326392c378b9502636a788d489.tar.gz
 	https://github.com/frida/frida-gum/archive/refs/tags/${FRIDA_CORE_PV}.tar.gz -> frida-frida-gum-${FRIDA_CORE_PV}.tar.gz
 	https://github.com/frida-forks/capstone/archive/f919a03a5417e1c7ea3af7035225073437030ef2.tar.gz -> frida-forks-capstone-f919a03a5417e1c7ea3af7035225073437030ef2.tar.gz
+	https://github.com/frida-forks/cfabric/archive/0fc7403d3a4ce4f720b45a46c4a406dbb4026a70.tar.gz -> frida-forks-cfabric-0fc7403d3a4ce4f720b45a46c4a406dbb4026a70.tar.gz
 	https://github.com/frida-forks/json-glib/archive/0242c39f1f60f844c9df41e83434251b06609e82.tar.gz -> frida-forks-json-glib-0242c39f1f60f844c9df41e83434251b06609e82.tar.gz
 	https://github.com/frida-forks/libdwarf/archive/9ac8cc22cab54d72cb355a44e85db716a7006f47.tar.gz -> frida-forks-libdwarf-9ac8cc22cab54d72cb355a44e85db716a7006f47.tar.gz
 	https://github.com/frida-forks/libsoup/archive/2537f36926436ef7ac7e2430c25755216ed54ca5.tar.gz -> frida-forks-libsoup-2537f36926436ef7ac7e2430c25755216ed54ca5.tar.gz
 	https://github.com/frida-forks/libunwind/archive/61860c614cded2a09ff48c8dee569c4179e33697.tar.gz -> frida-forks-libunwind-61860c614cded2a09ff48c8dee569c4179e33697.tar.gz
 	https://github.com/frida-forks/quickjs/archive/b3362371b6ebadbd97777977a01cc7bf07495750.tar.gz -> frida-forks-quickjs-b3362371b6ebadbd97777977a01cc7bf07495750.tar.gz
-	https://github.com/frida-forks/tinycc/archive/34569171b0204e4805d597cc3d6342e49b7784a4.tar.gz -> frida-forks-tinycc-34569171b0204e4805d597cc3d6342e49b7784a4.tar.gz
-	https://github.com/frida-forks/glib/archive/c0b58a65f1137fafaf5847fbdd459f1f3a337056.tar.gz -> frida-forks-glib-c0b58a65f1137fafaf5847fbdd459f1f3a337056.tar.gz
+	https://github.com/frida-forks/glib/archive/a986c709d2c2e9814b78ad729ab2f35457e60c4b.tar.gz -> frida-forks-glib-a986c709d2c2e9814b78ad729ab2f35457e60c4b.tar.gz
 	https://gitlab.gnome.org/GNOME/gvdb/-/archive/2b42fc75f09dbe1cd1057580b5782b08f2dcb400/gvdb-2b42fc75f09dbe1cd1057580b5782b08f2dcb400.tar.gz -> gnome-gvdb-2b42fc75f09dbe1cd1057580b5782b08f2dcb400.tar.gz
 	https://github.com/frida-forks/libbpf/archive/9c4e176810717e27b6990a8722b252fc1967667f.tar.gz -> frida-forks-libbpf-9c4e176810717e27b6990a8722b252fc1967667f.tar.gz
 	https://github.com/frida-forks/libgee/archive/a717dd0e2405cfdfb1983a3fdab7165135e2eddf.tar.gz -> frida-forks-libgee-a717dd0e2405cfdfb1983a3fdab7165135e2eddf.tar.gz
-	https://github.com/frida/releng/archive/c710aeeba3a6d4e00864acb354760f9ea2f7d991.tar.gz -> frida-releng-c710aeeba3a6d4e00864acb354760f9ea2f7d991.tar.gz
+	https://github.com/frida/releng/archive/2e9b2456b62c3156688a1f7fe9558e38448f64ab.tar.gz -> frida-releng-2e9b2456b62c3156688a1f7fe9558e38448f64ab.tar.gz
 	https://github.com/frida-forks/meson/archive/145667c57ed2649ddcc6fbb11b6008e0d451df1d.tar.gz -> frida-forks-meson-145667c57ed2649ddcc6fbb11b6008e0d451df1d.tar.gz
 	https://github.com/python-poetry/tomlkit/archive/911cccd630965ff423316e25b4685ecf7df0ec0a.tar.gz -> python-poetry-tomlkit-911cccd630965ff423316e25b4685ecf7df0ec0a.tar.gz
 "
@@ -95,20 +95,20 @@ FRIDA_CORE_BDEPEND="
 
 # <directory inside the tree> <distfile>
 _FRIDA_PINS=(
-	"subprojects/efni frida-efni-d0a03c2b32cc4a96b0294991983bf1fda8c49535.tar.gz"
+	"subprojects/efni frida-efni-b36e30fa8bb269326392c378b9502636a788d489.tar.gz"
 	"subprojects/frida-gum frida-frida-gum-${FRIDA_CORE_PV}.tar.gz"
 	"subprojects/frida-gum/subprojects/capstone frida-forks-capstone-f919a03a5417e1c7ea3af7035225073437030ef2.tar.gz"
+	"subprojects/frida-gum/subprojects/cfabric frida-forks-cfabric-0fc7403d3a4ce4f720b45a46c4a406dbb4026a70.tar.gz"
 	"subprojects/frida-gum/subprojects/json-glib frida-forks-json-glib-0242c39f1f60f844c9df41e83434251b06609e82.tar.gz"
 	"subprojects/frida-gum/subprojects/libdwarf frida-forks-libdwarf-9ac8cc22cab54d72cb355a44e85db716a7006f47.tar.gz"
 	"subprojects/frida-gum/subprojects/libsoup frida-forks-libsoup-2537f36926436ef7ac7e2430c25755216ed54ca5.tar.gz"
 	"subprojects/frida-gum/subprojects/libunwind frida-forks-libunwind-61860c614cded2a09ff48c8dee569c4179e33697.tar.gz"
 	"subprojects/frida-gum/subprojects/quickjs frida-forks-quickjs-b3362371b6ebadbd97777977a01cc7bf07495750.tar.gz"
-	"subprojects/frida-gum/subprojects/tinycc frida-forks-tinycc-34569171b0204e4805d597cc3d6342e49b7784a4.tar.gz"
-	"subprojects/glib frida-forks-glib-c0b58a65f1137fafaf5847fbdd459f1f3a337056.tar.gz"
+	"subprojects/glib frida-forks-glib-a986c709d2c2e9814b78ad729ab2f35457e60c4b.tar.gz"
 	"subprojects/glib/subprojects/gvdb gnome-gvdb-2b42fc75f09dbe1cd1057580b5782b08f2dcb400.tar.gz"
 	"subprojects/libbpf frida-forks-libbpf-9c4e176810717e27b6990a8722b252fc1967667f.tar.gz"
 	"subprojects/libgee frida-forks-libgee-a717dd0e2405cfdfb1983a3fdab7165135e2eddf.tar.gz"
-	"releng frida-releng-c710aeeba3a6d4e00864acb354760f9ea2f7d991.tar.gz"
+	"releng frida-releng-2e9b2456b62c3156688a1f7fe9558e38448f64ab.tar.gz"
 	"releng/meson frida-forks-meson-145667c57ed2649ddcc6fbb11b6008e0d451df1d.tar.gz"
 	"releng/tomlkit python-poetry-tomlkit-911cccd630965ff423316e25b4685ecf7df0ec0a.tar.gz"
 )
