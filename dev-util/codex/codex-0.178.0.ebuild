@@ -70,26 +70,27 @@ CRATES="
 	audioadapter-sample@5.2.0
 	audioadapter@5.0.0
 	autocfg@1.5.1
-	aws-config@1.8.12
+	aws-config@1.8.13
 	aws-credential-types@1.2.11
 	aws-lc-rs@1.18.1
 	aws-lc-sys@0.45.0
-	aws-runtime@1.5.17
-	aws-sdk-signin@1.2.0
-	aws-sdk-sso@1.91.0
-	aws-sdk-ssooidc@1.93.0
-	aws-sdk-sts@1.95.0
-	aws-sigv4@1.3.7
+	aws-runtime@1.6.0
+	aws-sdk-signin@1.4.0
+	aws-sdk-sso@1.93.0
+	aws-sdk-ssooidc@1.95.0
+	aws-sdk-sts@1.97.0
+	aws-sigv4@1.3.8
 	aws-smithy-async@1.2.14
 	aws-smithy-http-client@1.1.12
-	aws-smithy-http@0.62.6
-	aws-smithy-json@0.61.9
-	aws-smithy-observability@0.1.5
-	aws-smithy-query@0.60.9
+	aws-smithy-http@0.63.6
+	aws-smithy-json@0.62.7
+	aws-smithy-observability@0.2.6
+	aws-smithy-query@0.60.15
 	aws-smithy-runtime-api-macros@1.0.0
-	aws-smithy-runtime-api@1.12.0
-	aws-smithy-runtime@1.9.5
-	aws-smithy-types@1.4.7
+	aws-smithy-runtime-api@1.12.3
+	aws-smithy-runtime@1.11.3
+	aws-smithy-schema@0.1.0
+	aws-smithy-types@1.9.0
 	aws-smithy-xml@0.60.13
 	aws-types@1.3.11
 	axum-core@0.5.6
@@ -150,7 +151,7 @@ CRATES="
 	cfg-expr@0.20.9
 	cfg-if@1.0.4
 	cfg_aliases@0.1.1
-	cfg_aliases@0.2.1
+	cfg_aliases@0.2.2
 	chacha20@0.10.2
 	chacha20@0.9.1
 	chacha20poly1305@0.10.1
@@ -336,6 +337,7 @@ CRATES="
 	fancy-regex@0.16.2
 	fast-srgb8@1.0.0
 	faster-hex@0.10.1
+	faster-hex@2.1.0
 	fastrand@2.5.0
 	fax@0.2.6
 	fax_derive@0.2.0
@@ -393,49 +395,49 @@ CRATES="
 	gif@0.14.1
 	gimli@0.32.3
 	gio-sys@0.22.8
-	gix-actor@0.44.0
-	gix-attributes@0.37.0
-	gix-chunk@0.10.0
-	gix-command@0.12.0
-	gix-commitgraph@0.41.0
-	gix-config-value@0.21.0
-	gix-config@0.62.0
-	gix-date@0.18.0
-	gix-diff@0.69.0
-	gix-discover@0.57.0
-	gix-error@0.5.0
-	gix-filter@0.36.0
-	gix-fs@0.24.0
-	gix-glob@0.29.0
-	gix-hash@0.28.0
+	gix-actor@0.44.1
+	gix-attributes@0.37.1
+	gix-chunk@0.10.2
+	gix-command@0.12.2
+	gix-commitgraph@0.42.0
+	gix-config-value@0.21.2
+	gix-config@0.62.2
+	gix-date@0.18.1
+	gix-diff@0.70.0
+	gix-discover@0.57.1
+	gix-error@0.5.3
+	gix-filter@0.36.1
+	gix-fs@0.24.1
+	gix-glob@0.29.1
+	gix-hash@0.28.1
 	gix-hashtable@0.18.0
 	gix-lock@26.0.0
 	gix-macros@0.2.0
-	gix-note@0.3.0
-	gix-object@0.66.0
-	gix-odb@0.86.0
-	gix-pack@0.76.0
-	gix-packetline@0.24.0
-	gix-parallel@0.50.0
-	gix-path@0.14.0
-	gix-protocol@0.67.0
-	gix-quote@0.10.0
-	gix-ref@0.69.0
-	gix-refspec@0.47.0
-	gix-revision@0.51.0
-	gix-revwalk@0.37.0
-	gix-sec@0.16.0
-	gix-shallow@0.15.0
+	gix-note@0.3.1
+	gix-object@0.66.1
+	gix-odb@0.87.0
+	gix-pack@0.77.0
+	gix-packetline@0.24.2
+	gix-parallel@0.50.1
+	gix-path@0.14.2
+	gix-protocol@0.68.0
+	gix-quote@0.10.2
+	gix-ref@0.69.1
+	gix-refspec@0.47.1
+	gix-revision@0.52.0
+	gix-revwalk@0.38.0
+	gix-sec@0.16.1
+	gix-shallow@0.15.1
 	gix-tempfile@26.0.0
-	gix-trace@0.3.0
-	gix-transport@0.61.0
-	gix-traverse@0.63.0
-	gix-url@0.40.0
-	gix-utils@0.5.0
-	gix-validate@0.13.0
-	gix-worktree-stream@0.38.0
-	gix-zlib@0.3.0
-	gix@0.89.0
+	gix-trace@0.3.2
+	gix-transport@0.62.0
+	gix-traverse@0.64.0
+	gix-url@0.40.1
+	gix-utils@0.5.3
+	gix-validate@0.13.2
+	gix-worktree-stream@0.39.0
+	gix-zlib@0.4.1
+	gix@0.90.0
 	glib-macros@0.22.6
 	glib-sys@0.22.8
 	glib@0.22.8
@@ -552,10 +554,13 @@ CRATES="
 	itoa@1.0.17
 	ixdtf@0.6.4
 	jiff-core@0.1.1
+	jiff-core@1.0.2
 	jiff-static@0.2.38
+	jiff-static@1.0.3
 	jiff-tzdb-platform@0.1.3
 	jiff-tzdb@0.1.6
 	jiff@0.2.38
+	jiff@1.0.3
 	jni-macros@0.22.4
 	jni-sys-macros@0.4.1
 	jni-sys@0.3.1
@@ -641,6 +646,7 @@ CRATES="
 	nix@0.29.0
 	nix@0.30.1
 	nix@0.31.3
+	nix@0.32.0
 	nom@7.1.3
 	nom@8.0.0
 	nonempty@0.12.0
@@ -777,7 +783,7 @@ CRATES="
 	proc-macro-error-attr3@3.1.1
 	proc-macro-error3@3.1.1
 	proc-macro2@1.0.106
-	process-wrap@10.0.0
+	process-wrap@11.0.0
 	prodash@31.0.1
 	proptest@1.9.0
 	prost-build@0.14.3
@@ -1278,6 +1284,7 @@ CRATES="
 	winreg@0.10.1
 	winreg@0.50.0
 	winreg@0.55.0
+	winreg@0.56.0
 	winresource@0.1.34
 	winsafe@0.0.19
 	winsplit@0.1.0
@@ -1341,8 +1348,8 @@ declare -A GIT_CRATES=(
 	[mxc-sdk]='https://github.com/microsoft/mxc;c66201839d63cae2239db5e92f1f1d6076cf5181;mxc-%commit%/src/mxc-sdk'
 	[nucleo]='https://github.com/helix-editor/nucleo;4253de9faabb4e5c6d81d946a5e35a90f87347ee;nucleo-%commit%'
 	[nucleo-matcher]='https://github.com/helix-editor/nucleo;4253de9faabb4e5c6d81d946a5e35a90f87347ee;nucleo-%commit%/matcher'
-	[rmcp]='https://github.com/modelcontextprotocol/rust-sdk;b11a40d889e022087d7f2b8cd23aa28e19ceaf5b;rust-sdk-%commit%/crates/rmcp'
-	[rmcp-macros]='https://github.com/modelcontextprotocol/rust-sdk;b11a40d889e022087d7f2b8cd23aa28e19ceaf5b;rust-sdk-%commit%/crates/rmcp-macros'
+	[rmcp]='https://github.com/modelcontextprotocol/rust-sdk;f68d901718a0df0d05ac8d205bc883d93f09aa3e;rust-sdk-%commit%/crates/rmcp'
+	[rmcp-macros]='https://github.com/modelcontextprotocol/rust-sdk;f68d901718a0df0d05ac8d205bc883d93f09aa3e;rust-sdk-%commit%/crates/rmcp-macros'
 	[runfiles]='https://github.com/dzbarsky/rules_rust;b56cbaa8465e74127f1ea216f813cd377295ad81;rules_rust-%commit%/rust/runfiles'
 	[sqlx-core]='https://github.com/transact-rs/sqlx;10462fa4414c6c7f1ed1d39bb31678e3b726878c;sqlx-%commit%/sqlx-core'
 	[sqlx-sqlite]='https://github.com/transact-rs/sqlx;10462fa4414c6c7f1ed1d39bb31678e3b726878c;sqlx-%commit%/sqlx-sqlite'
@@ -1388,8 +1395,9 @@ S="${WORKDIR}/${PN}-rust-v${PV}/codex-rs"
 LICENSE="Apache-2.0"
 # Dependent crate licenses
 LICENSE+="
-	Apache-2.0 Apache-2.0-with-LLVM-exceptions BSD-2 BSD Boost-1.0
-	CC0-1.0 CDLA-Permissive-2.0 ISC MIT MPL-2.0 Unicode-3.0 ZLIB
+	0BSD Apache-2.0 Apache-2.0-with-LLVM-exceptions BSD BSD-1 BSD-2
+	BZIP2 Boost-1.0 CC0-1.0 CDLA-Permissive-2.0 ISC MIT MIT-0 MPL-2.0
+	Unicode-3.0 Unicode-DFS-2016 WTFPL-2 ZLIB
 "
 SLOT="0"
 KEYWORDS="-* ~amd64 ~arm64"
