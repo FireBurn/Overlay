@@ -18,6 +18,9 @@ QA_PREBUILT="
 	opt/${PN}/plugins/android/resources/screen-sharing-agent/*/*
 	opt/${PN}/plugins/android/resources/simpleperf/*/*
 	opt/${PN}/plugins/android/resources/trace_processor_daemon/*
+	opt/${PN}/plugins/android/resources/trace_processor_server/*
+	opt/${PN}/plugins/android/resources/traceconv/*
+	opt/${PN}/plugins/android/resources/android-cli/bin/*
 	opt/${PN}/plugins/android/resources/transport/*/*
 	opt/${PN}/plugins/android/resources/transport/native/agent/*/*
 	opt/${PN}/plugins/android-ndk/resources/lldb/android/*/*
@@ -25,13 +28,14 @@ QA_PREBUILT="
 	opt/${PN}/plugins/android-ndk/resources/lldb/lib/python3.9/lib-dynload/*
 	opt/${PN}/plugins/android-ndk/resources/lldb/lib64/*
 	opt/${PN}/plugins/design-tools/resources/layoutlib/data/linux/lib64/*
-	opt/${PN}/plugins/c-clangd/bin/clang/linux/*/*
+	opt/${PN}/plugins/cidr-clangd/bin/clang/linux/*/*
+	opt/${PN}/plugins/gemini/resources/llamacpp/*
 	opt/${PN}/plugins/webp/lib/libwebp/linux/*
 "
 
 DESCRIPTION="Android development environment based on IntelliJ IDEA"
 HOMEPAGE="https://developer.android.com/studio"
-SRC_URI="https://edgedl.me.gvt1.com/android/studio/ide-zips/${PV}/${PN}-rabbit3-linux.tar.gz"
+SRC_URI="https://edgedl.me.gvt1.com/android/studio/ide-zips/${PV}/${PN}-rabbit3-patch1-linux.tar.gz"
 S=${WORKDIR}/${PN}
 LICENSE="Apache-2.0 android BSD BSD-2 CDDL-1.1 CPL-0.5
 	EPL-1.0 GPL-2 GPL-2+ JDOM IJG LGPL-2.1 MIT
