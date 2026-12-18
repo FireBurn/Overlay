@@ -1,0 +1,42 @@
+--- a/v8/src/maglev/maglev-basic-block.h
++++ b/v8/src/maglev/maglev-basic-block.h
+@@ -25,9 +25,10 @@ class BasicBlock {
+  public:
+-  explicit BasicBlock(MergePointInterpreterFrameState* state, Zone* zone)
++  explicit BasicBlock(MergePointInterpreterFrameState* state, Zone* zone,
++                      bool is_inline = false)
+       : type_(state ? kMerge : kOther),
+         nodes_(zone),
+         control_node_(nullptr),
+-        state_(state) {}
++        state_(state), is_inline_(is_inline) {}
+ 
+   NodeIdT first_id() const {
+     DCHECK(!is_dead());
+@@ -101,6 +102,8 @@
+   bool is_merge_block() const { return type_ == kMerge; }
+   bool is_edge_split_block() const { return type_ == kEdgeSplit; }
+ 
++  bool is_inline() const { return is_inline_; }
++
+   bool is_loop() const { return has_state() && state()->is_loop(); }
+ 
+   MergePointRegisterState& edge_split_block_register_state() {
+@@ -393,6 +396,7 @@
+   enum : uint8_t { kMerge, kEdgeSplit, kOther } type_;
+   bool deferred_ : 1 = false;
+   bool is_start_block_of_switch_case_ : 1 = false;
+   bool is_dead_ : 1 = false;
++  bool is_inline_ : 1 = false;
+ 
+   Id id_ = kInvalidBlockId;
+ 
+--- a/v8/src/maglev/maglev-graph-builder.cc
++++ b/v8/src/maglev/maglev-graph-builder.cc
+@@ -17695,7 +17695,7 @@
+   DCHECK_NULL(current_block());
+-  set_current_block(zone()->New<BasicBlock>(merge_state, zone()));
++  set_current_block(zone()->New<BasicBlock>(merge_state, zone(), is_inline()));
+   if (merge_state == nullptr) {
+     DCHECK_NOT_NULL(predecessor);
+     current_block()->set_predecessor(predecessor);
