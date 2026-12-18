@@ -1,0 +1,25 @@
+From: FireBurn Overlay
+Subject: [PATCH] Fix walk_deps to deps for generated_file in build_webui.gni
+
+GN renamed the walk_deps variable to walk_keys in generated_file targets.
+The walk_deps assignment is no longer read by the template, triggering the
+"Assignment had no effect" diagnostic. Replace it with a deps assignment so
+the import_map_metadata target actually walks the build_ts dependency for
+webui_import_map_entries metadata collection.
+
+---
+ ui/webui/resources/tools/build_webui.gni | 2 +-
+ 1 file changed, 1 insertion(+), 1 deletion(-)
+
+diff --git a/ui/webui/resources/tools/build_webui.gni b/ui/webui/resources/tools/build_webui.gni
+--- a/ui/webui/resources/tools/build_webui.gni
++++ b/ui/webui/resources/tools/build_webui.gni
+@@ -299,7 +299,7 @@
+ 
+     generated_file("import_map_metadata") {
+       visibility = [ ":generate_import_map" ]
+-      walk_deps = [ ":build_ts" ]
++      deps = [ ":build_ts" ]
+       data_keys = [ "webui_import_map_entries" ]
+       output_conversion = "json"
+       outputs = [ "$target_gen_dir/import_map_metadata.json" ]
