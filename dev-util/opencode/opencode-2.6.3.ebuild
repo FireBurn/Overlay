@@ -12,10 +12,9 @@ NPM_PKGS="
 	@ai-sdk/provider@3.0.19
 	@ai-sdk/provider@3.0.8
 	@ai-sdk/provider-utils@4.0.23
-	@ampproject/remapping@2.3.0
-	@anomaly/tear@0.1.0
-	@anomaly/tear-cli-linux-arm64@0.1.0|arm64
-	@anomaly/tear-cli-linux-x64@0.1.0|amd64
+	@anomaly/tear@0.3.1
+	@anomaly/tear-cli-linux-arm64@0.3.1|arm64
+	@anomaly/tear-cli-linux-x64@0.3.1|amd64
 	@anthropic-ai/claude-agent-sdk@0.3.301
 	@anthropic-ai/claude-agent-sdk-linux-arm64@0.3.301|arm64
 	@anthropic-ai/claude-agent-sdk-linux-arm64-musl@0.3.301|arm64,elibc_musl
@@ -24,7 +23,6 @@ NPM_PKGS="
 	@anthropic-ai/sdk@0.71.2
 	@anthropic-ai/sdk@1.3.0
 	@anycable/core@0.9.2
-	@apideck/better-ajv-errors@0.3.7
 	@ast-grep/cli@0.44.0
 	@ast-grep/cli-linux-arm64-gnu@0.44.0|arm64
 	@ast-grep/cli-linux-x64-gnu@0.44.0|amd64
@@ -59,8 +57,6 @@ NPM_PKGS="
 	@babel/helper-annotate-as-pure@7.29.7
 	@babel/helper-compilation-targets@7.29.7
 	@babel/helper-create-class-features-plugin@7.29.7
-	@babel/helper-create-regexp-features-plugin@7.29.7
-	@babel/helper-define-polyfill-provider@0.6.8
 	@babel/helper-globals@7.29.7
 	@babel/helper-member-expression-to-functions@7.29.7
 	@babel/helper-module-imports@7.18.6
@@ -68,93 +64,24 @@ NPM_PKGS="
 	@babel/helper-module-transforms@7.29.7
 	@babel/helper-optimise-call-expression@7.29.7
 	@babel/helper-plugin-utils@7.29.7
-	@babel/helper-remap-async-to-generator@7.29.7
 	@babel/helper-replace-supers@7.29.7
 	@babel/helper-skip-transparent-expression-wrappers@7.29.7
 	@babel/helper-string-parser@7.29.7
 	@babel/helper-validator-identifier@7.29.7
 	@babel/helper-validator-option@7.29.7
-	@babel/helper-wrap-function@7.29.7
 	@babel/helpers@7.29.7
 	@babel/parser@7.29.8
-	@babel/plugin-bugfix-firefox-class-in-computed-class-key@7.29.7
-	@babel/plugin-bugfix-safari-class-field-initializer-scope@7.29.7
-	@babel/plugin-bugfix-safari-id-destructuring-collision-in-function-expression@7.29.7
-	@babel/plugin-bugfix-safari-rest-destructuring-rhs-array@7.29.7
-	@babel/plugin-bugfix-v8-spread-parameters-in-optional-chaining@7.29.7
-	@babel/plugin-bugfix-v8-static-class-fields-redefine-readonly@7.29.7
-	@babel/plugin-proposal-private-property-in-object@7.21.0-placeholder-for-preset-env.2
-	@babel/plugin-syntax-import-assertions@7.29.7
-	@babel/plugin-syntax-import-attributes@7.29.7
 	@babel/plugin-syntax-jsx@7.29.7
 	@babel/plugin-syntax-typescript@7.29.7
-	@babel/plugin-syntax-unicode-sets-regex@7.18.6
-	@babel/plugin-transform-arrow-functions@7.29.7
-	@babel/plugin-transform-async-generator-functions@7.29.7
-	@babel/plugin-transform-async-to-generator@7.29.7
-	@babel/plugin-transform-block-scoped-functions@7.29.7
-	@babel/plugin-transform-block-scoping@7.29.7
-	@babel/plugin-transform-class-properties@7.29.7
-	@babel/plugin-transform-class-static-block@7.29.7
-	@babel/plugin-transform-classes@7.29.7
-	@babel/plugin-transform-computed-properties@7.29.7
-	@babel/plugin-transform-destructuring@7.29.7
-	@babel/plugin-transform-dotall-regex@7.29.7
-	@babel/plugin-transform-duplicate-keys@7.29.7
-	@babel/plugin-transform-duplicate-named-capturing-groups-regex@7.29.7
-	@babel/plugin-transform-dynamic-import@7.29.7
-	@babel/plugin-transform-explicit-resource-management@7.29.7
-	@babel/plugin-transform-exponentiation-operator@7.29.7
-	@babel/plugin-transform-export-namespace-from@7.29.7
-	@babel/plugin-transform-for-of@7.29.7
-	@babel/plugin-transform-function-name@7.29.7
-	@babel/plugin-transform-json-strings@7.29.7
-	@babel/plugin-transform-literals@7.29.7
-	@babel/plugin-transform-logical-assignment-operators@7.29.7
-	@babel/plugin-transform-member-expression-literals@7.29.7
-	@babel/plugin-transform-modules-amd@7.29.7
 	@babel/plugin-transform-modules-commonjs@7.29.7
-	@babel/plugin-transform-modules-systemjs@7.29.8
-	@babel/plugin-transform-modules-umd@7.29.7
-	@babel/plugin-transform-named-capturing-groups-regex@7.29.7
-	@babel/plugin-transform-new-target@7.29.7
-	@babel/plugin-transform-nullish-coalescing-operator@7.29.7
-	@babel/plugin-transform-numeric-separator@7.29.7
-	@babel/plugin-transform-object-rest-spread@7.29.7
-	@babel/plugin-transform-object-super@7.29.7
-	@babel/plugin-transform-optional-catch-binding@7.29.7
-	@babel/plugin-transform-optional-chaining@7.29.7
-	@babel/plugin-transform-parameters@7.29.7
-	@babel/plugin-transform-private-methods@7.29.7
-	@babel/plugin-transform-private-property-in-object@7.29.7
-	@babel/plugin-transform-property-literals@7.29.7
 	@babel/plugin-transform-react-jsx-self@7.29.7
 	@babel/plugin-transform-react-jsx-source@7.29.7
-	@babel/plugin-transform-regenerator@7.29.8
-	@babel/plugin-transform-regexp-modifiers@7.29.7
-	@babel/plugin-transform-reserved-words@7.29.7
-	@babel/plugin-transform-shorthand-properties@7.29.7
-	@babel/plugin-transform-spread@7.29.8
-	@babel/plugin-transform-sticky-regex@7.29.7
-	@babel/plugin-transform-template-literals@7.29.7
-	@babel/plugin-transform-typeof-symbol@7.29.7
 	@babel/plugin-transform-typescript@7.29.7
-	@babel/plugin-transform-unicode-escapes@7.29.7
-	@babel/plugin-transform-unicode-property-regex@7.29.7
-	@babel/plugin-transform-unicode-regex@7.29.7
-	@babel/plugin-transform-unicode-sets-regex@7.29.7
-	@babel/preset-env@7.29.7
-	@babel/preset-modules@0.1.6-no-external-plugins
 	@babel/preset-typescript@7.27.1
 	@babel/runtime@7.29.7
 	@babel/template@7.29.7
 	@babel/traverse@7.29.8
 	@babel/types@7.29.8
-	@betteroffice/docx@0.4.3
-	@betteroffice/fonts@0.4.0
-	@betteroffice/pptx@0.2.0
-	@betteroffice/xlsx@0.3.0
-	@brendonovich/vite-plugin-opencode@0.1.3
 	@clack/core@1.0.0-alpha.1
 	@clack/prompts@1.0.0-alpha.1
 	@cloudflare/build-output-utils@0.8.5
@@ -173,39 +100,18 @@ NPM_PKGS="
 	@cloudflare/workerd-linux-arm64@1.20261001.1|arm64
 	@cloudflare/workerd-linux-arm64@1.20261102.1|arm64
 	@cloudflare/workers-types@4.20251008.0
-	@corvu/dialog@0.2.4
-	@corvu/drawer@0.2.4
-	@corvu/utils@0.3.2
 	@corvu/utils@0.4.2
 	@cspotcode/source-map-support@0.8.1
 	@dimforge/rapier3d-compat@0.12.0
-	@dnd-kit/abstract@0.5.0
-	@dnd-kit/collision@0.5.0
-	@dnd-kit/dom@0.5.0
-	@dnd-kit/geometry@0.5.0
-	@dnd-kit/solid@0.5.0
-	@dnd-kit/state@0.5.0
 	@drizzle-team/brocli@0.12.0
 	@effect/platform-node@4.1.0
 	@effect/platform-node-shared@4.1.0
 	@effect/sql-sqlite-bun@4.1.0
 	@effect/sql-sqlite-node@4.1.0
-	@electron-internal/extract-zip@1.0.5
-	@electron/asar@3.4.1
-	@electron/fuses@1.8.0
-	@electron/get@3.1.0
-	@electron/get@5.1.0
-	@electron/notarize@2.5.0
-	@electron/osx-sign@1.3.3
-	@electron/rebuild@4.2.0
-	@electron/universal@2.0.3
-	@electron/windows-sign@1.2.2
 	@emnapi/core@1.11.2
-	@emnapi/core@1.11.3
 	@emnapi/runtime@1.11.2
 	@emnapi/runtime@1.11.3
 	@emnapi/wasi-threads@1.2.2
-	@emnapi/wasi-threads@1.2.3
 	@esbuild/linux-arm64@0.25.12|arm64
 	@esbuild/linux-arm64@0.28.1|arm64
 	@esbuild/linux-arm64@0.28.2|arm64
@@ -221,11 +127,6 @@ NPM_PKGS="
 	@floating-ui/core@1.8.0
 	@floating-ui/dom@1.8.0
 	@floating-ui/utils@0.2.12
-	@formatjs/ecma402-abstract@2.3.6
-	@formatjs/fast-memoize@2.2.7
-	@formatjs/icu-messageformat-parser@2.11.4
-	@formatjs/icu-skeleton-parser@1.8.16
-	@formatjs/intl-localematcher@0.6.2
 	@gar/promise-retry@1.0.3
 	@graphql-typed-document-node/core@3.2.0
 	@happy-dom/global-registrator@20.0.11
@@ -269,7 +170,6 @@ NPM_PKGS="
 	@jridgewell/gen-mapping@0.3.13
 	@jridgewell/remapping@2.3.5
 	@jridgewell/resolve-uri@3.1.2
-	@jridgewell/source-map@0.3.11
 	@jridgewell/sourcemap-codec@1.5.5
 	@jridgewell/trace-mapping@0.3.31
 	@jridgewell/trace-mapping@0.3.9
@@ -282,19 +182,13 @@ NPM_PKGS="
 	@lydell/node-pty@1.2.0-beta.12
 	@lydell/node-pty-linux-arm64@1.2.0-beta.12|arm64
 	@lydell/node-pty-linux-x64@1.2.0-beta.12|amd64
-	@malept/cross-spawn-promise@2.0.0
-	@malept/flatpak-bundler@0.4.0
 	@mdx-js/mdx@3.1.1
 	@modelcontextprotocol/client@2.4.0
 	@modelcontextprotocol/core@2.4.0
 	@modelcontextprotocol/sdk@1.32.2
 	@modelcontextprotocol/server@2.4.0
 	@napi-rs/lzma-linux-x64-gnu@1.5.1|amd64
-	@napi-rs/wasm-runtime@0.2.12
-	@napi-rs/wasm-runtime@1.2.3
 	@napi-rs/wasm-runtime@1.2.5
-	@noble/hashes@1.4.0
-	@noble/hashes@2.3.0
 	@nodelib/fs.scandir@2.1.5
 	@nodelib/fs.stat@2.0.5
 	@nodelib/fs.walk@1.2.8
@@ -341,29 +235,19 @@ NPM_PKGS="
 	@octokit/types@14.1.0
 	@octokit/types@15.0.2
 	@octokit/types@17.0.0
-	@opencode-ai/client@0.0.0-beta-18050
-	@opencode-ai/protocol@0.0.0-beta-18050
-	@opencode-ai/schema@0.0.0-beta-18050
-	@opencode/pty@0.6.0
-	@opencode/pty-linux-arm64-gnu@0.6.0|arm64
-	@opencode/pty-linux-arm64-musl@0.6.0|arm64,elibc_musl
-	@opencode/pty-linux-x64-gnu@0.6.0|amd64
-	@opencode/pty-linux-x64-musl@0.6.0|amd64,elibc_musl
+	@opencode/pty@0.6.1
+	@opencode/pty-linux-arm64-gnu@0.6.1|arm64
+	@opencode/pty-linux-arm64-musl@0.6.1|arm64,elibc_musl
+	@opencode/pty-linux-x64-gnu@0.6.1|amd64
+	@opencode/pty-linux-x64-musl@0.6.1|amd64,elibc_musl
 	@opentelemetry/api@1.9.1
-	@opentelemetry/api-logs@0.220.0
-	@opentelemetry/core@2.11.0
-	@opentelemetry/instrumentation@0.220.0
-	@opentelemetry/resources@2.11.0
-	@opentelemetry/sdk-trace@2.11.0
-	@opentelemetry/sdk-trace-base@2.11.0
-	@opentelemetry/semantic-conventions@1.43.0
-	@opentui/core@0.9.13
-	@opentui/core-linux-arm64@0.9.13|arm64
-	@opentui/core-linux-arm64-musl@0.9.13|arm64,elibc_musl
-	@opentui/core-linux-x64@0.9.13|amd64
-	@opentui/core-linux-x64-musl@0.9.13|amd64,elibc_musl
-	@opentui/keymap@0.9.13
-	@opentui/solid@0.9.13
+	@opentui/core@0.9.18
+	@opentui/core-linux-arm64@0.9.18|arm64
+	@opentui/core-linux-arm64-musl@0.9.18|arm64,elibc_musl
+	@opentui/core-linux-x64@0.9.18|amd64
+	@opentui/core-linux-x64-musl@0.9.18|amd64,elibc_musl
+	@opentui/keymap@0.9.18
+	@opentui/solid@0.9.18
 	@opentunnel/client@0.6.2
 	@opentunnel/protocol@0.6.2
 	@oxc-parser/binding-linux-arm64-gnu@0.141.0|arm64
@@ -385,24 +269,14 @@ NPM_PKGS="
 	@parcel/watcher-linux-arm64-musl@2.5.1|arm64
 	@parcel/watcher-linux-x64-glibc@2.5.1|amd64
 	@parcel/watcher-linux-x64-musl@2.5.1|amd64
-	@paulirish/trace_engine@0.0.65
-	@peculiar/asn1-schema@2.9.0
-	@peculiar/json-schema@1.1.12
-	@peculiar/utils@2.0.3
-	@peculiar/webcrypto@1.7.1
 	@pierre/diffs@1.6.1
 	@pierre/highlights@0.2.0
 	@pierre/theme@2.0.0
-	@pierre/theming@1.0.0
 	@pierre/theming@1.0.2
-	@pierre/trees@1.0.0-beta.6
 	@planetscale/database@1.19.0
-	@playwright/test@1.60.0
 	@poppinss/colors@4.1.6
 	@poppinss/dumper@0.6.5
 	@poppinss/exception@1.2.3
-	@preact/signals-core@1.14.4
-	@puppeteer/browsers@3.2.1
 	@redis/bloom@6.2.1
 	@redis/client@6.2.1
 	@redis/json@6.2.1
@@ -419,33 +293,10 @@ NPM_PKGS="
 	@rolldown/binding-linux-x64-musl@1.2.5|amd64
 	@rolldown/pluginutils@1.0.0-beta.27
 	@rolldown/pluginutils@1.0.1
-	@rollup/plugin-babel@6.1.0
-	@rollup/plugin-node-resolve@16.0.3
-	@rollup/plugin-replace@6.0.3
-	@rollup/plugin-terser@1.0.0
-	@rollup/pluginutils@5.4.0
 	@rollup/rollup-linux-arm64-gnu@4.62.4|arm64
 	@rollup/rollup-linux-arm64-musl@4.62.4|arm64
 	@rollup/rollup-linux-x64-gnu@4.62.4|amd64
 	@rollup/rollup-linux-x64-musl@4.62.4|amd64
-	@sentry/browser@10.71.0
-	@sentry/browser-utils@10.71.0
-	@sentry/bundler-plugins@10.71.0
-	@sentry/cli@2.58.6
-	@sentry/cli-linux-arm64@2.58.6|arm64
-	@sentry/cli-linux-x64@2.58.6|amd64
-	@sentry/conventions@0.16.0
-	@sentry/core@10.71.0
-	@sentry/core@10.73.0
-	@sentry/feedback@10.71.0
-	@sentry/node@10.73.0
-	@sentry/node-core@10.73.0
-	@sentry/opentelemetry@10.73.0
-	@sentry/replay@10.71.0
-	@sentry/replay-canvas@10.71.0
-	@sentry/server-utils@10.73.0
-	@sentry/solid@10.71.0
-	@sentry/vite-plugin@5.4.0
 	@shikijs/core@4.4.3
 	@shikijs/engine-javascript@4.4.3
 	@shikijs/engine-oniguruma@4.4.3
@@ -462,7 +313,6 @@ NPM_PKGS="
 	@sigstore/tuf@4.0.2
 	@sigstore/verify@3.1.1
 	@silvia-odwyer/photon-node@0.3.4
-	@sindresorhus/is@4.6.0
 	@sindresorhus/is@7.2.0
 	@smithy/core@3.33.2
 	@smithy/credential-provider-imds@4.5.2
@@ -483,14 +333,11 @@ NPM_PKGS="
 	@solid-primitives/keyed@1.5.3
 	@solid-primitives/map@0.4.13
 	@solid-primitives/media@2.3.6
-	@solid-primitives/memo@1.5.1
 	@solid-primitives/props@3.2.4
 	@solid-primitives/refs@1.1.4
 	@solid-primitives/resize-observer@2.2.0
 	@solid-primitives/rootless@1.5.4
-	@solid-primitives/scheduled@1.5.3
 	@solid-primitives/static-store@0.1.4
-	@solid-primitives/storage@4.4.0
 	@solid-primitives/trigger@1.2.4
 	@solid-primitives/utils@6.4.1
 	@solidjs/meta@0.29.4
@@ -500,30 +347,10 @@ NPM_PKGS="
 	@stablelib/base64@1.0.1
 	@standard-schema/spec@1.1.0
 	@swc/helpers@0.5.23
-	@szmarczak/http-timer@4.0.6
-	@tailwindcss/node@4.1.11
-	@tailwindcss/node@4.3.3
-	@tailwindcss/oxide@4.1.11
-	@tailwindcss/oxide@4.3.3
-	@tailwindcss/oxide-linux-arm64-gnu@4.1.11|arm64
-	@tailwindcss/oxide-linux-arm64-gnu@4.3.3|arm64
-	@tailwindcss/oxide-linux-arm64-musl@4.1.11|arm64
-	@tailwindcss/oxide-linux-arm64-musl@4.3.3|arm64
-	@tailwindcss/oxide-linux-x64-gnu@4.1.11|amd64
-	@tailwindcss/oxide-linux-x64-gnu@4.3.3|amd64
-	@tailwindcss/oxide-linux-x64-musl@4.1.11|amd64
-	@tailwindcss/oxide-linux-x64-musl@4.3.3|amd64
-	@tailwindcss/vite@4.1.11
-	@tailwindcss/vite@4.3.3
-	@tanstack/query-core@5.91.2
-	@tanstack/solid-query@5.91.4
-	@tanstack/solid-virtual@3.13.37
-	@tanstack/virtual-core@3.17.8
 	@textjs/app@1.6.1
 	@textjs/core@1.6.1
 	@textjs/opencode@1.6.1
 	@textjs/react@1.6.1
-	@trickfilm400/rollup-plugin-off-main-thread@3.0.0-pre1
 	@tsconfig/bun@1.0.9
 	@tsconfig/node22@22.0.2
 	@tufjs/canonical-json@2.0.0
@@ -532,7 +359,6 @@ NPM_PKGS="
 	@turbo/linux-arm64@2.10.2|arm64
 	@tweenjs/tween.js@23.1.3
 	@tybys/wasm-util@0.10.3
-	@tybys/wasm-util@0.9.0
 	@types/babel__core@7.20.5
 	@types/babel__generator@7.27.0
 	@types/babel__template@7.4.4
@@ -540,17 +366,13 @@ NPM_PKGS="
 	@types/braces@3.0.5
 	@types/bun@1.4.3
 	@types/cacache@20.0.1
-	@types/cacheable-request@6.0.3
 	@types/cross-spawn@6.0.6
 	@types/d3-scale@4.0.9
 	@types/d3-time@3.0.4
 	@types/debug@4.1.13
 	@types/estree@1.0.9
 	@types/estree-jsx@1.0.5
-	@types/fs-extra@9.0.13
 	@types/hast@3.0.5
-	@types/http-cache-semantics@4.2.0
-	@types/keyv@3.1.4
 	@types/mdast@4.0.4
 	@types/mdx@2.0.14
 	@types/micromatch@4.0.10
@@ -564,18 +386,14 @@ NPM_PKGS="
 	@types/npmcli__arborist@6.3.3
 	@types/npmcli__package-json@4.0.4
 	@types/npmlog@7.0.0
-	@types/offscreencanvas@2019.7.3
 	@types/pacote@11.1.8
 	@types/react@19.2.17
 	@types/react@19.3.0
-	@types/resolve@1.20.2
-	@types/responselike@1.0.3
 	@types/semver@7.7.1
 	@types/semver@7.8.0
 	@types/ssri@7.1.5
 	@types/stats.js@0.17.4
 	@types/three@0.180.0
-	@types/trusted-types@2.0.7
 	@types/unist@2.0.11
 	@types/unist@3.0.3
 	@types/webxr@0.5.24
@@ -590,56 +408,33 @@ NPM_PKGS="
 	@valibot/to-json-schema@1.8.0
 	@vitejs/plugin-react@4.7.0
 	@webgpu/types@0.1.54
-	@xmldom/xmldom@0.8.14
 	@yuuang/ffi-rs-linux-arm64-gnu@1.3.2|arm64
 	@yuuang/ffi-rs-linux-arm64-gnu@1.3.7|arm64
 	@yuuang/ffi-rs-linux-arm64-musl@1.3.7|arm64
 	@yuuang/ffi-rs-linux-x64-gnu@1.3.2|amd64
 	@yuuang/ffi-rs-linux-x64-gnu@1.3.7|amd64
 	@yuuang/ffi-rs-linux-x64-musl@1.3.7|amd64
-	@zip.js/zip.js@2.7.62
 	abbrev@4.0.0
 	accepts@2.0.0
 	acorn@8.15.0
 	acorn@8.16.0
 	acorn@8.18.0
 	acorn-jsx@5.3.2
-	agent-base@6.0.2
 	agent-base@7.1.4
 	ajv@8.20.0
 	ajv-formats@3.0.1
-	ansi-colors@4.1.3
-	ansi-regex@5.0.1
 	ansi-regex@6.3.0
-	ansi-styles@4.3.0
-	ansi-styles@6.2.3
-	app-builder-lib@26.15.7
 	argparse@1.0.10
 	argparse@2.0.1
-	array-buffer-byte-length@1.0.2
 	array-iterate@2.0.1
-	arraybuffer.prototype.slice@1.0.4
-	asn1js@3.0.10
 	astring@1.9.0
-	async@3.2.6
-	async-exit-hook@2.0.1
-	async-function@1.0.0
 	asynckit@0.4.0
-	at-least-node@1.0.0
-	atomically@2.1.1
-	available-typed-arrays@1.0.7
-	aws4@1.13.2
 	aws4fetch@1.0.20
-	axe-core@4.13.0
 	babel-plugin-jsx-dom-expressions@0.40.10
 	babel-plugin-jsx-dom-expressions@0.40.11
-	babel-plugin-polyfill-corejs2@0.4.17
-	babel-plugin-polyfill-corejs3@0.14.2
-	babel-plugin-polyfill-regenerator@0.6.8
 	babel-preset-solid@1.9.15
 	babel-preset-solid@1.9.16
 	bail@2.0.2
-	balanced-match@1.0.2
 	balanced-match@4.0.4
 	base64-js@0.0.8
 	base64-js@1.5.1
@@ -648,73 +443,41 @@ NPM_PKGS="
 	bignumber.js@9.3.1
 	bin-links@6.0.2
 	blake3-wasm@2.1.5
-	bluebird@3.7.2
 	body-parser@2.4.0
 	boolbase@1.0.0
-	boolean@3.2.0
 	bowser@2.14.1
-	brace-expansion@1.1.21
-	brace-expansion@2.1.7
 	brace-expansion@5.0.12
 	braces@3.0.3
 	browserslist@4.28.8
 	buffer-equal-constant-time@1.0.1
-	buffer-from@1.1.2
 	buffer-image-size@0.6.4
-	builder-util@26.15.3
-	builder-util-runtime@9.7.0
 	bun-ffi-structs@0.3.1
 	bun-pty@0.4.11
 	bun-types@1.4.4
 	bundle-name@4.1.0
 	bytes@3.1.2
-	bytestreamjs@2.0.1
-	cac@7.0.0
 	cacache@20.0.4
-	cacheable-lookup@5.0.4
-	cacheable-request@7.0.4
-	call-bind@1.0.9
 	call-bind-apply-helpers@1.0.2
 	call-bound@1.0.4
 	camelize@1.0.1
 	caniuse-lite@1.0.30001809
 	ccount@2.0.1
 	cf@1.0.0-beta.12
-	chalk@4.1.2
 	chalk@5.6.2
 	character-entities@2.0.2
 	character-entities-html4@2.1.0
 	character-entities-legacy@3.0.0
 	character-reference-invalid@2.0.1
 	chownr@3.0.0
-	chrome-launcher@1.2.1
-	chromium-bidi@17.0.2
-	chromium-pickle-js@0.2.0
-	ci-info@4.3.1
 	ci-info@4.4.0
-	cjs-module-lexer@2.2.1
-	cli-truncate@4.0.0
-	cliui@8.0.1
-	cliui@9.0.1
-	clone-response@1.0.3
 	cluster-key-slot@1.1.2
 	cmd-shim@8.0.0
 	collapse-white-space@2.1.0
-	color-convert@2.0.1
 	color-name@1.1.4
 	combined-stream@1.0.8
 	comma-separated-tokens@2.0.3
 	commander@15.0.0
-	commander@2.20.3
-	commander@5.1.0
-	commander@9.5.0
 	common-ancestor-path@2.0.0
-	common-tags@1.8.2
-	commonmark@0.31.2
-	commonmark-spec@0.31.2
-	compare-version@0.1.2
-	concat-map@0.0.1
-	configstore@7.1.0
 	consola@3.4.2
 	content-disposition@2.0.1
 	content-type@1.0.5
@@ -724,15 +487,10 @@ NPM_PKGS="
 	cookie@1.1.1
 	cookie-es@3.1.1
 	cookie-signature@1.2.2
-	core-js-compat@3.50.0
-	core-util-is@1.0.3
 	cors@2.8.6
-	cross-dirname@0.1.0
 	cross-fetch@3.2.0
 	cross-spawn@7.1.2
 	crossws@0.4.15
-	crypto-random-string@2.0.0
-	csp_evaluator@1.1.8
 	css-background-parser@0.1.0
 	css-box-shadow@1.0.0-3
 	css-color-keywords@1.0.0
@@ -750,103 +508,56 @@ NPM_PKGS="
 	d3-time@3.1.0
 	d3-time-format@4.1.0
 	data-uri-to-buffer@4.0.1
-	data-view-buffer@1.0.2
-	data-view-byte-length@1.0.2
-	data-view-byte-offset@1.0.1
 	db0@0.4.1
 	debug@4.4.3
-	decimal.js@10.6.0
 	decode-named-character-reference@1.3.0
-	decompress-response@6.0.0
-	deepmerge@4.3.1
 	default-browser@5.5.1
 	default-browser-id@5.0.1
-	defer-to-connect@2.0.1
-	define-data-property@1.1.4
 	define-lazy-prop@3.0.0
-	define-properties@1.2.1
 	defu@6.1.7
 	delayed-stream@1.0.0
 	depd@2.0.0
 	dequal@2.0.3
 	detect-libc@1.0.3
 	detect-libc@2.1.2
-	detect-node@2.1.0
 	devlop@1.1.0
-	devtools-protocol@0.0.1663043
-	devtools-protocol@0.0.1666840
-	devtools-protocol@0.0.1687809
 	diacritics@1.3.0
 	diff@8.0.4
 	diff@9.0.0
-	dir-compare@4.2.0
-	dmg-builder@26.15.7
 	dom-serializer@2.0.0
 	domelementtype@2.3.0
 	domhandler@5.0.3
-	dompurify@3.4.17
 	domutils@3.2.2
-	dot-prop@9.0.0
-	dotenv@16.6.1
-	dotenv@17.4.2
-	dotenv-expand@11.0.7
 	drizzle-kit@1.0.0-rc.5-ab785fc
 	drizzle-orm@1.0.0-rc.5-169397b
 	dunder-proto@1.0.1
-	duplexer2@0.1.4
 	ecdsa-sig-formatter@1.0.11
 	ee-first@1.1.1
 	effect@4.1.0
-	ejs@3.1.10
-	electron@44.9.1
-	electron-builder@26.15.7
-	electron-builder-squirrel-windows@26.15.7
-	electron-context-menu@5.0.0
-	electron-dl@4.0.0
-	electron-is-dev@3.0.1
-	electron-log@5.4.4
-	electron-publish@26.15.3
 	electron-to-chromium@1.5.411
-	electron-updater@6.8.9
-	electron-vite@6.0.0-beta.1
-	electron-winstaller@5.4.0
 	emoji-regex@10.6.0
-	emoji-regex@8.0.0
 	emoji-regex-xs@2.0.1
 	encodeurl@2.0.0
-	end-of-stream@1.4.5
 	engine.io-client@6.6.6
 	engine.io-parser@5.2.3
-	enhanced-resolve@5.24.5
-	enquirer@2.4.1
-	entities@3.0.1
 	entities@4.5.0
 	entities@6.0.1
 	entities@7.0.1
 	env-paths@2.2.1
-	env-paths@3.0.0
 	env-runner@0.2.3
-	err-code@2.0.3
 	error-stack-parser-es@1.0.5
 	error-stack-parser-es@2.0.1
-	es-abstract@1.24.2
-	es-abstract-get@1.0.0
 	es-define-property@1.0.1
 	es-errors@1.3.0
-	es-module-lexer@2.3.2
 	es-object-atoms@1.1.2
 	es-set-tostringtag@2.1.0
-	es-to-primitive@1.3.4
-	es6-error@4.1.1
 	esast-util-from-estree@2.0.0
 	esast-util-from-js@2.0.1
 	esbuild@0.25.12
 	esbuild@0.28.1
 	esbuild@0.28.2
 	escalade@3.2.0
-	escape-goat@4.0.0
 	escape-html@1.0.3
-	escape-string-regexp@4.0.0
 	escape-string-regexp@5.0.0
 	esprima@4.0.1
 	estree-util-attach-comments@3.0.0
@@ -855,10 +566,7 @@ NPM_PKGS="
 	estree-util-scope@1.0.0
 	estree-util-to-js@2.0.0
 	estree-util-visit@2.0.0
-	estree-walker@2.0.2
 	estree-walker@3.0.3
-	esutils@2.0.3
-	eta@4.6.0
 	etag@1.8.1
 	eventsource@3.0.7
 	eventsource-parser@3.1.1
@@ -866,14 +574,11 @@ NPM_PKGS="
 	express@5.3.0
 	express-rate-limit@8.7.1
 	exsolve@1.1.3
-	ext-list@2.2.2
-	ext-name@5.0.0
 	extend@3.0.2
 	extend-shallow@2.0.1
 	fast-check@4.9.0
 	fast-deep-equal@3.1.3
 	fast-glob@3.3.3
-	fast-json-stable-stringify@2.1.0
 	fast-sha256@1.3.0
 	fast-uri@3.1.5
 	fastq@1.20.1
@@ -882,54 +587,32 @@ NPM_PKGS="
 	ffi-rs@1.3.7
 	fflate@0.7.3
 	fflate@0.8.3
-	filelist@1.0.6
 	fill-range@7.1.1
 	finalhandler@2.1.1
-	find-up@5.0.0
-	for-each@0.3.5
 	foreground-child@3.3.1
 	form-data@4.0.6
 	formdata-polyfill@4.0.10
 	forwarded@0.2.0
 	fresh@2.0.0
-	fs-extra@10.1.0
-	fs-extra@11.3.1
-	fs-extra@11.4.0
-	fs-extra@7.0.1
-	fs-extra@8.1.0
-	fs-extra@9.1.0
 	fs-minipass@3.0.3
-	fs.realpath@1.0.0
 	function-bind@1.1.2
-	function.prototype.name@1.2.0
-	functions-have-names@1.2.3
 	fuzzysort@3.1.0
 	gaxios@7.3.1
 	gcp-metadata@8.1.2
-	generator-function@2.0.1
 	gensync@1.0.0-beta.2
-	get-caller-file@2.0.5
 	get-east-asian-width@1.6.0
 	get-intrinsic@1.3.0
-	get-own-enumerable-property-symbols@3.0.2
 	get-proto@1.0.1
-	get-stream@5.2.0
-	get-symbol-description@1.1.0
 	get-tsconfig@4.14.3
 	github-slugger@2.0.0
 	gitlab-ai-provider@6.25.1
 	glob@11.1.0
 	glob@13.0.5
-	glob@13.0.6
-	glob@7.2.3
 	glob-parent@5.1.2
-	global-agent@3.0.0
-	globalthis@1.0.4
 	google-auth-library@10.9.1
 	google-logging-utils@1.1.3
 	google-logging-utils@1.2.0
 	gopd@1.2.0
-	got@11.8.6
 	graceful-fs@4.2.11
 	graphql@16.14.2
 	graphql-request@6.1.0
@@ -937,10 +620,6 @@ NPM_PKGS="
 	h3@2.0.7
 	happy-dom@20.11.1
 	harfbuzzjs@0.10.0
-	has-bigints@1.1.0
-	has-flag@4.0.0
-	has-property-descriptors@1.0.2
-	has-proto@1.2.0
 	has-symbols@1.1.0
 	has-tostringtag@1.0.2
 	hasown@2.0.4
@@ -954,7 +633,6 @@ NPM_PKGS="
 	hex-rgb@4.3.0
 	hono@4.13.13
 	hookable@6.1.2
-	hosted-git-info@4.1.0
 	hosted-git-info@9.0.3
 	html-entities@2.3.3
 	html-to-image@1.11.13
@@ -962,163 +640,79 @@ NPM_PKGS="
 	htmlparser2@8.0.2
 	http-cache-semantics@4.3.0
 	http-errors@2.0.1
-	http-link-header@1.1.4
 	http-proxy-agent@7.0.2
-	http2-wrapper@1.0.3
-	https-proxy-agent@5.0.1
 	https-proxy-agent@7.0.6
 	httpxy@0.5.5
 	husky@9.1.7
 	i18n-iso-countries@7.14.0
 	iconv-lite@0.7.3
-	idb@7.1.1
 	ignore-walk@8.0.0
-	image-ssim@0.2.0
 	immer@11.1.4
-	import-in-the-middle@3.4.0
-	inflight@1.0.6
 	inherits@2.0.4
 	ini@6.0.0
 	inline-style-parser@0.2.7
-	internal-slot@1.1.0
 	internmap@2.0.3
-	intl-messageformat@10.7.18
 	ip-address@10.7.4
 	ipaddr.js@1.9.1
 	is-alphabetical@2.0.1
 	is-alphanumerical@2.0.1
-	is-array-buffer@3.0.5
-	is-async-function@2.1.1
-	is-bigint@1.1.0
-	is-boolean-object@1.2.2
-	is-callable@1.2.7
-	is-core-module@2.16.2
-	is-data-view@1.0.2
-	is-date-object@1.1.0
 	is-decimal@2.0.1
-	is-docker@2.2.1
 	is-docker@3.0.0
-	is-document.all@1.0.0
 	is-extendable@0.1.1
 	is-extglob@2.1.1
-	is-finalizationregistry@1.1.1
-	is-fullwidth-code-point@3.0.0
-	is-fullwidth-code-point@4.0.0
-	is-generator-function@1.1.2
 	is-glob@4.0.3
 	is-hexadecimal@2.0.1
 	is-in-ssh@1.0.0
 	is-inside-container@1.0.0
-	is-map@2.0.3
-	is-module@1.0.0
-	is-negative-zero@2.0.3
 	is-number@7.0.0
-	is-number-object@1.1.1
-	is-obj@1.0.1
-	is-plain-obj@1.1.0
 	is-plain-obj@4.1.0
 	is-promise@4.0.0
-	is-regex@1.2.1
-	is-regexp@1.0.0
-	is-set@2.0.3
-	is-shared-array-buffer@1.0.4
-	is-stream@2.0.1
-	is-string@1.1.1
-	is-symbol@1.1.1
-	is-typed-array@1.1.15
-	is-weakmap@2.0.2
-	is-weakref@1.1.1
-	is-weakset@2.0.4
 	is-what@4.1.16
-	is-wsl@2.2.0
 	is-wsl@3.1.1
-	isarray@1.0.0
-	isarray@2.0.5
-	isbinaryfile@4.0.10
-	isbinaryfile@5.0.7
 	isexe@2.0.0
-	isexe@3.1.5
 	isexe@4.0.0
 	isomorphic-ws@5.0.0
 	jackspeak@4.2.3
-	jake@10.9.4
 	jiti@2.7.0
 	jose@6.0.11
 	jose@6.2.9
-	jpeg-js@0.4.4
-	js-library-detector@6.7.0
 	js-tokens@4.0.0
 	js-yaml@3.15.2
-	js-yaml@4.3.2
 	jsbi@4.3.2
 	jsesc@3.1.0
 	json-bigint@1.0.0
-	json-buffer@3.0.1
 	json-parse-even-better-errors@5.0.0
 	json-schema@0.4.0
 	json-schema-to-ts@3.1.1
 	json-schema-traverse@1.0.0
 	json-schema-typed@8.0.2
 	json-stringify-nice@1.1.4
-	json-stringify-safe@5.0.1
 	json-with-bigint@3.5.12
 	json5@2.2.3
 	jsonc-parser@3.3.1
-	jsonfile@4.0.0
-	jsonfile@6.2.1
 	jsonparse@1.3.1
-	jsonpointer@5.0.1
 	jsqr@1.4.0
 	just-diff@6.0.2
 	just-diff-apply@5.5.0
 	jwa@2.0.1
 	jws@4.0.1
 	katex@0.18.11
-	keyv@4.5.4
 	kind-of@6.0.3
 	kleur@4.1.5
-	lazy-val@1.0.5
-	legacy-javascript@0.0.1
-	leven@3.1.0
-	lighthouse@13.4.1
-	lighthouse-logger@2.0.2
-	lighthouse-stack-packs@1.12.3
-	lightningcss@1.30.1
-	lightningcss@1.32.0
 	lightningcss@1.33.0
-	lightningcss-linux-arm64-gnu@1.30.1|arm64
-	lightningcss-linux-arm64-gnu@1.32.0|arm64
 	lightningcss-linux-arm64-gnu@1.33.0|arm64
-	lightningcss-linux-arm64-musl@1.30.1|arm64
-	lightningcss-linux-arm64-musl@1.32.0|arm64
 	lightningcss-linux-arm64-musl@1.33.0|arm64
-	lightningcss-linux-x64-gnu@1.30.1|amd64
-	lightningcss-linux-x64-gnu@1.32.0|amd64
 	lightningcss-linux-x64-gnu@1.33.0|amd64
-	lightningcss-linux-x64-musl@1.30.1|amd64
-	lightningcss-linux-x64-musl@1.32.0|amd64
 	lightningcss-linux-x64-musl@1.33.0|amd64
 	linebreak@1.1.0
-	locate-path@6.0.0
-	lodash@4.18.1
-	lodash-es@4.18.1
-	lodash.debounce@4.0.8
-	lodash.escaperegexp@4.1.2
-	lodash.isequal@4.5.0
 	longest-streak@3.1.0
-	lookup-closest-locale@6.2.0
-	lowercase-keys@2.0.0
 	lru-cache@11.5.2
 	lru-cache@5.1.1
-	lru-cache@6.0.0
 	lru_map@0.4.1
-	magic-string@0.30.21
 	make-fetch-happen@15.0.6
 	markdown-extensions@2.0.0
 	markdown-table@3.0.4
 	marked@18.0.11
-	marky@1.3.0
-	matcher@3.0.0
 	math-intrinsics@1.1.0
 	mdast-util-directive@3.1.0
 	mdast-util-find-and-replace@3.0.2
@@ -1137,7 +731,6 @@ NPM_PKGS="
 	mdast-util-to-hast@13.2.1
 	mdast-util-to-markdown@2.1.2
 	mdast-util-to-string@4.0.0
-	mdurl@1.0.1
 	media-typer@1.1.1
 	merge-anything@5.1.7
 	merge-descriptors@2.0.0
@@ -1180,22 +773,15 @@ NPM_PKGS="
 	micromark-util-symbol@2.0.1
 	micromark-util-types@2.0.2
 	micromatch@4.0.8
-	mime@2.6.0
 	mime-db@1.52.0
 	mime-db@1.54.0
 	mime-types@2.1.35
 	mime-types@3.0.2
-	mimic-response@1.0.1
-	mimic-response@3.1.0
 	miniflare@4.20260708.1
 	miniflare@5.20260930.0-alpha
 	miniflare@5.20261001.0-alpha
 	miniflare@5.20261102.0-beta
 	minimatch@10.2.5
-	minimatch@3.1.5
-	minimatch@5.1.9
-	minimatch@9.0.9
-	minimist@1.2.8
 	minipass@3.3.6
 	minipass@7.1.3
 	minipass-collect@2.0.1
@@ -1205,10 +791,6 @@ NPM_PKGS="
 	minipass-sized@2.0.0
 	minisearch@7.2.0
 	minizlib@3.1.0
-	mitt@3.0.1
-	mkdirp@0.5.6
-	modern-tar@0.8.4
-	module-details-from-path@1.0.4
 	motion-dom@14.0.0
 	motion-utils@14.0.0
 	ms@2.1.3
@@ -1219,18 +801,14 @@ NPM_PKGS="
 	nf3@0.3.24
 	nitro@3.0.260903-beta
 	nlcst-to-string@4.0.0
-	node-abi@4.33.0
 	node-addon-api@7.1.1
-	node-api-version@0.2.1
 	node-domexception@1.0.0
 	node-fetch@2.7.0
 	node-fetch@3.3.2
 	node-gyp@12.4.0
 	node-html-parser@7.1.0
-	node-int64@0.4.0
 	node-releases@2.0.53
 	nopt@9.0.0
-	normalize-url@6.1.0
 	npm-bundled@5.0.0
 	npm-install-checks@8.0.0
 	npm-normalize-package-bin@5.0.0
@@ -1241,8 +819,6 @@ NPM_PKGS="
 	nth-check@2.1.1
 	object-assign@4.1.1
 	object-inspect@1.13.4
-	object-keys@1.1.1
-	object.assign@4.1.7
 	ocache@0.3.1
 	on-finished@2.4.2
 	once@1.4.0
@@ -1250,12 +826,8 @@ NPM_PKGS="
 	oniguruma-to-es@4.3.6
 	open@11.0.4
 	openai@6.49.0
-	own-keys@1.0.2
 	oxc-parser@0.141.0
 	oxlint@1.93.0
-	p-cancelable@2.1.1
-	p-limit@3.1.0
-	p-locate@5.0.0
 	p-map@7.0.6
 	package-json-from-dist@1.0.1
 	pacote@21.5.1
@@ -1267,62 +839,35 @@ NPM_PKGS="
 	parse-latin@7.0.0
 	parse5@7.3.0
 	parseurl@1.3.3
-	path-exists@4.0.0
-	path-exists@5.0.0
-	path-is-absolute@1.0.1
 	path-key@3.1.1
-	path-parse@1.0.7
 	path-scurry@2.0.2
 	path-to-regexp@6.3.0
 	path-to-regexp@8.4.2
 	pathe@2.0.3
-	pe-library@0.4.1
-	pele@1.7.0
 	picocolors@1.1.1
 	picomatch@2.3.2
 	picomatch@4.0.5
 	picomatch@4.0.7
 	pkce-challenge@5.0.1
-	pkijs@3.4.0
-	playwright@1.60.0
 	playwright-core@1.59.1
-	playwright-core@1.60.0
-	plist@3.1.0
-	possible-typed-array-names@1.1.0
 	postcss@8.5.26
 	postcss@8.5.31
 	postcss-selector-parser@7.1.6
 	postcss-value-parser@4.2.0
-	postject@1.0.0-alpha.6
 	powershell-utils@0.1.0
 	powershell-utils@0.2.1
-	preact@11.0.0-beta.0
-	preact-render-to-string@6.6.5
 	prettier@3.6.2
-	pretty-bytes@5.6.0
-	pretty-bytes@6.1.1
 	proc-log@6.1.0
-	process-nextick-args@2.0.1
 	proggy@4.0.0
-	progress@2.0.3
 	promise-all-reject-late@1.0.1
 	promise-call-limit@3.0.2
-	promise-retry@2.0.1
 	proper-lockfile@4.1.2
 	property-information@7.2.0
 	proxy-addr@2.0.8
-	proxy-from-env@1.1.0
-	psychoscript@0.16.0
-	pump@3.0.4
-	pupa@3.3.0
-	puppeteer-core@25.9.0
+	psychoscript@0.20.0
 	pure-rand@8.4.2
-	pvtsutils@1.3.6
-	pvutils@1.2.0
-	qr-scanner@1.4.2
 	qs@6.16.1
 	queue-microtask@1.2.3
-	quick-lru@5.1.1
 	radix3@1.1.2
 	range-parser@1.3.0
 	raw-body@3.0.2
@@ -1330,24 +875,15 @@ NPM_PKGS="
 	react-dom@19.3.1
 	react-reconciler@0.34.0
 	react-refresh@0.17.0
-	read-binary-file-arch@1.0.6
 	read-cmd-shim@6.0.0
-	readable-stream@2.3.8
 	recma-build-jsx@1.0.0
 	recma-jsx@1.0.1
 	recma-parse@1.0.0
 	recma-stringify@1.0.0
 	redis@6.2.1
-	reflect.getprototypeof@1.0.10
-	regenerate@1.4.2
-	regenerate-unicode-properties@10.2.2
 	regex@6.1.0
 	regex-recursion@6.0.2
 	regex-utilities@2.3.0
-	regexp.prototype.flags@1.5.4
-	regexpu-core@6.4.0
-	regjsgen@0.8.0
-	regjsparser@0.13.2
 	rehype-recma@1.0.0
 	remark-directive@4.0.0
 	remark-gfm@4.0.1
@@ -1357,23 +893,14 @@ NPM_PKGS="
 	remark-smartypants@3.0.3
 	remark-stringify@11.0.0
 	remeda@2.26.0
-	require-directory@2.1.1
 	require-from-string@2.0.2
-	require-in-the-middle@8.0.1
-	resedit@1.7.2
-	resolve@1.22.12
-	resolve-alpn@1.2.1
 	resolve-pkg-maps@1.0.0
-	responselike@2.0.1
 	retext@9.0.0
 	retext-latin@4.0.0
 	retext-smartypants@6.2.0
 	retext-stringify@4.0.0
 	retry@0.12.0
 	reusify@1.1.0
-	rimraf@2.6.3
-	roarr@2.15.4
-	robots-parser@3.0.1
 	rolldown@1.2.14
 	rolldown@1.2.5
 	rollup@4.62.4
@@ -1383,32 +910,19 @@ NPM_PKGS="
 	run-applescript@7.1.0
 	run-parallel@1.2.0
 	s-js@0.4.9
-	safe-array-concat@1.1.4
-	safe-buffer@5.1.2
 	safe-buffer@5.2.1
-	safe-push-apply@1.0.0
-	safe-regex-test@1.1.0
 	safer-buffer@2.1.2
-	sanitize-filename@1.6.4
 	satori@0.63.2
-	sax@1.6.1
 	scheduler@0.27.0
 	scheduler@0.28.0
 	section-matter@1.0.0
-	semver@5.7.2
 	semver@6.3.1
 	semver@7.7.4
 	semver@7.8.5
-	semver-compare@1.0.0
 	send@1.2.1
-	serialize-error@7.0.1
-	serialize-javascript@7.1.0
 	seroval@1.6.11
 	seroval-plugins@1.6.11
 	serve-static@2.2.1
-	set-function-length@1.2.2
-	set-function-name@2.0.2
-	set-proto@1.0.0
 	setprototypeof@1.2.0
 	sharp@0.34.5
 	sharp@0.35.4
@@ -1423,92 +937,46 @@ NPM_PKGS="
 	signal-exit@3.0.7
 	signal-exit@4.1.0
 	sigstore@4.1.1
-	simple-update-notifier@2.0.0
 	sisteransi@1.0.5
-	slice-ansi@5.0.0
 	smart-buffer@4.2.0
-	smob@1.6.2
 	socket.io-client@4.8.3
 	socket.io-parser@4.2.7
 	socks@2.8.9
 	socks-proxy-agent@8.0.5
-	solid-dismissible@0.1.1
-	solid-focus-trap@0.1.9
 	solid-js@1.9.17
 	solid-list@0.3.0
 	solid-presence@0.2.0
 	solid-prevent-scroll@0.1.11
 	solid-refresh@0.6.3
 	solid-sonner@0.3.1
-	solid-transition-size@0.1.4
 	solid-use@0.9.1
-	sort-keys@1.1.2
-	sort-keys-length@1.0.1
-	source-map@0.6.1
 	source-map@0.7.6
-	source-map@0.8.0
 	source-map-js@1.2.2
-	source-map-support@0.5.21
 	space-separated-tokens@2.0.2
 	spdx-exceptions@2.5.0
 	spdx-expression-parse@4.0.0
 	spdx-license-ids@3.0.23
-	speedline-core@1.4.3
 	sprintf-js@1.0.3
-	sprintf-js@1.1.3
 	srvx@0.12.8
 	srvx@1.0.6
 	ssri@13.0.1
 	standardwebhooks@1.1.1
-	stat-mode@1.0.0
 	statuses@2.0.2
-	stop-iteration-iterator@1.1.0
-	string-width@4.2.3
 	string-width@7.2.0
-	string-width@8.2.2
 	string.prototype.codepointat@0.2.1
-	string.prototype.matchall@4.0.12
-	string.prototype.trim@1.2.11
-	string.prototype.trimend@1.0.10
-	string.prototype.trimstart@1.0.8
-	string_decoder@1.1.1
 	stringify-entities@4.0.4
-	stringify-object@3.3.0
-	strip-ansi@6.0.1
 	strip-ansi@7.1.2
 	strip-bom-string@1.0.0
-	strip-comments@2.0.1
-	stubborn-fs@2.0.0
-	stubborn-utils@1.0.2
 	style-to-js@1.1.21
 	style-to-object@1.0.14
-	sumchecker@3.0.1
 	supports-color@10.2.2
-	supports-color@7.2.0
-	supports-preserve-symlinks-flag@1.0.0
 	tailwindcss@4.1.11
-	tailwindcss@4.3.3
-	tapable@2.3.3
 	tar@7.5.22
-	temp@0.9.4
-	temp-dir@2.0.0
-	temp-file@3.4.0
-	tempy@0.6.0
 	terracotta@1.3.1
-	terser@5.50.0
-	third-party-web@0.29.2
 	three@0.180.0
-	tiny-async-pool@1.3.0
 	tiny-inflate@1.0.3
-	tiny-typed-emitter@2.1.0
 	tinyexec@0.3.2
 	tinyglobby@0.2.17
-	tldts@7.5.1
-	tldts-core@7.4.11
-	tldts-core@7.5.1
-	tldts-icann@7.4.11
-	tmp@0.2.7
-	tmp-promise@3.0.3
 	to-regex-range@5.0.1
 	toad-cache@3.7.4
 	toidentifier@1.0.1
@@ -1516,24 +984,14 @@ NPM_PKGS="
 	treeverse@3.0.0
 	trim-lines@3.0.1
 	trough@2.2.0
-	truncate-utf8-bytes@1.0.2
 	ts-algebra@2.0.0
 	tslib@2.8.1
 	tuf-js@4.1.0
 	turbo@2.10.2
-	tw-animate-css@1.4.0
-	type-fest@0.13.1
-	type-fest@0.16.0
 	type-fest@4.41.0
 	type-is@2.1.0
-	typed-array-buffer@1.0.3
-	typed-array-byte-length@1.0.3
-	typed-array-byte-offset@1.0.4
-	typed-array-length@1.0.8
-	typed-query-selector@2.12.2
 	typescript@6.0.3
 	typescript@7.1.0-beta
-	unbox-primitive@1.1.0
 	undici@6.29.1
 	undici@7.28.0
 	undici@7.29.1
@@ -1541,13 +999,8 @@ NPM_PKGS="
 	undici@8.12.3
 	undici-types@7.16.0
 	unenv@2.0.0-rc.24
-	unicode-canonical-property-names-ecmascript@2.0.1
-	unicode-match-property-ecmascript@2.0.0
-	unicode-match-property-value-ecmascript@2.2.1
-	unicode-property-aliases-ecmascript@2.2.0
 	unicode-trie@2.0.0
 	unified@11.0.5
-	unique-string@2.0.0
 	unist-util-find-after@5.0.0
 	unist-util-is@6.0.1
 	unist-util-modify-children@4.0.0
@@ -1559,16 +1012,10 @@ NPM_PKGS="
 	unist-util-visit-parents@6.0.2
 	universal-github-app-jwt@2.2.2
 	universal-user-agent@7.0.3
-	universalify@0.1.2
-	universalify@2.0.1
 	unpipe@1.0.0
 	unstorage@2.0.0-beta.0
-	unused-filename@4.0.1
-	unzipper@0.12.5
-	upath@1.2.0
 	update-browserslist-db@1.3.1
 	uqr@0.1.3
-	utf8-byte-length@1.0.5
 	util-deprecate@1.0.2
 	valibot@1.5.0
 	validate-npm-package-name@7.0.2
@@ -1579,75 +1026,36 @@ NPM_PKGS="
 	vite@7.3.7
 	vite@8.2.4
 	vite-plugin-icons-spritesheet@3.0.1
-	vite-plugin-pwa@1.3.0
 	vite-plugin-solid@2.11.10
-	vite-plugin-solid@2.11.12
 	vite-plugin-solid@2.11.14
 	vitefu@1.1.3
 	vscode-jsonrpc@8.2.1
 	walk-up-path@4.0.0
 	wawoff2@2.0.1
-	web-features@3.37.0
 	web-streams-polyfill@3.3.3
 	web-tree-sitter@0.25.10
-	webcrypto-core@1.9.2
-	webdriver-bidi-protocol@0.4.2
 	webidl-conversions@3.0.1
 	whatwg-mimetype@3.0.0
 	whatwg-url@5.0.0
-	when-exit@2.1.5
 	which@2.0.2
-	which@5.0.0
 	which@6.0.1
-	which-boxed-primitive@1.1.1
-	which-builtin-type@1.2.1
-	which-collection@1.0.2
-	which-typed-array@1.1.22
-	workbox-background-sync@7.4.1
-	workbox-broadcast-update@7.4.1
-	workbox-build@7.4.1
-	workbox-cacheable-response@7.4.1
-	workbox-core@7.4.1
-	workbox-expiration@7.4.1
-	workbox-google-analytics@7.4.1
-	workbox-navigation-preload@7.4.1
-	workbox-precaching@7.4.1
-	workbox-range-requests@7.4.1
-	workbox-recipes@7.4.1
-	workbox-routing@7.4.1
-	workbox-strategies@7.4.1
-	workbox-streams@7.4.1
-	workbox-sw@7.4.1
-	workbox-window@7.4.1
 	workerd@1.20260708.1
 	workerd@1.20260930.2
 	workerd@1.20261001.1
 	workerd@1.20261102.1
 	wrangler@4.110.0
 	wrangler@4.156.2
-	wrap-ansi@7.0.0
-	wrap-ansi@9.0.2
 	wrappy@1.0.2
 	write-file-atomic@7.0.1
-	ws@7.5.13
 	ws@8.21.0
-	ws@8.21.3
 	ws@8.22.0
 	wsl-utils@1.0.0
-	xdg-basedir@5.1.0
-	xmlbuilder@15.1.1
 	xmlhttprequest-ssl@2.1.2
-	y18n@5.0.8
 	yallist@3.1.1
 	yallist@4.0.0
 	yallist@5.0.0
 	yaml@2.9.0
 	yaml@2.9.1
-	yargs@17.7.3
-	yargs@18.1.0
-	yargs-parser@21.1.1
-	yargs-parser@22.0.0
-	yocto-queue@0.1.0
 	yoga-layout@3.2.1
 	youch@4.1.0-beta.10
 	youch-core@0.3.3
@@ -1658,10 +1066,10 @@ NPM_PKGS="
 	zwitch@2.0.4
 "
 NPM_STUB_PKGS="
-	@anomaly/tear-cli-darwin-arm64@0.1.0
-	@anomaly/tear-cli-darwin-x64@0.1.0
-	@anomaly/tear-cli-win32-arm64@0.1.0
-	@anomaly/tear-cli-win32-x64@0.1.0
+	@anomaly/tear-cli-darwin-arm64@0.3.1
+	@anomaly/tear-cli-darwin-x64@0.3.1
+	@anomaly/tear-cli-win32-arm64@0.3.1
+	@anomaly/tear-cli-win32-x64@0.3.1
 	@anthropic-ai/claude-agent-sdk-darwin-arm64@0.3.301
 	@anthropic-ai/claude-agent-sdk-darwin-x64@0.3.301
 	@anthropic-ai/claude-agent-sdk-win32-arm64@0.3.301
@@ -1825,14 +1233,14 @@ NPM_STUB_PKGS="
 	@number0/iroh-linux-arm-musleabihf@1.2.0
 	@number0/iroh-win32-arm64-msvc@1.2.0
 	@number0/iroh-win32-x64-msvc@1.2.0
-	@opencode/pty-darwin-arm64@0.6.0
-	@opencode/pty-darwin-x64@0.6.0
-	@opencode/pty-win32-arm64@0.6.0
-	@opencode/pty-win32-x64@0.6.0
-	@opentui/core-darwin-arm64@0.9.13
-	@opentui/core-darwin-x64@0.9.13
-	@opentui/core-win32-arm64@0.9.13
-	@opentui/core-win32-x64@0.9.13
+	@opencode/pty-darwin-arm64@0.6.1
+	@opencode/pty-darwin-x64@0.6.1
+	@opencode/pty-win32-arm64@0.6.1
+	@opencode/pty-win32-x64@0.6.1
+	@opentui/core-darwin-arm64@0.9.18
+	@opentui/core-darwin-x64@0.9.18
+	@opentui/core-win32-arm64@0.9.18
+	@opentui/core-win32-x64@0.9.18
 	@oxc-parser/binding-android-arm-eabi@0.141.0
 	@oxc-parser/binding-android-arm64@0.141.0
 	@oxc-parser/binding-darwin-arm64@0.141.0
@@ -1921,28 +1329,6 @@ NPM_STUB_PKGS="
 	@rollup/rollup-win32-ia32-msvc@4.62.4
 	@rollup/rollup-win32-x64-gnu@4.62.4
 	@rollup/rollup-win32-x64-msvc@4.62.4
-	@sentry/cli-darwin@2.58.6
-	@sentry/cli-linux-arm@2.58.6
-	@sentry/cli-linux-i686@2.58.6
-	@sentry/cli-win32-arm64@2.58.6
-	@sentry/cli-win32-i686@2.58.6
-	@sentry/cli-win32-x64@2.58.6
-	@tailwindcss/oxide-android-arm64@4.1.11
-	@tailwindcss/oxide-android-arm64@4.3.3
-	@tailwindcss/oxide-darwin-arm64@4.1.11
-	@tailwindcss/oxide-darwin-arm64@4.3.3
-	@tailwindcss/oxide-darwin-x64@4.1.11
-	@tailwindcss/oxide-darwin-x64@4.3.3
-	@tailwindcss/oxide-freebsd-x64@4.1.11
-	@tailwindcss/oxide-freebsd-x64@4.3.3
-	@tailwindcss/oxide-linux-arm-gnueabihf@4.1.11
-	@tailwindcss/oxide-linux-arm-gnueabihf@4.3.3
-	@tailwindcss/oxide-wasm32-wasi@4.1.11
-	@tailwindcss/oxide-wasm32-wasi@4.3.3
-	@tailwindcss/oxide-win32-arm64-msvc@4.1.11
-	@tailwindcss/oxide-win32-arm64-msvc@4.3.3
-	@tailwindcss/oxide-win32-x64-msvc@4.1.11
-	@tailwindcss/oxide-win32-x64-msvc@4.3.3
 	@turbo/darwin-64@2.10.2
 	@turbo/darwin-arm64@2.10.2
 	@turbo/windows-64@2.10.2
@@ -1976,43 +1362,468 @@ NPM_STUB_PKGS="
 	@yuuang/ffi-rs-win32-ia32-msvc@1.3.7
 	@yuuang/ffi-rs-win32-x64-msvc@1.3.2
 	@yuuang/ffi-rs-win32-x64-msvc@1.3.7
-	fsevents@2.3.2
 	fsevents@2.3.3
-	lightningcss-android-arm64@1.32.0
 	lightningcss-android-arm64@1.33.0
-	lightningcss-darwin-arm64@1.30.1
-	lightningcss-darwin-arm64@1.32.0
 	lightningcss-darwin-arm64@1.33.0
-	lightningcss-darwin-x64@1.30.1
-	lightningcss-darwin-x64@1.32.0
 	lightningcss-darwin-x64@1.33.0
-	lightningcss-freebsd-x64@1.30.1
-	lightningcss-freebsd-x64@1.32.0
 	lightningcss-freebsd-x64@1.33.0
-	lightningcss-linux-arm-gnueabihf@1.30.1
-	lightningcss-linux-arm-gnueabihf@1.32.0
 	lightningcss-linux-arm-gnueabihf@1.33.0
-	lightningcss-win32-arm64-msvc@1.30.1
-	lightningcss-win32-arm64-msvc@1.32.0
 	lightningcss-win32-arm64-msvc@1.33.0
-	lightningcss-win32-x64-msvc@1.30.1
-	lightningcss-win32-x64-msvc@1.32.0
 	lightningcss-win32-x64-msvc@1.33.0
 "
 
-# Fork of ghostty-web used by the embedded web UI, not published to the
-# registry
-GHOSTTY_WEB_COMMIT="e91e38a9ceb13c566ddfa15185a9393849f712a9"
+# The web UI: packages/desktop/Cargo.lock, the three wasm guest modules' and
+# that of the Rune revision it pins, merged
+CRATES="
+	adler2@2.0.1
+	alloc-no-stdlib@2.0.4
+	alloc-stdlib@0.2.4
+	allocator-api2@0.2.21
+	async-broadcast@0.7.2
+	async-channel@2.5.0
+	async-executor@1.14.1
+	async-io@2.6.0
+	async-lock@3.5.0
+	async-process@2.5.0
+	async-recursion@1.2.0
+	async-signal@0.2.14
+	async-task@4.7.1
+	async-trait@0.1.92
+	atomic-waker@1.1.2
+	autocfg@1.5.1
+	base64@0.23.1
+	bitflags@2.13.2
+	block-buffer@0.10.4
+	blocking@1.7.0
+	brotli-decompressor@5.0.3
+	bumpalo@3.20.3
+	bytecount@0.6.9
+	bytemuck@1.25.2
+	bytemuck_derive@1.12.1
+	bytes@1.12.1
+	castaway@0.2.4
+	cc@1.10.0
+	cfg-if@1.0.5
+	compact_str@0.10.0
+	concurrent-queue@2.5.0
+	core-foundation-sys@0.8.7
+	core-foundation@0.10.1
+	cow-utils@0.1.3
+	cpufeatures@0.2.17
+	crc32c@0.6.9
+	crc32fast@1.5.3
+	crossbeam-utils@0.8.23
+	crypto-common@0.1.7
+	data-encoding@2.11.1
+	digest@0.10.7
+	displaydoc@0.2.7
+	either@1.19.0
+	endi@1.1.1
+	enumflags2@0.7.12
+	enumflags2_derive@0.7.12
+	equivalent@1.0.3
+	errno-dragonfly@0.1.2
+	errno@0.2.8
+	errno@0.3.14
+	event-listener-strategy@0.5.4
+	event-listener@5.4.2
+	fallible-iterator@0.3.0
+	fallible-streaming-iterator@0.1.9
+	fastrand@2.5.0
+	fdeflate@0.3.7
+	find-msvc-tools@0.1.15
+	flate2@1.1.10
+	foldhash@0.2.0
+	form_urlencoded@1.2.2
+	form_urlencoded@1.2.3
+	fs2@0.4.3
+	futures-core@0.3.34
+	futures-io@0.3.34
+	futures-lite@2.6.1
+	futures-task@0.3.34
+	futures-util@0.3.34
+	g2gen@1.2.2
+	g2p@1.2.2
+	g2poly@1.2.2
+	generic-array@0.14.7
+	getrandom@0.2.17
+	getrandom@0.3.4
+	getrandom@0.4.3
+	hashbrown@0.17.1
+	hashbrown@0.17.2
+	hashlink@0.12.2
+	hermit-abi@0.5.3
+	hex@0.4.3
+	http@1.5.0
+	httparse@1.10.1
+	icu_collections@2.3.0
+	icu_collections@2.4.0
+	icu_locale_core@2.4.0
+	icu_locale_fallback@2.3.0
+	icu_locale_fallback@2.4.0
+	icu_locale_fallback_data@2.3.0
+	icu_locale_fallback_data@2.4.0
+	icu_normalizer@2.3.0
+	icu_normalizer@2.4.0
+	icu_normalizer_data@2.3.0
+	icu_normalizer_data@2.4.0
+	icu_properties@2.3.0
+	icu_properties@2.4.0
+	icu_properties_data@2.3.0
+	icu_properties_data@2.4.0
+	icu_provider@2.4.0
+	icu_segmenter@2.3.0
+	icu_segmenter@2.4.0
+	icu_segmenter_data@2.3.0
+	icu_segmenter_data@2.4.0
+	idna@1.1.0
+	idna_adapter@1.2.2
+	indexmap@2.14.2
+	inotify-sys@0.1.8
+	inotify@0.11.5
+	integer-encoding@3.0.4
+	itertools@0.15.0
+	itoa@1.0.18
+	jobserver@0.1.35
+	jpeg-encoder@0.6.1
+	js-sys@0.3.106
+	jxl-bitstream@1.1.0
+	jxl-coding@1.0.1
+	jxl-color@0.11.0
+	jxl-frame@0.13.3
+	jxl-grid@0.6.2
+	jxl-image@0.13.0
+	jxl-jbr@0.2.1
+	jxl-modular@0.11.3
+	jxl-oxide-common@1.0.0
+	jxl-oxide@0.12.6
+	jxl-render@0.12.4
+	jxl-threadpool@1.0.0
+	jxl-vardct@0.11.1
+	kqueue-sys@1.1.2
+	kqueue@1.2.1
+	libc@0.2.191
+	libloading@0.8.9
+	libm@0.2.15
+	libm@0.2.16
+	libsqlite3-sys@0.39.1
+	linux-raw-sys@0.12.1
+	litemap@0.8.3
+	log@0.4.34
+	lru@0.18.5
+	memchr@2.8.3
+	memchr@2.8.4
+	memfd@0.6.6
+	memmap2@0.9.12
+	memoffset@0.9.1
+	mimalloc@0.1.52
+	miniz_oxide@0.8.9
+	miniz_oxide@0.9.1
+	mio@1.2.4
+	nonmax@0.5.5
+	notify-types@2.2.0
+	notify@8.2.1
+	num-bigint@0.5.1
+	num-integer@0.1.47
+	num-traits@0.2.19
+	objc2-core-foundation@0.3.2
+	objc2-core-services@0.3.2
+	once_cell@1.21.4
+	openssl-probe@0.2.2
+	ordered-stream@0.2.0
+	oxc_allocator@0.159.0
+	oxc_ast@0.159.0
+	oxc_ast_macros@0.159.0
+	oxc_ast_visit@0.159.0
+	oxc_data_structures@0.159.0
+	oxc_diagnostics@0.159.0
+	oxc_ecmascript@0.159.0
+	oxc_estree@0.159.0
+	oxc_index@5.0.1
+	oxc_parser@0.159.0
+	oxc_regular_expression@0.159.0
+	oxc_semantic@0.159.0
+	oxc_span@0.159.0
+	oxc_str@0.159.0
+	oxc_syntax@0.159.0
+	parking@2.2.1
+	percent-encoding@2.3.2
+	phf@0.14.0
+	phf_generator@0.14.0
+	phf_macros@0.14.0
+	phf_shared@0.14.0
+	pin-project-lite@0.2.17
+	piper@0.2.5
+	pkg-config@0.3.34
+	png@0.18.1
+	polling@3.11.0
+	potential_utf@0.1.6
+	ppv-lite86@0.2.21
+	proc-macro-crate@3.5.0
+	proc-macro2@1.0.107
+	qrcode@0.14.1
+	quote@1.0.47
+	r-efi@5.3.0
+	r-efi@6.0.0
+	rand@0.8.8
+	rand@0.9.5
+	rand_chacha@0.3.1
+	rand_chacha@0.9.0
+	rand_core@0.6.4
+	rand_core@0.9.5
+	raw-window-handle@0.6.2
+	regress@0.12.0
+	ring@0.17.14
+	rqrr@0.11.0
+	rusqlite@0.41.1
+	rustc-hash@2.1.3
+	rustc-hash@2.1.5
+	rustc_version@0.4.1
+	rustix@1.1.5
+	rustix@1.1.6
+	rustls-native-certs@0.8.5
+	rustls-pki-types@1.15.1
+	rustls-webpki@0.103.16
+	rustls@0.23.46
+	rustversion@1.0.23
+	rusty-leveldb@4.0.2
+	same-file@1.0.6
+	schannel@0.1.30
+	security-framework-sys@2.17.0
+	security-framework@3.7.0
+	self_cell@1.3.0
+	semver@1.0.28
+	seq-macro@0.3.6
+	serde@1.0.229
+	serde_core@1.0.229
+	serde_derive@1.0.229
+	serde_json@1.0.154
+	serde_repr@0.1.21
+	serde_spanned@1.1.3
+	sha1@0.10.7
+	sha2-asm@0.6.4
+	sha2@0.10.9
+	shlex@2.0.1
+	signal-hook-registry@1.4.8
+	simd-adler32@0.3.10
+	siphasher@1.0.4
+	slab@0.4.12
+	smallvec@1.16.3
+	smallvec@1.16.4
+	smawk@0.3.3
+	snap@1.1.2
+	socket2@0.6.5
+	spellbook@0.4.2
+	spin@0.9.9
+	stable_deref_trait@1.2.1
+	static_assertions@1.1.0
+	subsecond-types@0.7.10
+	subsecond@0.7.10
+	subtle@2.6.1
+	syn@2.0.119
+	syn@3.0.9
+	synstructure@0.14.0
+	tempfile@3.27.0
+	textwrap@0.16.4
+	thiserror-impl@2.0.21
+	thiserror@2.0.21
+	tinystr@0.8.5
+	tinyvec@1.13.3
+	tokio@1.54.1
+	toml_datetime@1.1.2+spec-1.1.0
+	toml_edit@0.25.17+spec-1.1.0
+	toml_parser@1.1.5+spec-1.1.0
+	tracing-attributes@0.1.31
+	tracing-core@0.1.36
+	tracing@0.1.44
+	tungstenite@0.28.0
+	twox-hash@2.1.5
+	typenum@1.20.1
+	tz-rs@0.7.3
+	uds_windows@1.2.1
+	unicode-id-start@1.5.0
+	unicode-ident@1.0.27
+	unicode-normalization@0.1.26
+	unicode-segmentation@1.13.3
+	unicode-width@0.2.2
+	untrusted@0.9.0
+	ureq-proto@0.6.5
+	ureq@3.5.0
+	url@2.5.8
+	url@2.5.9
+	utf-8@0.7.6
+	utf8-zero@0.8.1
+	utf8_iter@1.0.4
+	uuid@1.29.0
+	vcpkg@0.2.15
+	version_check@0.9.5
+	walkdir@2.5.0
+	wasi@0.11.1+wasi-snapshot-preview1
+	wasip2@1.0.4+wasi-0.2.12
+	wasm-bindgen-futures@0.4.79
+	wasm-bindgen-macro-support@0.2.129
+	wasm-bindgen-macro@0.2.129
+	wasm-bindgen-shared@0.2.129
+	wasm-bindgen@0.2.129
+	wasmi@1.1.0
+	wasmi_collections@1.1.0
+	wasmi_core@1.1.0
+	wasmi_ir@1.1.0
+	wasmparser@0.239.0
+	web-sys@0.3.106
+	web-time@1.1.0
+	webpki-roots@1.0.11
+	winapi-i686-pc-windows-gnu@0.4.0
+	winapi-util@0.1.11
+	winapi-x86_64-pc-windows-gnu@0.4.0
+	winapi@0.3.9
+	windows-collections@0.3.2
+	windows-core@0.62.2
+	windows-future@0.3.2
+	windows-implement@0.60.2
+	windows-interface@0.59.3
+	windows-link@0.2.1
+	windows-numerics@0.3.1
+	windows-registry@0.6.1
+	windows-result@0.4.1
+	windows-strings@0.5.1
+	windows-sys@0.52.0
+	windows-sys@0.61.2
+	windows-targets@0.52.6
+	windows-threading@0.2.1
+	windows@0.62.2
+	windows_aarch64_gnullvm@0.52.6
+	windows_aarch64_msvc@0.52.6
+	windows_i686_gnu@0.52.6
+	windows_i686_gnullvm@0.52.6
+	windows_i686_msvc@0.52.6
+	windows_x86_64_gnu@0.52.6
+	windows_x86_64_gnullvm@0.52.6
+	windows_x86_64_msvc@0.52.6
+	winnow@1.0.4
+	wit-bindgen@0.57.1
+	writeable@0.6.4
+	yoke-derive@0.8.4
+	yoke@0.8.4
+	zbus@5.19.0
+	zbus_macros@5.19.0
+	zbus_names@4.3.5
+	zcheapstr@1.1.0
+	zerocopy-derive@0.8.63
+	zerocopy@0.8.63
+	zerofrom-derive@0.1.8
+	zerofrom@0.1.8
+	zeroize@1.9.1
+	zerotrie@0.2.5
+	zerovec-derive@0.11.7
+	zerovec@0.11.9
+	zlib-rs@0.6.8
+	zmij@1.0.23
+	zmij_ecma@1.0.23
+	zstd-safe@7.4.0
+	zstd-sys@2.1.2+zstd.1.5.7
+	zstd@0.13.4
+	zune-core@0.5.3
+	zune-jpeg@0.5.15
+	zvariant@5.15.1
+	zvariant_derive@5.15.1
+	zvariant_utils@4.2.0
+"
 
-inherit edo npm shell-completion
+declare -A GIT_CRATES=(
+	[procwatch]='https://github.com/anomalyco/rune;3e3d6b32e1c2fa48f766f497515ac61e8abeb7fa;rune-%commit%/crates/procwatch'
+	[psychoscript]='https://github.com/anomalyco/psychoscript;4afd35dcbc47fad83a18cbe259e9de957f16a6f7;psychoscript-%commit%/rust/crates/psychoscript'
+	[rune]='https://github.com/anomalyco/rune;3e3d6b32e1c2fa48f766f497515ac61e8abeb7fa;rune-%commit%/crates/rune'
+	[rune-a11y]='https://github.com/anomalyco/rune;3e3d6b32e1c2fa48f766f497515ac61e8abeb7fa;rune-%commit%/crates/rune-a11y'
+	[rune-alloc]='https://github.com/anomalyco/rune;3e3d6b32e1c2fa48f766f497515ac61e8abeb7fa;rune-%commit%/crates/rune-alloc'
+	[rune-audio]='https://github.com/anomalyco/rune;3e3d6b32e1c2fa48f766f497515ac61e8abeb7fa;rune-%commit%/crates/rune-audio'
+	[rune-avif-parse]='https://github.com/anomalyco/rune;3e3d6b32e1c2fa48f766f497515ac61e8abeb7fa;rune-%commit%/crates/rune-avif-parse'
+	[rune-brotli]='https://github.com/anomalyco/rune;3e3d6b32e1c2fa48f766f497515ac61e8abeb7fa;rune-%commit%/crates/rune-brotli'
+	[rune-codecs]='https://github.com/anomalyco/rune;3e3d6b32e1c2fa48f766f497515ac61e8abeb7fa;rune-%commit%/crates/rune-codecs'
+	[rune-core]='https://github.com/anomalyco/rune;3e3d6b32e1c2fa48f766f497515ac61e8abeb7fa;rune-%commit%/crates/rune-core'
+	[rune-cpu-boot]='https://github.com/anomalyco/rune;3e3d6b32e1c2fa48f766f497515ac61e8abeb7fa;rune-%commit%/crates/rune-cpu-boot'
+	[rune-dbus]='https://github.com/anomalyco/rune;3e3d6b32e1c2fa48f766f497515ac61e8abeb7fa;rune-%commit%/crates/rune-dbus'
+	[rune-deflate]='https://github.com/anomalyco/rune;3e3d6b32e1c2fa48f766f497515ac61e8abeb7fa;rune-%commit%/crates/rune-deflate'
+	[rune-devtools]='https://github.com/anomalyco/rune;3e3d6b32e1c2fa48f766f497515ac61e8abeb7fa;rune-%commit%/crates/rune-devtools'
+	[rune-edit]='https://github.com/anomalyco/rune;3e3d6b32e1c2fa48f766f497515ac61e8abeb7fa;rune-%commit%/crates/rune-edit'
+	[rune-el]='https://github.com/anomalyco/rune;3e3d6b32e1c2fa48f766f497515ac61e8abeb7fa;rune-%commit%/crates/rune-el'
+	[rune-font]='https://github.com/anomalyco/rune;3e3d6b32e1c2fa48f766f497515ac61e8abeb7fa;rune-%commit%/crates/rune-font'
+	[rune-fs-watch]='https://github.com/anomalyco/rune;3e3d6b32e1c2fa48f766f497515ac61e8abeb7fa;rune-%commit%/crates/rune-fs-watch'
+	[rune-gpu]='https://github.com/anomalyco/rune;3e3d6b32e1c2fa48f766f497515ac61e8abeb7fa;rune-%commit%/crates/rune-gpu'
+	[rune-headless]='https://github.com/anomalyco/rune;3e3d6b32e1c2fa48f766f497515ac61e8abeb7fa;rune-%commit%/crates/rune-headless'
+	[rune-highlights]='https://github.com/anomalyco/rune;3e3d6b32e1c2fa48f766f497515ac61e8abeb7fa;rune-%commit%/crates/rune-highlights'
+	[rune-host]='https://github.com/anomalyco/rune;3e3d6b32e1c2fa48f766f497515ac61e8abeb7fa;rune-%commit%/crates/rune-host'
+	[rune-hunspell]='https://github.com/anomalyco/rune;3e3d6b32e1c2fa48f766f497515ac61e8abeb7fa;rune-%commit%/crates/rune-hunspell'
+	[rune-i18n]='https://github.com/anomalyco/rune;3e3d6b32e1c2fa48f766f497515ac61e8abeb7fa;rune-%commit%/crates/rune-i18n'
+	[rune-image]='https://github.com/anomalyco/rune;3e3d6b32e1c2fa48f766f497515ac61e8abeb7fa;rune-%commit%/crates/rune-image'
+	[rune-jpeg]='https://github.com/anomalyco/rune;3e3d6b32e1c2fa48f766f497515ac61e8abeb7fa;rune-%commit%/crates/rune-jpeg'
+	[rune-json]='https://github.com/anomalyco/rune;3e3d6b32e1c2fa48f766f497515ac61e8abeb7fa;rune-%commit%/crates/rune-json'
+	[rune-justify]='https://github.com/anomalyco/rune;3e3d6b32e1c2fa48f766f497515ac61e8abeb7fa;rune-%commit%/crates/rune-justify'
+	[rune-kit-core]='https://github.com/anomalyco/rune;3e3d6b32e1c2fa48f766f497515ac61e8abeb7fa;rune-%commit%/crates/rune-kit-core'
+	[rune-knobs]='https://github.com/anomalyco/rune;3e3d6b32e1c2fa48f766f497515ac61e8abeb7fa;rune-%commit%/crates/rune-knobs'
+	[rune-layout]='https://github.com/anomalyco/rune;3e3d6b32e1c2fa48f766f497515ac61e8abeb7fa;rune-%commit%/crates/rune-layout'
+	[rune-mac]='https://github.com/anomalyco/rune;3e3d6b32e1c2fa48f766f497515ac61e8abeb7fa;rune-%commit%/crates/rune-mac'
+	[rune-markdown]='https://github.com/anomalyco/rune;3e3d6b32e1c2fa48f766f497515ac61e8abeb7fa;rune-%commit%/crates/rune-markdown'
+	[rune-media-av]='https://github.com/anomalyco/rune;3e3d6b32e1c2fa48f766f497515ac61e8abeb7fa;rune-%commit%/crates/rune-media-av'
+	[rune-media-surface]='https://github.com/anomalyco/rune;3e3d6b32e1c2fa48f766f497515ac61e8abeb7fa;rune-%commit%/crates/rune-media-surface'
+	[rune-mermaid]='https://github.com/anomalyco/rune;3e3d6b32e1c2fa48f766f497515ac61e8abeb7fa;rune-%commit%/crates/rune-mermaid'
+	[rune-motion]='https://github.com/anomalyco/rune;3e3d6b32e1c2fa48f766f497515ac61e8abeb7fa;rune-%commit%/crates/rune-motion'
+	[rune-notify]='https://github.com/anomalyco/rune;3e3d6b32e1c2fa48f766f497515ac61e8abeb7fa;rune-%commit%/crates/rune-notify'
+	[rune-objc]='https://github.com/anomalyco/rune;3e3d6b32e1c2fa48f766f497515ac61e8abeb7fa;rune-%commit%/crates/rune-objc'
+	[rune-paint]='https://github.com/anomalyco/rune;3e3d6b32e1c2fa48f766f497515ac61e8abeb7fa;rune-%commit%/crates/rune-paint'
+	[rune-patch]='https://github.com/anomalyco/rune;3e3d6b32e1c2fa48f766f497515ac61e8abeb7fa;rune-%commit%/crates/rune-patch'
+	[rune-perf]='https://github.com/anomalyco/rune;3e3d6b32e1c2fa48f766f497515ac61e8abeb7fa;rune-%commit%/crates/rune-perf'
+	[rune-perf-monitor]='https://github.com/anomalyco/rune;3e3d6b32e1c2fa48f766f497515ac61e8abeb7fa;rune-%commit%/crates/rune-perf-monitor'
+	[rune-present]='https://github.com/anomalyco/rune;3e3d6b32e1c2fa48f766f497515ac61e8abeb7fa;rune-%commit%/crates/rune-present'
+	[rune-preview]='https://github.com/anomalyco/rune;3e3d6b32e1c2fa48f766f497515ac61e8abeb7fa;rune-%commit%/crates/rune-preview'
+	[rune-psychoscript]='https://github.com/anomalyco/rune;3e3d6b32e1c2fa48f766f497515ac61e8abeb7fa;rune-%commit%/crates/rune-psychoscript'
+	[rune-register]='https://github.com/anomalyco/rune;3e3d6b32e1c2fa48f766f497515ac61e8abeb7fa;rune-%commit%/crates/rune-register'
+	[rune-render-core]='https://github.com/anomalyco/rune;3e3d6b32e1c2fa48f766f497515ac61e8abeb7fa;rune-%commit%/crates/rune-render-core'
+	[rune-render-fx]='https://github.com/anomalyco/rune;3e3d6b32e1c2fa48f766f497515ac61e8abeb7fa;rune-%commit%/crates/rune-render-fx'
+	[rune-runtime]='https://github.com/anomalyco/rune;3e3d6b32e1c2fa48f766f497515ac61e8abeb7fa;rune-%commit%/crates/rune-runtime'
+	[rune-runtime-a11y]='https://github.com/anomalyco/rune;3e3d6b32e1c2fa48f766f497515ac61e8abeb7fa;rune-%commit%/crates/rune-runtime-a11y'
+	[rune-runtime-paint]='https://github.com/anomalyco/rune;3e3d6b32e1c2fa48f766f497515ac61e8abeb7fa;rune-%commit%/crates/rune-runtime-paint'
+	[rune-sha]='https://github.com/anomalyco/rune;3e3d6b32e1c2fa48f766f497515ac61e8abeb7fa;rune-%commit%/crates/rune-sha'
+	[rune-shape]='https://github.com/anomalyco/rune;3e3d6b32e1c2fa48f766f497515ac61e8abeb7fa;rune-%commit%/crates/rune-shape'
+	[rune-shell]='https://github.com/anomalyco/rune;3e3d6b32e1c2fa48f766f497515ac61e8abeb7fa;rune-%commit%/crates/rune-shell'
+	[rune-spell]='https://github.com/anomalyco/rune;3e3d6b32e1c2fa48f766f497515ac61e8abeb7fa;rune-%commit%/crates/rune-spell'
+	[rune-split-macro]='https://github.com/anomalyco/rune;3e3d6b32e1c2fa48f766f497515ac61e8abeb7fa;rune-%commit%/crates/rune-split-macro'
+	[rune-staging]='https://github.com/anomalyco/rune;3e3d6b32e1c2fa48f766f497515ac61e8abeb7fa;rune-%commit%/crates/rune-staging'
+	[rune-svg]='https://github.com/anomalyco/rune;3e3d6b32e1c2fa48f766f497515ac61e8abeb7fa;rune-%commit%/crates/rune-svg'
+	[rune-text]='https://github.com/anomalyco/rune;3e3d6b32e1c2fa48f766f497515ac61e8abeb7fa;rune-%commit%/crates/rune-text'
+	[rune-text-fonts]='https://github.com/anomalyco/rune;3e3d6b32e1c2fa48f766f497515ac61e8abeb7fa;rune-%commit%/crates/rune-text-fonts'
+	[rune-text-raster]='https://github.com/anomalyco/rune;3e3d6b32e1c2fa48f766f497515ac61e8abeb7fa;rune-%commit%/crates/rune-text-raster'
+	[rune-text-types]='https://github.com/anomalyco/rune;3e3d6b32e1c2fa48f766f497515ac61e8abeb7fa;rune-%commit%/crates/rune-text-types'
+	[rune-theme-opencode]='https://github.com/anomalyco/rune;3e3d6b32e1c2fa48f766f497515ac61e8abeb7fa;rune-%commit%/themes/opencode'
+	[rune-time]='https://github.com/anomalyco/rune;3e3d6b32e1c2fa48f766f497515ac61e8abeb7fa;rune-%commit%/crates/rune-time'
+	[rune-transfer]='https://github.com/anomalyco/rune;3e3d6b32e1c2fa48f766f497515ac61e8abeb7fa;rune-%commit%/crates/rune-transfer'
+	[rune-unicode]='https://github.com/anomalyco/rune;3e3d6b32e1c2fa48f766f497515ac61e8abeb7fa;rune-%commit%/crates/rune-unicode'
+	[rune-unix]='https://github.com/anomalyco/rune;3e3d6b32e1c2fa48f766f497515ac61e8abeb7fa;rune-%commit%/crates/rune-unix'
+	[rune-update]='https://github.com/anomalyco/rune;3e3d6b32e1c2fa48f766f497515ac61e8abeb7fa;rune-%commit%/crates/rune-update'
+	[rune-vector]='https://github.com/anomalyco/rune;3e3d6b32e1c2fa48f766f497515ac61e8abeb7fa;rune-%commit%/crates/rune-vector'
+	[rune-vk-ffi]='https://github.com/anomalyco/rune;3e3d6b32e1c2fa48f766f497515ac61e8abeb7fa;rune-%commit%/crates/rune-vk-ffi'
+	[rune-wayland]='https://github.com/anomalyco/rune;3e3d6b32e1c2fa48f766f497515ac61e8abeb7fa;rune-%commit%/crates/rune-wayland'
+	[rune-webp]='https://github.com/anomalyco/rune;3e3d6b32e1c2fa48f766f497515ac61e8abeb7fa;rune-%commit%/crates/rune-webp'
+	[rune-wgsl]='https://github.com/anomalyco/rune;3e3d6b32e1c2fa48f766f497515ac61e8abeb7fa;rune-%commit%/crates/rune-wgsl'
+	[rune-win-com]='https://github.com/anomalyco/rune;3e3d6b32e1c2fa48f766f497515ac61e8abeb7fa;rune-%commit%/crates/rune-win-com'
+	[rune-win32]='https://github.com/anomalyco/rune;3e3d6b32e1c2fa48f766f497515ac61e8abeb7fa;rune-%commit%/crates/rune-win32'
+	[rune-window]='https://github.com/anomalyco/rune;3e3d6b32e1c2fa48f766f497515ac61e8abeb7fa;rune-%commit%/crates/rune-window'
+	[rune-x11]='https://github.com/anomalyco/rune;3e3d6b32e1c2fa48f766f497515ac61e8abeb7fa;rune-%commit%/crates/rune-x11'
+	[rune-xkb]='https://github.com/anomalyco/rune;3e3d6b32e1c2fa48f766f497515ac61e8abeb7fa;rune-%commit%/crates/rune-xkb'
+	[rune-zstd]='https://github.com/anomalyco/rune;3e3d6b32e1c2fa48f766f497515ac61e8abeb7fa;rune-%commit%/crates/rune-zstd'
+)
+
+RUST_MIN_VER="1.99.1"
+RUST_REQ_USE="rust_sysroots_wasm(-)"
+
+inherit cargo edo npm shell-completion
 
 DESCRIPTION="The open source AI coding agent (CLI)"
 HOMEPAGE="https://opencode.ai https://github.com/anomalyco/opencode"
 SRC_URI="
 	https://github.com/anomalyco/opencode/archive/refs/tags/v${PV}.tar.gz -> ${P}.gh.tar.gz
-	https://github.com/anomalyco/ghostty-web/archive/${GHOSTTY_WEB_COMMIT}.tar.gz
-		-> ghostty-web-${GHOSTTY_WEB_COMMIT:0:10}.gh.tar.gz
 	${NPM_PKG_URIS}
+	${CARGO_CRATE_URIS}
 "
 S="${WORKDIR}/${PN}-${PV}"
 
@@ -2021,6 +1832,11 @@ LICENSE="MIT"
 LICENSE+="
 	0BSD Apache-2.0 BlueOak-1.0.0 BSD BSD-2 CC0-1.0 ISC MIT MPL-2.0 Unlicense
 	|| ( MIT WTFPL-2 ) || ( BSD GPL-2 )
+"
+# Dependent crate licenses
+LICENSE+="
+	Apache-2.0 BSD CC0-1.0 CDLA-Permissive-2.0 IJG ISC MIT MPL-2.0 Unicode-3.0
+	ZLIB
 "
 SLOT="0"
 KEYWORDS="~amd64"
@@ -2035,26 +1851,34 @@ RDEPEND="
 BDEPEND="
 	${NPM_NODE_DEPEND}
 	>=dev-lang/bun-1.4.4
+	~dev-util/wasm-bindgen-cli-0.2.129
+	>=dev-util/binaryen-134
+	~dev-libs/libghostty-vt-wasm-1.4.0
+	llvm-core/clang
+	llvm-core/lld
+	llvm-core/llvm
 "
+
+QA_FLAGS_IGNORED="usr/bin/opencode"
+
+src_unpack() {
+	local archive
+	for archive in ${A}; do
+		case ${archive} in
+			*.crate|*.npm.tgz|*.npm-tool.tgz) ;;
+			*) unpack "${archive}" ;;
+		esac
+	done
+	mkdir -p "${ECARGO_VENDOR}" || die
+	cargo_crate_unpack
+	cargo_gen_config
+	npm_setup_env
+}
 
 src_prepare() {
 	default
 
 	npm_clean_npmrc
-
-	# bun installs the dev dependencies of a dependency it is given as a
-	# directory, so pack the fork the way the registry would serve it
-	mv "${WORKDIR}/ghostty-web-${GHOSTTY_WEB_COMMIT}" "${WORKDIR}/package" || die
-	tar -czf "${WORKDIR}/ghostty-web.tgz" -C "${WORKDIR}" package || die
-
-	# bun keys patchedDependencies by the specifier replaced below
-	sed -i '/"ghostty-web@github:anomalyco\/ghostty-web#/d' package.json || die
-
-	# Point the non-registry dependency at the distfile
-	local f
-	for f in $(grep -rl "github:anomalyco/ghostty-web#${GHOSTTY_WEB_COMMIT}" --include=package.json .); do
-		sed -i "s|\"github:anomalyco/ghostty-web#${GHOSTTY_WEB_COMMIT}\"|\"file:${WORKDIR}/ghostty-web.tgz\"|" "$f" || die
-	done
 }
 
 src_compile() {
@@ -2071,6 +1895,15 @@ src_compile() {
 	echo '{}' > "${T}/models.json" || die
 	export MODELS_DEV_API_JSON="${T}/models.json"
 	export OPENCODE_VERSION="${PV}" OPENCODE_CHANNEL="latest"
+
+	# Rune web UI, served by the CLI
+	local -x CARGO_TARGET_WASM32_UNKNOWN_UNKNOWN_LINKER=wasm-ld
+	local -x CC_wasm32_unknown_unknown=clang AR_wasm32_unknown_unknown=llvm-ar
+	local -x CFLAGS_wasm32_unknown_unknown="-O2"
+	local -x GHOSTTY_VT_LIB="${BROOT}/usr/lib/libghostty-vt-wasm/libghostty-vt.a"
+	pushd packages/desktop >/dev/null || die
+	cargo_env edo bash "${FILESDIR}/web-build.sh"
+	popd >/dev/null || die
 
 	npm_with_registry bun install
 
