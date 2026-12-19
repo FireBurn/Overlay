@@ -11,11 +11,10 @@ cd "$(dirname "$0")"
 AI_PKGS=( www-client/chromium dev-python/frida )
 
 # Slow source builds. Agent bumps of these run after every quicker bump and
-# group, in this order, and before Chromium.
-# Ordered roughly by build time, from the emerge/agent timings in
-# state/timings.tsv. A heavy package is fixed until it is committed before the
-# run moves on to anything else.
-HEAVY_PKGS=( dev-build/bazel dev-util/swc dev-lang/zig app-editors/zed dev-util/codex dev-lang/rust dev-lang/bun app-office/libreoffice www-client/firefox dev-util/electron )
+# group, and before Chromium. They get longer and more agent attempts, and each
+# is fixed until it is committed before the run moves on. Every queue is ordered
+# by the times in state/timings.tsv; this order is used where there are none.
+HEAVY_PKGS=( dev-util/opencode dev-build/bazel dev-util/swc dev-lang/zig app-editors/zed dev-util/codex dev-lang/rust dev-lang/bun app-office/libreoffice www-client/firefox dev-util/electron )
 
 # --- CLI ------------------------------------------------------------------
 DRY_RUN=0
@@ -41,8 +40,9 @@ Live runs pull --rebase --autostash from origin/master before checking packages.
 With --push each commit is pushed as soon as its emerge has succeeded.
 Upstream version sources are listed in scripts/upstream-sources.
 Logs are written to ~/bump-work/runs/<run>/ and timings to ~/bump-work/state/.
-Bumps that do not finish are left uncommitted here. A candidate the agent made
-no change for is tried again on every run.
+Quicker packages are bumped first, going by earlier runs. Bumps that do not
+finish are left uncommitted here and resumed by the next run. A candidate the
+agent made no change for is tried again on every run.
 EOF
 }
 for arg in "$@"; do
@@ -547,7 +547,7 @@ PY
     return 0
 }
 
-AGENT_RULES="Work only on the ebuilds in this overlay and leave them there, uncommitted, if you cannot finish. Builds run in Portage's default /var/tmp/portage; never set PORTAGE_TMPDIR. Read build failures in Portage's own /var/tmp/portage/<category>/<package>-<version>/temp/build.log and do not copy build logs elsewhere. Put downloads, unpacked sources and checkouts in $SCRATCH/<package name>/ and nowhere else outside the overlay (not /tmp); the caller empties it. Start long builds detached with their console output sent to /dev/null and block on the process until it ends. After fixing a failed build, resume with ebuild <ebuild> compile, and when the phases pass finish with sudo ebuild <ebuild> install qmerge clean, which installs the finished work directory without another full build and then removes it; use a clean emerge only when the fix requires a fresh build. Remove the package's directory under /var/tmp/portage as soon as it is installed or you give up on it: /var/tmp/portage is RAM, and a leftover directory makes the packages after it fail their space check. Keep it only while a failure is still being fixed, so the fix can resume from the failed phase. Keep one ebuild per package: rename the old ebuild to the new version (git mv) instead of adding one beside it, unless the package is slotted and the versions are in different slots. Live 9999 ebuilds stay. Record how to find upstream versions: if a package's entry in scripts/upstream-sources is missing, wrong or could not be checked, add or fix it using the methods documented at the top of that file, and add an @group when other ebuilds in this overlay share the same pattern. Leave scripts/upstream-sources uncommitted; the caller reports it for review. Run a normal emerge -1 of each new package and a relevant smoke test, then pkgcheck scan --repo FireBurn --commits. Commit only if emerge installed successfully and checks pass, one commit per package, using git commit --only -- <package paths> so changes already staged by someone else stay out of the commit. Leave a package unchanged and report why if there is no safe bump. Do not push."
+AGENT_RULES="Ship what upstream ships: do not disable or skip a feature to make a bump pass, and if the new version needs a build dependency that neither Gentoo nor this overlay has, package it here from source. If you cannot finish, or learn something the next bump needs, record it briefly in scripts/bump-hints/<category>_<package>.md: what failed, what you tried and what to do next. Work only on the ebuilds in this overlay and leave them there, uncommitted, if you cannot finish. Builds run in Portage's default /var/tmp/portage; never set PORTAGE_TMPDIR. Read build failures in Portage's own /var/tmp/portage/<category>/<package>-<version>/temp/build.log and do not copy build logs elsewhere. Put downloads, unpacked sources and checkouts in $SCRATCH/<package name>/ and nowhere else outside the overlay (not /tmp); the caller empties it. Start long builds detached with their console output sent to /dev/null and block on the process until it ends. After fixing a failed build, resume with ebuild <ebuild> compile, and when the phases pass finish with sudo ebuild <ebuild> install qmerge clean, which installs the finished work directory without another full build and then removes it; use a clean emerge only when the fix requires a fresh build. Remove the package's directory under /var/tmp/portage as soon as it is installed or you give up on it: /var/tmp/portage is RAM, and a leftover directory makes the packages after it fail their space check. Keep it only while a failure is still being fixed, so the fix can resume from the failed phase. Keep one ebuild per package: rename the old ebuild to the new version (git mv) instead of adding one beside it, unless the package is slotted and the versions are in different slots. Live 9999 ebuilds stay. Record how to find upstream versions: if a package's entry in scripts/upstream-sources is missing, wrong or could not be checked, add or fix it using the methods documented at the top of that file, and add an @group when other ebuilds in this overlay share the same pattern. Leave scripts/upstream-sources uncommitted; the caller reports it for review. Run a normal emerge -1 of each new package and a relevant smoke test, then pkgcheck scan --repo FireBurn --commits. Commit only if emerge installed successfully and checks pass, one commit per package, using git commit --only -- <package paths> so changes already staged by someone else stay out of the commit. Leave a package unchanged and report why if there is no safe bump. Do not push."
 
 # Token counts of opencode sessions in this directory since START_MS, for the log.
 agent_usage() {
@@ -578,11 +578,24 @@ clear_workdir() {
     done
 }
 
-# Unfinished work stays in the overlay for the user; it is listed at the end.
+# Unfinished work stays in the overlay for the user; it is listed at the end and
+# noted in UNFINISHED_STATE so that the next run carries on with it. Dirty
+# packages that are not listed there are someone else's and are left alone.
+UNFINISHED_STATE="$LOG_DIR/unfinished.tsv"
+forget_unfinished() {
+    [[ -f "$UNFINISHED_STATE" ]] || return 0
+    awk -F'\t' -v p="$1" '$1 != p' "$UNFINISHED_STATE" >"$UNFINISHED_STATE.new"
+    mv "$UNFINISHED_STATE.new" "$UNFINISHED_STATE"
+}
+unfinished_run() {
+    awk -F'\t' -v p="$1" '$1 == p { print $2 }' "$UNFINISHED_STATE" 2>/dev/null
+}
 UNFINISHED=()
 leave_package() {
     clear_workdir "$1" save
+    forget_unfinished "$1"
     package_clean "$1" && return 0
+    printf '%s\t%s\n' "$1" "$RUN_DIR" >>"$UNFINISHED_STATE"
     in_list "$1" "${UNFINISHED[@]}" || UNFINISHED+=("$1")
     info "left $1 uncommitted in the overlay"
 }
@@ -755,6 +768,8 @@ bump_agent() {
             info "agent made no commit for $pkg"
             return 1
         fi
+        # An agent stopped by its time limit was still working: allow more turns.
+        (( rc == 124 && max < 4 )) && max=$((max + 1))
         if (( rc == 2 )) || (( attempt >= max )); then
             echo "ERROR: agent bump failed for $pkg after $attempt attempt(s)" >&2
             leave_package "$pkg"
@@ -786,7 +801,8 @@ PREP_TMPDIR=/home/fireburn/portage-tmp
 CHROMIUM_FIX_ATTEMPTS=20
 declare -A CHROMIUM_FIX_N=()
 
-chromium_ebuild() { grep -l "^SLOT=\"$1\"" "$CHROMIUM"/chromium-*.ebuild 2>/dev/null | head -n1; }
+# A slot may also hold older ebuilds kept for a later promotion.
+chromium_ebuild() { grep -l "^SLOT=\"$1\"" "$CHROMIUM"/chromium-*.ebuild 2>/dev/null | sort -V | tail -n1; }
 chromium_version() { basename "$1" .ebuild | sed 's/^chromium-//'; }
 chromium_built() {
     [[ "$(portageq best_version / "$CHROMIUM:$1")" == "$CHROMIUM-$2" ]]
@@ -803,13 +819,32 @@ apply_chromium_plan() {
                 # op SLOT SRC -> DST
                 if [[ "$op" == copy ]]; then
                     cp "$CHROMIUM/$b" "$CHROMIUM/$d" && git add "$CHROMIUM/$d"
-                else
+                elif [[ "$b" != "$d" ]]; then
                     git mv "$CHROMIUM/$b" "$CHROMIUM/$d"
                 fi || return 1
                 sed -i "s/^SLOT=\".*\"/SLOT=\"$a\"/" "$CHROMIUM/$d" || return 1 ;;
+            restore)
+                # restore SLOT REV:SRC -> DST
+                chromium_restore "${b%%:*}" "${b#*:}" "$d" || return 1
+                sed -i "s/^SLOT=\".*\"/SLOT=\"$a\"/" "$CHROMIUM/$d" &&
+                    git add "$CHROMIUM/$d" || return 1 ;;
+            park) sed -i "s/^SLOT=\".*\"/SLOT=\"$a\"/" "$CHROMIUM/$b" && git add "$CHROMIUM/$b" || return 1 ;;
             remove) git rm -q "$CHROMIUM/$a" || return 1 ;;
         esac
     done <<<"$1"
+}
+
+# chromium_restore REV SRC DST -- bring back an ebuild, and any patches it
+# names that have since gone, from the commit that last had them.
+chromium_restore() {
+    local rev="$1" src="$2" dst="$3" f
+    git show "$rev:$CHROMIUM/$src" >"$CHROMIUM/$dst" || return 1
+    while read -r f; do
+        [[ -e "$CHROMIUM/files/$f" ]] && continue
+        git cat-file -e "$rev:$CHROMIUM/files/$f" 2>/dev/null || continue
+        git show "$rev:$CHROMIUM/files/$f" >"$CHROMIUM/files/$f" &&
+            git add "$CHROMIUM/files/$f" || return 1
+    done < <(grep -oE '\$\{FILESDIR\}/[^"[:space:])]+' "$CHROMIUM/$dst" | sed 's|^\${FILESDIR}/||')
 }
 
 # kill_tree PID... -- stop processes and all their descendants.
@@ -940,7 +975,8 @@ chromium_emerge() {
 chromium_slot_paths() {
     local slot="$1" e f
     e="$(chromium_ebuild "$slot")"
-    printf '%s\n' "$e" "$CHROMIUM/Manifest"
+    grep -l "^SLOT=\"$slot\"" "$CHROMIUM"/chromium-*.ebuild
+    printf '%s\n' "$CHROMIUM/Manifest"
     grep -oE '\$\{FILESDIR\}/[^"[:space:])]+' "$e" | sed "s|^\${FILESDIR}/|$CHROMIUM/files/|" |
         while read -r f; do [[ -e "$f" ]] && echo "$f"; done
 }
@@ -1011,7 +1047,7 @@ chromium_check() {
     done
     while read -r op a b c d _; do
         case "$op" in
-            copy|move) CHROMIUM_PENDING+=("$op $a ${d#chromium-}"); target[$a]="${d#chromium-}"; target[$a]="${target[$a]%.ebuild}" ;;
+            copy|move|restore) CHROMIUM_PENDING+=("$op $a ${d#chromium-}"); target[$a]="${d#chromium-}"; target[$a]="${target[$a]%.ebuild}" ;;
             remove)    CHROMIUM_PENDING+=("remove ${a#chromium-}") ;;
         esac
     done <<<"$CHROMIUM_PLAN"
@@ -1192,6 +1228,16 @@ n_current=0
 # A tab IFS would merge empty columns, so read with a non-whitespace separator.
 while IFS=$'\037' read -r pkg status old new group batch source note <&3; do
     [[ "$note" == inferred* ]] && inferred+=("${note#*record as: }")
+    if [[ "$pkg" != www-client/chromium ]] && ! package_clean "$pkg"; then
+        prev="$(unfinished_run "$pkg")"
+        if [[ -n "$prev" ]]; then
+            row="$pkg${SEP}resume$SEP$old$SEP$new$SEP$SEP$SEP$SEP$prev"
+            if in_list "$pkg" "${HEAVY_PKGS[@]}"; then Q_HEAVY+=("$row"); else Q_AGENT+=("$row"); fi
+            continue
+        fi
+    else
+        [[ "$DRY_RUN" == 0 ]] && forget_unfinished "$pkg"
+    fi
     case "$status" in
         live|skip) continue ;;
         current)   n_current=$((n_current + 1)); continue ;;
@@ -1227,14 +1273,43 @@ while IFS=$'\037' read -r pkg status old new group batch source note <&3; do
     fi
 done 3< <(tr '\t' '\037' <"$VERSIONS")
 
-# Heavy packages in HEAVY_PKGS order.
-if (( ${#Q_HEAVY[@]} )); then
-    sorted=()
-    for h in "${HEAVY_PKGS[@]}"; do
-        for row in "${Q_HEAVY[@]}"; do [[ "$row" == "$h$SEP"* ]] && sorted+=("$row"); done
-    done
-    Q_HEAVY=("${sorted[@]}")
-fi
+# Seconds a package usually takes: the median of its last five successful
+# bumps, or of its emerges if it has none.
+declare -A COST=()
+while IFS=$'\t' read -r pkg secs; do COST[$pkg]=$secs; done < <(
+    python3 - "$TIMINGS" <<'PY'
+import statistics, sys
+seen = {"total": {}, "emerge": {}}
+with open(sys.argv[1]) as f:
+    for line in f:
+        row = line.rstrip("\n").split("\t")
+        if len(row) < 6 or row[3] not in seen or row[5] != "0" or row[0].endswith("-dry"):
+            continue
+        seen[row[3]].setdefault(row[2], []).append(float(row[4]))
+for pkg, secs in {**seen["emerge"], **seen["total"]}.items():
+    print(pkg, round(statistics.median(secs[-5:])), sep="\t")
+PY
+)
+
+# quickest_first ROW... -- order rows by COST. A package with no history counts
+# as five minutes, or for a heavy one as hours, in HEAVY_PKGS order.
+quickest_first() {
+    local row pkg cost i
+    for row; do
+        pkg="${row%%"$SEP"*}"
+        cost="${COST[$pkg]:-}"
+        if [[ -z "$cost" ]]; then
+            cost=300
+            for i in "${!HEAVY_PKGS[@]}"; do
+                [[ "${HEAVY_PKGS[i]}" == "$pkg" ]] && cost=$((10800 + i))
+            done
+        fi
+        printf '%s\t%s\n' "$cost" "$row"
+    done | sort -s -t$'\t' -k1,1n | cut -f2-
+}
+(( ${#Q_SIMPLE[@]} )) && mapfile -t Q_SIMPLE < <(quickest_first "${Q_SIMPLE[@]}")
+(( ${#Q_AGENT[@]} )) && mapfile -t Q_AGENT < <(quickest_first "${Q_AGENT[@]}")
+(( ${#Q_HEAVY[@]} )) && mapfile -t Q_HEAVY < <(quickest_first "${Q_HEAVY[@]}")
 
 n_group=0
 for group in "${!GROUP_PKGS[@]}"; do n_group=$((n_group + 1)); done
@@ -1250,9 +1325,11 @@ print_queue() {
         case "$status" in
             newer) line="$old -> $new" ;;
             retry) line="retry $old -> $new" ;;
+            resume) line="resume unfinished bump" ;;
             *)     line="$status $old${note:+ ($note)}" ;;
         esac
         [[ "$note" == slots:* ]] && line="$line  [${note#slots: }]"
+        [[ -n "${COST[$pkg]:-}" ]] && line="$line  (~$(( (COST[$pkg] + 59) / 60 ))m)"
         printf '      %-36s %s\n' "$pkg" "$line"
     done
 }
@@ -1291,6 +1368,8 @@ process_row() {
             fi ;;
         retry)
             bump_agent "$pkg" "$old" "$new" "$note" ;;
+        resume)
+            bump_agent "$pkg" "$old" "" "an earlier run left this bump unfinished and uncommitted in the overlay; keep that work and finish it, including any new packages it added (git status). Its transcript is $note/agent-${pkg//\//_}.log and, if the build failed, its log is $note/build-${pkg//\//_}.log" ;;
         error)
             bump_agent "$pkg" "$old" "" "the upstream version lookup '$source' failed ($note); fix its scripts/upstream-sources entry" ;;
         newer)
@@ -1312,7 +1391,7 @@ process_row() {
     CURRENT_PKG=""
     record "$pkg" total "$start" "$rc" "$status $old${new:+ -> $new}"
     case "$rc" in
-        0) changed=1; results+=("$([[ "$DRY_RUN" == 1 ]] && echo would-bump || echo bumped)  $pkg ${new:+$old -> $new}"); push_commits ;;
+        0) changed=1; [[ "$DRY_RUN" == 0 ]] && forget_unfinished "$pkg"; results+=("$([[ "$DRY_RUN" == 1 ]] && echo would-bump || echo bumped)  $pkg ${new:+$old -> $new}"); push_commits ;;
         2) failed+=("$pkg"); results+=("FAILED  $pkg ${new:+$old -> $new}") ;;
         3) results+=("deferred $pkg ${new:+$old -> $new}") ;;
         *) results+=("no-op   $pkg") ;;
