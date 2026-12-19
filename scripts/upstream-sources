@@ -77,6 +77,8 @@ dev-util/codex                    github-tag openai/codex prefix=rust-v match=^\
 # opencode tags the line we follow without publishing releases for it.
 dev-util/opencode                 github-tag anomalyco/opencode prefix=v
 dev-util/opentui                  github-release anomalyco/opentui prefix=v
+dev-util/binaryen                 skip pinned by dev-util/opencode's web.ps1
+dev-util/wasm-bindgen-cli         skip pinned by dev-util/opencode's Cargo.lock
 dev-util/qwen-code                github-release QwenLM/qwen-code prefix=v
 dev-util/pi                       github-release earendil-works/pi prefix=v
 dev-util/sashiko                  github-release sashiko-dev/sashiko prefix=v.
