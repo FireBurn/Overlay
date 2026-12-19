@@ -86,7 +86,7 @@ DOCS=( "README.md" "doc/build.zig.zon.md" )
 
 PATCHES+=(
 	"${FILESDIR}"/${PN}-llvm-partial-targets.patch
-	"${FILESDIR}"/${P}-no-gcc-crtbegin.patch
+	"${FILESDIR}"/${PN}-0.17.0-compiler-rt-crtbegin-name.patch
 	"${FILESDIR}"/${P}-llvm-libc-abi.patch
 )
 
