@@ -775,7 +775,16 @@ src_configure() {
 	echo
 }
 
+# cc-rs adds CFLAGS to every target's own, so -march reaches the wasm build.
+# It reads HOST_CFLAGS for the build machine only.
+_rust_wasm_flags() {
+	use rust_sysroots_wasm || return 0
+	export HOST_CFLAGS="${CFLAGS}" HOST_CXXFLAGS="${CXXFLAGS}"
+	unset CFLAGS CXXFLAGS
+}
+
 src_compile() {
+	_rust_wasm_flags
 	# -v will show invocations, -vv "very verbose" is overkill, -vvv "very very verbose" is insane
 	RUST_BACKTRACE=1 "${EPYTHON}" ./x.py build -v \
 		--config="${S}"/bootstrap.toml -j$(get_makeopts_jobs) || die
@@ -840,6 +849,7 @@ src_test() {
 }
 
 src_install() {
+	_rust_wasm_flags
 	DESTDIR="${D}" "${EPYTHON}" ./x.py install -v \
 		--config="${S}"/bootstrap.toml -j$(get_makeopts_jobs) || die
 
