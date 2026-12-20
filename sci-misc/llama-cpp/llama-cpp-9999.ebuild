@@ -97,10 +97,10 @@ PATCHES=(
 	"${FILESDIR}/9999/0003-qwen35-optional-reduced-vocab-LM-head-for-MTP-drafti.patch"
 	"${FILESDIR}/0004-vulkan-use-4-rows-for-legacy-quant-mat-vec-from-2-co.patch"
 	"${FILESDIR}/0006-server-keep-speculative-checkpoints-on-device.patch"
-	"${FILESDIR}/0007-hip-keep-MMQ-WMMA-k-loops-rolled-to-avoid-VGPR-spill.patch"
-	"${FILESDIR}/0010-vulkan-write-gated-delta-net-state-straight-into-the.patch"
-	"${FILESDIR}/0011-vulkan-keep-the-rms_norm-row-in-registers-for-the-.patch"
-	"${FILESDIR}/0016-vulkan-load-16-values-per-thread-for-q4_K-q5_K-q6_K-.patch"
+	"${FILESDIR}/9999/0007-hip-keep-MMQ-WMMA-k-loops-rolled-to-avoid-VGPR-spill.patch"
+	"${FILESDIR}/9999/0010-vulkan-write-gated-delta-net-state-straight-into-the.patch"
+	"${FILESDIR}/9999/0011-vulkan-keep-the-rms_norm-row-in-registers-for-the-.patch"
+	"${FILESDIR}/9999/0016-vulkan-load-16-values-per-thread-for-q4_K-q5_K-q6_K-.patch"
 	"${FILESDIR}/0017-vulkan-stage-large-writes-to-host-visible-VRAM-throu.patch"
 	"${FILESDIR}/9999/0018-vulkan-index-iq4-mxfp4-codebooks-as-a-constant-array.patch"
 	"${FILESDIR}/0019-vulkan-use-the-float-mat-vec-for-single-tokens-with-.patch"
@@ -112,7 +112,7 @@ PATCHES=(
 	"${FILESDIR}/9999/0025-vulkan-compute-two-rows-per-workgroup-in-the-integer.patch"
 	"${FILESDIR}/0030-vulkan-bind-the-right-buffers-for-cooperative-matrix.patch"
 	"${FILESDIR}/0032-vulkan-do-not-bind-an-empty-concat-source.patch"
-	"${FILESDIR}/0033-vulkan-only-allow-large-tensors-on-64-bit-indexing-p.patch"
+	"${FILESDIR}/9999/0033-vulkan-only-allow-large-tensors-on-64-bit-indexing-p.patch"
 	"${FILESDIR}/9999/0034-vulkan-use-the-system-shaderc.patch"
 )
 
