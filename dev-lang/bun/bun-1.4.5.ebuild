@@ -34,8 +34,6 @@ BUN_NODEJS_HEADERS="https://nodejs.org/dist/v26.3.0/node-v26.3.0-headers.tar.gz"
 BUN_GIT_SHA="a7733435cf40429e3b35c36072769df2052b80f1"
 
 CRATES="
-	addr2line@0.27.1
-	adler2@2.0.1
 	aho-corasick@1.1.4
 	allocator-api2@0.2.21
 	anes@0.1.6
@@ -56,7 +54,6 @@ CRATES="
 	bytemuck@1.25.0
 	byteorder@1.5.0
 	cast@0.3.0
-	cc@1.4.3
 	cfg-if@1.0.4
 	ciborium-io@0.2.2
 	ciborium-ll@0.2.2
@@ -84,7 +81,6 @@ CRATES="
 	derive_more-impl@2.1.1
 	derive_more@2.1.1
 	digest@0.10.7
-	dlmalloc@0.2.14
 	dtoa-short@0.3.5
 	dtoa@1.0.11
 	either@1.15.0
@@ -96,26 +92,20 @@ CRATES="
 	equivalent@1.0.2
 	errno@0.3.14
 	fastrand@2.4.1
-	find-msvc-tools@0.1.11
 	fnv@1.0.7
 	foldhash@0.1.5
 	foldhash@0.2.0
-	fortanix-sgx-abi@0.6.1
 	futures-core@0.3.32
 	futures-task@0.3.32
 	futures-util@0.3.32
 	generic-array@0.14.7
-	getopts@0.2.24
 	getrandom@0.4.2
-	gimli@0.34.0
 	half@2.7.1
 	hashbrown@0.15.5
 	hashbrown@0.16.1
 	hashbrown@0.17.0
-	hashbrown@0.17.1
 	heck@0.5.0
 	hermit-abi@0.5.2
-	hermit-abi@0.5.3
 	id-arena@2.3.0
 	ident_case@1.0.1
 	indexmap@2.14.0
@@ -129,17 +119,12 @@ CRATES="
 	konst_macro_rules@0.2.19
 	leb128fmt@0.1.0
 	libc@0.2.186
-	libc@0.2.189
 	linux-raw-sys@0.4.15
 	log@0.4.29
 	memchr@2.8.0
-	memchr@2.8.3
 	mime@0.3.17
-	miniz_oxide@0.9.1
-	moto-rt@0.17.4
 	new_debug_unreachable@1.0.6
 	num-traits@0.2.19
-	object@0.39.1
 	once_cell@1.21.4
 	oorandom@11.1.5
 	paste@1.0.15
@@ -157,21 +142,14 @@ CRATES="
 	proc-macro2@1.0.106
 	quick-xml@0.38.4
 	quote@1.0.45
-	r-efi-alloc@2.1.0
-	r-efi@5.3.0
 	r-efi@6.0.0
-	rand@0.9.5
-	rand_core@0.9.5
-	rand_xorshift@0.4.0
 	rayon-core@1.13.0
 	rayon@1.12.0
 	regex-automata@0.4.14
 	regex-syntax@0.8.10
 	regex@1.12.3
 	roxmltree@0.20.0
-	rustc-demangle@0.1.28
 	rustc-hash@2.1.2
-	rustc-literal-escaper@0.0.8
 	rustc_version@0.4.1
 	rustix@0.38.44
 	rustversion@1.0.22
@@ -185,7 +163,6 @@ CRATES="
 	serde_json@1.0.149
 	servo_arc@0.4.3
 	sha3@0.10.9
-	shlex@2.0.1
 	siphasher@1.0.3
 	slab@0.4.12
 	smallvec@1.15.1
@@ -200,15 +177,10 @@ CRATES="
 	typenum@1.20.0
 	unicode-ident@1.0.24
 	unicode-xid@0.2.6
-	unwinding@0.2.10
 	version_check@0.9.5
-	vex-sdk@0.27.1
 	walkdir@2.5.0
-	wasip1@1.0.0
 	wasip2@1.0.3+wasi-0.2.9
-	wasip2@2.0.1+wasi-0.2.12
 	wasip3@0.4.0+wasi-0.3.0-rc-2026-01-06
-	wasip3@0.9.0+wasi-0.3.0
 	wasm-bindgen-macro-support@0.2.121
 	wasm-bindgen-macro@0.2.121
 	wasm-bindgen-shared@0.2.121
@@ -235,7 +207,6 @@ CRATES="
 	wit-bindgen-rust@0.51.0
 	wit-bindgen@0.51.0
 	wit-bindgen@0.57.1
-	wit-bindgen@0.62.0
 	wit-component@0.244.0
 	wit-parser@0.244.0
 	xml-rs@0.8.29
@@ -401,9 +372,9 @@ LLVM_COMPAT=( 21 22 23 )
 PYTHON_COMPAT=( python3_{11..14} )
 # JavaScriptCore's offlineasm, same range as net-libs/webkit-gtk
 USE_RUBY="ruby32 ruby33 ruby34 ruby40"
-# CRATES includes std's own crates for -Zbuild-std, which are per Rust version
-RUST_MIN_VER="1.100.0"
-RUST_MAX_VER="${RUST_MIN_VER}"
+RUST_MIN_VER="1.100.1"
+# -Zbuild-std
+RUST_REQ_USE="rust-src"
 RUST_NEEDS_LLVM=1
 NPM_OPTIONAL=1
 
@@ -507,6 +478,16 @@ src_unpack() {
 
 	cargo_crate_unpack
 	cargo_gen_config
+
+	# std's own crates differ between Rust versions, so take them from rust-src
+	# Copies, without file checksums, as src_prepare patches libc
+	local crate dest
+	for crate in "$("${RUSTC}" --print sysroot || die)"/lib/rustlib/src/rust/library/vendor/*; do
+		dest=${ECARGO_VENDOR}/${crate##*/}
+		[[ -e ${dest} ]] && continue
+		cp -r "${crate}" "${dest}" || die
+		sed -i 's/"files":{[^}]*}/"files":{}/' "${dest}"/.cargo-checksum.json || die
+	done
 
 	# Bun's downloader looks in the prefetch cache first, keyed by URL, so
 	# point it at the verified distfiles
