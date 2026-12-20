@@ -81,6 +81,9 @@ dev-util/binaryen                 skip pinned by dev-util/opencode's web.ps1
 dev-util/wasm-bindgen-cli         skip pinned by dev-util/opencode's Cargo.lock
 dev-libs/libghostty-vt-wasm       skip pinned by dev-util/opencode's terminal crate
 dev-util/qwen-code                github-release QwenLM/qwen-code prefix=v
+# Stable channel only; the download page links the current stable build.
+# Preview builds (canary/RC) live at developer.android.com/studio/preview.
+dev-util/android-studio           page https://developer.android.com/studio/ ide-zips/([0-9]+\.[0-9]+\.[0-9]+\.[0-9]+)/
 dev-util/pi                       github-release earendil-works/pi prefix=v
 dev-util/sashiko                  github-release sashiko-dev/sashiko prefix=v.
 app-editors/zed                   github-release zed-industries/zed prefix=v
@@ -92,6 +95,7 @@ app-office/libreoffice-l10n       @libreoffice
 app-portage/amdgpu2targets        skip local script in files/; no upstream release
 app-text/doxygen                  github-release doxygen/doxygen prefix=Release_ sep=_
 app-text/libetonyek               page https://dev-www.libreoffice.org/src/libetonyek/ libetonyek-(\d+(?:\.\d+)+)\.tar\.xz
+dev-build/bazel                   github-release bazelbuild/bazel
 dev-build/gn                      skip Chromium-pinned gn commit position; reviewed in the www-client/chromium run
 dev-build/gnrt                    skip follows www-client/chromium; reviewed in the www-client/chromium run
 dev-cpp/cpp-jwt                   github-release arun11299/cpp-jwt prefix=v
@@ -142,6 +146,10 @@ sci-misc/stable-diffusion-cpp     page https://github.com/leejet/stable-diffusio
 sys-apps/keyutils                 git-tag https://git.kernel.org/pub/scm/linux/kernel/git/dhowells/keyutils.git prefix=v
 sys-libs/glibc-abi                skip ABI marker package
 sys-libs/musl-abi                 skip ABI marker package
+# Tracks sys-libs/ncurses; the version is the newest snapshot that has a matching
+# Gentoo patchset (ncurses-<pv>-patches.tar.xz) on dev.gentoo.org, not the newest
+# upstream snapshot.
+sys-libs/ncurses-compat           page https://dev.gentoo.org/~sam/distfiles/sys-libs/ncurses/ ncurses-(\d+\.\d+_p\d{8})-patches\.tar\.xz
 sys-power/asusctl                 github-release OpenGamingCollective/asusctl
 sys-power/supergfxctl             gitlab-tag asus-linux/supergfxctl
 virtual/libc                      skip virtual
