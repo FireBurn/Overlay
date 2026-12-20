@@ -615,6 +615,7 @@ src_prepare() {
 		# upstream regenerates them.
 		"${FILESDIR}/cr161-tflite-flatbuffers-version.patch"
 		"${FILESDIR}/cr161-wayland-vulkan-compositing.patch"
+		"${FILESDIR}/cr161-fix-walk-deps.patch"
 		"${FILESDIR}/cr131-unbundle-icu-target.patch"
 		"${FILESDIR}/cr138-nodejs-version-check.patch"
 		"${FILESDIR}/cr144-glibc-2.43.patch"
@@ -1044,6 +1045,7 @@ PY
 		third_party/tflite/src/third_party/xla/xla/tsl/platform
 		third_party/tflite/src/third_party/xla/xla/tsl/protobuf
 		third_party/tflite/src/third_party/xla/xla/tsl/util
+		third_party/tink
 		third_party/typescript
 		third_party/ukey2
 		third_party/utf
