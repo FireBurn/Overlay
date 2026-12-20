@@ -11,9 +11,9 @@ if [[ ${PV} == 9999 ]]; then
 	EGIT_SUBMODULES=( 'ggml' )
 else
 	MY_BUILD="${PV#0_p}"
-	MY_COMMIT="9496c7b"
+	MY_COMMIT="da36a8e"
 	MY_PV="master-${MY_BUILD}-${MY_COMMIT}"
-	GGML_COMMIT="5db9ef67837ac4595b7d1470ef8070bf6c69b0f3"
+	GGML_COMMIT="9bad7ce3328d8e28bf989c8589cbcf82eb9fa429"
 	SRC_URI="
 		https://github.com/leejet/stable-diffusion.cpp/archive/refs/tags/${MY_PV}.tar.gz -> ${P}.tar.gz
 		https://github.com/leejet/ggml/archive/${GGML_COMMIT}.tar.gz -> ${PN}-ggml-${GGML_COMMIT:0:10}.tar.gz
@@ -98,7 +98,6 @@ if [[ ${PV} != 9999 ]]; then
 	PATCHES+=(
 		"${FILESDIR}/0004-vulkan-fa-cm1-shift-last-partial-kv-block.patch"
 		"${FILESDIR}/0005-vulkan-include-functional.patch"
-	"${FILESDIR}/0007-ffmpeg-process-include-exception.patch"
 	)
 fi
 
@@ -132,6 +131,10 @@ src_prepare() {
 
 	sed -i -e "s/if(GIT_EXE)/if(NOT DEFINED SDCPP_BUILD_VERSION AND GIT_EXE)/" \
 		CMakeLists.txt || die
+
+	# hipcc compiles every .cpp as HIP, emitting the vae_tile_ops global into
+	# the device image, which cannot reference the host-only tile-op functions.
+	use hip && PATCHES+=( "${FILESDIR}/0008-vulkan-vae-tile-ops-host-accessor.patch" )
 
 	cmake_src_prepare
 }

@@ -1,0 +1,43 @@
+Subject: [PATCH] vulkan vae: make vae_tile_ops a host-only accessor
+
+hipcc compiles every .cpp as HIP, so the vae_tile_ops global is emitted
+into the device image, whose initializer references the host-only
+split/merge/finish functions and fails the device link. Make it a
+host-only function so it stays out of the device image.
+
+--- a/src/core/vulkan/vae.cpp	2026-12-20 05:15:48.827853209 +0000
++++ b/src/core/vulkan/vae.cpp	2026-12-20 05:15:48.826896086 +0000
+@@ -92,7 +92,10 @@
+         return dispatch_tile(backend, pipeline, bindings, p, p.area / 4, frames);
+     }
+ 
+-    const sd::VAETileOps vae_tile_ops{split, merge, finish};
++    const sd::VAETileOps& vae_tile_ops() {
++        static const sd::VAETileOps ops{split, merge, finish};
++        return ops;
++    }
+ 
+     static bool bounded(const ggml_tensor* node, const ggml_ext_vulkan_device_info& info) {
+         return node && node->type == GGML_TYPE_F32 && ggml_is_contiguous(node) && ggml_nelements(node) > 0 &&
+--- a/src/core/vae_tile.h	2026-12-20 05:15:48.828722197 +0000
++++ b/src/core/vae_tile.h	2026-12-20 05:15:48.821452909 +0000
+@@ -41,7 +41,7 @@
+     extern const sd::VAETileOps vae_tile_ops;
+ }
+ namespace sd_vulkan_vae {
+-    extern const sd::VAETileOps vae_tile_ops;
++    const sd::VAETileOps& vae_tile_ops();
+ }
+ 
+ #endif
+--- a/src/model/vae/vae_tiling.cpp	2026-12-20 05:15:48.829694648 +0000
++++ b/src/model/vae/vae_tiling.cpp	2026-12-20 05:15:48.821497812 +0000
+@@ -28,7 +28,7 @@
+ #endif
+ #ifdef SD_USE_VULKAN
+     if (name == "Vulkan")
+-        return &sd_vulkan_vae::vae_tile_ops;
++        return &sd_vulkan_vae::vae_tile_ops();
+ #endif
+     return nullptr;
+ }
