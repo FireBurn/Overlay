@@ -47,7 +47,10 @@ BDEPEND="
 		>=dev-python/dirty-equals-0.9.0[${PYTHON_USEDEP}]
 		>=dev-python/inline-snapshot-0.23.0[${PYTHON_USEDEP}]
 		>=dev-python/opentelemetry-sdk-1.39.1[${PYTHON_USEDEP}]
+		dev-python/pytest-xdist[${PYTHON_USEDEP}]
+		dev-python/pyyaml[${PYTHON_USEDEP}]
 		>=dev-python/referencing-0.28.4[${PYTHON_USEDEP}]
+		dev-python/rich[${PYTHON_USEDEP}]
 		>=dev-python/trio-0.26.2[${PYTHON_USEDEP}]
 	)
 "
@@ -61,6 +64,8 @@ src_prepare() {
 
 	# dev-python/logfire is not in Gentoo
 	eapply "${FILESDIR}/tests-optional-logfire.patch"
+	# Gentoo's httpx2 creates the SSL context eagerly, which BlockBuster flags
+	eapply "${FILESDIR}/tests-blockbuster-ssl-stat.patch"
 }
 
 python_compile() {

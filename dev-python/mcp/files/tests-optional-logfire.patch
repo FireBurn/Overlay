@@ -1,9 +1,9 @@
 dev-python/logfire is not in Gentoo, so make the logfire imports in the
-test suite optional and deselect the tests that need its capfire fixture.
+test suite optional and skip the tests that need its capfire fixture.
 
 --- a/tests/conftest.py
 +++ b/tests/conftest.py
-@@ -15,7 +15,10 @@
+@@ -15,7 +15,14 @@
  os.environ.setdefault("LOGFIRE_DISTRIBUTED_TRACING", "true")
  
  import opentelemetry.trace  # noqa: E402  (env var must be set before logfire import below)
@@ -12,6 +12,10 @@ test suite optional and deselect the tests that need its capfire fixture.
 +    from logfire.testing import CaptureLogfire  # noqa: E402
 +except ImportError:
 +    CaptureLogfire = None
++
++    @pytest.fixture
++    def capfire():
++        pytest.skip("dev-python/logfire is not installed")
  
  import mcp.shared._otel  # noqa: E402
  
@@ -32,10 +36,40 @@ test suite optional and deselect the tests that need its capfire fixture.
  
 --- a/tests/shared/test_otel.py
 +++ b/tests/shared/test_otel.py
-@@ -2,7 +2,10 @@
- 
+@@ -3,7 +3,10 @@
  import mcp_types as types
  import pytest
+ from inline_snapshot import snapshot
+-from logfire.testing import CaptureLogfire
++try:
++    from logfire.testing import CaptureLogfire
++except ImportError:
++    CaptureLogfire = None
+ from mcp_types.version import LATEST_HANDSHAKE_VERSION, LATEST_MODERN_VERSION
+ from opentelemetry.trace import StatusCode
+ from opentelemetry.util.types import AttributeValue
+ 
+--- a/tests/client/test_middleware.py
++++ b/tests/client/test_middleware.py
+@@ -9,7 +9,10 @@
+ import mcp_types as types
+ import pytest
+ from inline_snapshot import snapshot
+-from logfire.testing import CaptureLogfire
++try:
++    from logfire.testing import CaptureLogfire
++except ImportError:
++    CaptureLogfire = None
+ from mcp_types import CLIENT_INFO_META_KEY
+ from opentelemetry.baggage import set_baggage
+ from opentelemetry.context import attach, detach
+ 
+--- a/tests/client/oauth/test_telemetry.py
++++ b/tests/client/oauth/test_telemetry.py
+@@ -6,7 +6,10 @@
+ import anyio
+ import pytest
+ from inline_snapshot import snapshot
 -from logfire.testing import CaptureLogfire
 +try:
 +    from logfire.testing import CaptureLogfire
@@ -43,4 +77,4 @@ test suite optional and deselect the tests that need its capfire fixture.
 +    CaptureLogfire = None
  from opentelemetry.trace import StatusCode
  
- from mcp.client.client import Client
+ from mcp import Client, ClientSession
