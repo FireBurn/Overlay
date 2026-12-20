@@ -1,2 +1,3 @@
 metadata/
 profiles/use.local.desc
+__pycache__/
