@@ -7,7 +7,6 @@ EAPI=8
 # replaces the prebuilt @lydell/node-pty the bundle would otherwise load
 NPM_PKGS="
 	@a2a-js/sdk@1.1.0
-	@agentclientprotocol/sdk@0.14.1
 	@agentclientprotocol/sdk@0.22.1
 	@alcalzone/ansi-tokenize@0.3.0
 	@alloc/quick-lru@5.2.0
@@ -208,9 +207,9 @@ NPM_PKGS="
 	@mobilewright/inspector@0.0.53
 	@mobilewright/protocol@0.0.53
 	@modelcontextprotocol/client@2.2.0
-	@modelcontextprotocol/client@2.4.0
+	@modelcontextprotocol/client@2.6.0
 	@modelcontextprotocol/core@2.2.0
-	@modelcontextprotocol/core@2.4.0
+	@modelcontextprotocol/core@2.6.0
 	@modelcontextprotocol/ext-apps@1.7.5
 	@modelcontextprotocol/sdk@1.32.2
 	@mswjs/interceptors@0.39.5
