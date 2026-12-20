@@ -35,6 +35,7 @@ OPENCODE_RUNE_VERSION="${OPENCODE_VERSION}" OPENCODE_RUNE_BUILD_CHANNEL=stable \
 	wasm_cargo flags build --offline -p opencode-web --lib --target "${wasm_target}" --release \
 	--config 'profile.release.package.zeno.opt-level=3' \
 	--config 'profile.release.package.rune-paint.opt-level=3' \
+	--config 'profile.release.package.rune-cpu-boot.opt-level=3' \
 	--config 'profile.release.opt-level="z"' \
 	--config 'profile.release.lto="fat"' \
 	--config 'profile.release.codegen-units=1' \
@@ -53,10 +54,19 @@ crate_dir() {
 target_dir="$(json 'print(json.load(open(sys.argv[1]))["target_directory"])' "${meta}")"
 wasm="${target_dir}/${wasm_target}/release/opencode_web.wasm"
 desktop_out="$(json '
+import os, re
+rx = re.compile(r"(?:^opencode-desktop |#opencode-desktop(?:@|$)|/opencode-desktop#[0-9])")
+out, matched = None, False
 for line in open(sys.argv[1]):
     m = json.loads(line) if line.startswith("{") else {}
-    if m.get("reason") == "build-script-executed" and "opencode-desktop" in m.get("package_id", ""):
-        print(m["out_dir"])' "${messages}" | tail -n1)"
+    if m.get("reason") != "build-script-executed" or not m.get("out_dir") or not m.get("package_id"):
+        continue
+    if rx.search(m["package_id"]):
+        od = m["out_dir"]
+        wasm_out = "/wasm32-unknown-unknown/" in od or os.path.isfile(os.path.join(od, "web-plugins", "index.json"))
+        if wasm_out or not matched:
+            out, matched = od, wasm_out or matched
+print(out or "")' "${messages}")"
 [[ -n ${desktop_out} ]] || { echo "no out_dir for opencode-desktop" >&2; exit 1; }
 
 kit="$(crate_dir rune-kit-core)"
@@ -69,8 +79,7 @@ rune_cli="${target_dir}/rune-cli/release/rune"
 opt_features=(
 	--enable-simd --enable-bulk-memory --enable-nontrapping-float-to-int
 	--enable-sign-ext --enable-mutable-globals --enable-reference-types
-	--enable-multivalue --enable-extended-const --enable-tail-call
-	--enable-exception-handling
+	--enable-multivalue --enable-extended-const
 )
 # optimise FILE OPTIONS...
 optimise() {
