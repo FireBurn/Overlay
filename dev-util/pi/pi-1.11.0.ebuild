@@ -32,6 +32,8 @@ NPM_PKGS="
 	@aws-sdk/types@3.974.5
 	@aws-sdk/xml-builder@3.972.40
 	@aws/lambda-invoke-store@0.3.0
+	@babel/code-frame@7.29.17
+	@babel/helper-validator-identifier@7.29.17
 	@babel/runtime@7.29.10
 	@base-ui/react@1.9.0
 	@base-ui/utils@0.5.0
@@ -42,11 +44,21 @@ NPM_PKGS="
 	@biomejs/cli-linux-x64-musl@2.3.5|amd64
 	@biomejs/wasm-nodejs@2.3.5
 	@cfworker/json-schema@4.1.1
-	@cloudflare/kv-asset-handler@0.5.0
-	@cloudflare/unenv-preset@2.16.2
-	@cloudflare/vitest-plugin@1.4.10
-	@cloudflare/workerd-linux-64@1.20261023.1|amd64
-	@cloudflare/workerd-linux-arm64@1.20261023.1|arm64
+	@cloudflare/vitest-plugin@1.11.3
+	@cloudflare/workerd-linux-64@1.20261208.1|amd64
+	@cloudflare/workerd-linux-arm64@1.20261208.1|arm64
+	@cloudflare/workers-types@5.20261208.1
+	@codemirror/autocomplete@6.20.4
+	@codemirror/commands@6.11.2
+	@codemirror/lang-css@6.3.1
+	@codemirror/lang-html@6.4.12
+	@codemirror/lang-javascript@6.2.5
+	@codemirror/lang-markdown@6.5.3
+	@codemirror/language@6.13.1
+	@codemirror/lint@6.9.8
+	@codemirror/state@6.7.6
+	@codemirror/streamparser@6.0.0
+	@codemirror/view@6.44.3
 	@cspotcode/source-map-support@0.8.1
 	@cto.af/wtf8@0.0.5
 	@discordjs/builders@1.15.0
@@ -56,18 +68,19 @@ NPM_PKGS="
 	@discordjs/rest@2.6.3
 	@discordjs/util@1.2.0
 	@discordjs/ws@1.2.3
-	@earendil-works/design-tokens@0.2.0
+	@earendil-works/design-tokens@0.2.3
 	@earendil-works/elanor-code-themes@0.1.1
-	@earendil-works/elanor-fonts@0.2.1
+	@earendil-works/elanor-fonts@0.3.0
 	@earendil-works/elanor-icons-react@0.1.0
-	@earendil-works/elanor-markdown@0.1.0
-	@earendil-works/elanor-react@0.2.0
+	@earendil-works/elanor-markdown@0.3.0
+	@earendil-works/elanor-react@0.3.0
 	@earendil-works/gondolin@0.14.0
 	@earendil-works/gondolin-krun-runner-linux-x64@0.14.0|amd64
 	@earendil-works/pi-images@0.1.1
 	@emnapi/runtime@1.11.3
 	@esbuild/linux-arm64@0.28.2|arm64
 	@esbuild/linux-x64@0.28.2|amd64
+	@exodus/bytes@1.16.0
 	@floating-ui/core@1.8.0
 	@floating-ui/dom@1.8.0
 	@floating-ui/react-dom@2.1.9
@@ -87,6 +100,14 @@ NPM_PKGS="
 	@jridgewell/resolve-uri@3.1.2
 	@jridgewell/sourcemap-codec@1.5.5
 	@jridgewell/trace-mapping@0.3.9
+	@lezer/common@1.5.7
+	@lezer/css@1.3.9
+	@lezer/highlight@1.2.5
+	@lezer/html@1.3.14
+	@lezer/javascript@1.5.8
+	@lezer/lr@1.4.13
+	@lezer/markdown@1.8.3
+	@marijn/find-cluster-break@1.0.4
 	@mermaid-js/tiny@12.4.0
 	@oh-my-pi/omptype@18.13.3
 	@oxc-project/types@0.154.0
@@ -130,12 +151,16 @@ NPM_PKGS="
 	@speed-highlight/core@1.2.24
 	@stablelib/base64@1.0.1
 	@standard-schema/spec@1.1.0
+	@testing-library/dom@10.4.2
+	@testing-library/user-event@14.6.14
+	@types/aria-query@5.0.4
 	@types/chai@5.2.3
 	@types/cross-spawn@6.0.6
 	@types/deep-eql@4.0.2
 	@types/estree@1.0.9
 	@types/hast@3.0.5
 	@types/hosted-git-info@3.0.5
+	@types/jsdom@30.0.0
 	@types/mdast@4.0.4
 	@types/ms@2.1.0
 	@types/node@22.19.19
@@ -145,10 +170,12 @@ NPM_PKGS="
 	@types/retry@0.12.0
 	@types/retry@0.12.5
 	@types/semver@7.7.1
+	@types/tough-cookie@4.0.5
 	@types/unist@3.0.3
 	@types/ws@8.18.2
-	@typescript/typescript-linux-arm64@7.0.2|arm64
-	@typescript/typescript-linux-x64@7.0.2|amd64
+	@types/ws@8.5.10
+	@typescript/typescript-linux-arm64@7.1.1-rc|arm64
+	@typescript/typescript-linux-x64@7.1.1-rc|amd64
 	@ungap/structured-clone@1.4.0
 	@vitest-evals/core@0.15.0
 	@vitest-evals/report-ui@0.15.0
@@ -165,15 +192,20 @@ NPM_PKGS="
 	agent-base@9.0.0
 	ajv@8.20.0
 	ajv-formats@3.0.1
+	ansi-regex@5.0.1
+	ansi-styles@5.2.0
+	aria-query@5.3.0
+	articulated@1.4.0
 	asn1@0.2.6
 	assertion-error@2.0.1
 	ata-validator@1.61.3
 	balanced-match@4.0.4
 	base64-js@1.5.1
+	bcp-47@2.1.2
+	bcp-47-match@2.0.3
 	bcrypt-pbkdf@1.0.2
 	bignumber.js@9.3.1
 	bl@4.1.0
-	blake3-wasm@2.1.5
 	bowser@2.14.1
 	brace-expansion@5.0.12
 	buffer@5.7.1
@@ -194,10 +226,13 @@ NPM_PKGS="
 	convert-source-map@2.0.0
 	cookie@1.1.1
 	cpu-features@0.0.10
+	crelt@1.0.7
 	cross-spawn@7.1.2
 	csstype@3.2.3
 	data-uri-to-buffer@4.0.1
+	data-urls@8.0.0
 	debug@4.4.3
+	decimal.js@10.6.0
 	decompress-response@6.0.0
 	deep-extend@0.6.0
 	dequal@2.0.3
@@ -206,8 +241,10 @@ NPM_PKGS="
 	diff@8.0.4
 	discord-api-types@0.38.57
 	discord.js@14.28.1
+	dom-accessibility-api@0.5.16
 	ecdsa-sig-formatter@1.0.11
 	end-of-stream@1.4.5
+	entities@9.0.0
 	error-stack-parser-es@1.0.5
 	es-module-lexer@2.3.1
 	esbuild@0.28.2
@@ -236,17 +273,23 @@ NPM_PKGS="
 	highlight.js@10.7.3
 	highlight.js@11.11.2
 	hosted-git-info@9.0.3
+	html-encoding-sniffer@7.0.0
 	html-void-elements@3.0.0
 	http-proxy-agent@9.1.0
 	https-proxy-agent@7.0.6
 	https-proxy-agent@9.1.0
-	husky@9.1.7
 	ieee754@1.2.1
 	ignore@7.0.8
 	inherits@2.0.4
 	ini@1.3.8
+	is-alphabetical@2.0.1
+	is-alphanumerical@2.0.1
+	is-decimal@2.0.1
+	is-potential-custom-element-name@1.0.1
 	isexe@2.0.0
 	jiti@2.7.0
+	js-tokens@4.0.0
+	jsdom@31.0.1
 	json-bigint@1.0.0
 	json-schema-to-ts@3.1.1
 	json-schema-traverse@1.0.0
@@ -264,7 +307,8 @@ NPM_PKGS="
 	long@5.3.2
 	lovely-mermaid@0.3.3
 	lowlight@3.3.0
-	lru-cache@11.4.0
+	lru-cache@11.6.0
+	lz-string@1.5.0
 	magic-bytes.js@1.13.1
 	magic-string@0.30.21
 	marked@18.0.11
@@ -279,8 +323,8 @@ NPM_PKGS="
 	micromark-util-symbol@2.0.1
 	micromark-util-types@2.0.3
 	mimic-response@3.1.0
-	miniflare@5.20261023.2-beta
-	minimatch@11.0.9
+	miniflare@5.20261208.1
+	minimatch@11.0.13
 	minimist@1.2.8
 	mkdirp-classic@0.5.3
 	ms@2.1.3
@@ -297,9 +341,10 @@ NPM_PKGS="
 	oniguruma-to-es@4.3.6
 	openai@7.59.0
 	p-retry@4.6.2
+	parse5@8.1.1
+	parse5-parser-stream@8.1.1
 	partial-json@0.1.7
 	path-key@3.1.1
-	path-to-regexp@6.3.0
 	pathe@2.0.3
 	pele@1.13.0
 	picocolors@1.1.1
@@ -307,15 +352,18 @@ NPM_PKGS="
 	pnpm@11.15.1
 	postcss@8.5.31
 	prebuild-install@7.1.3
+	pretty-format@27.5.1
 	proper-lockfile@4.1.2
 	property-information@7.2.0
 	protobufjs@7.6.6
 	proxy-agent-negotiate@1.1.0
 	pump@3.0.4
+	punycode@2.3.1
 	quickjs-wasi@3.6.2
 	rc@1.2.8
 	react@19.3.0
 	react-dom@19.3.0
+	react-is@17.0.2
 	readable-stream@3.6.2
 	regex@6.1.0
 	regex-recursion@6.0.2
@@ -327,6 +375,7 @@ NPM_PKGS="
 	rolldown@1.2.14
 	safe-buffer@5.2.1
 	safer-buffer@2.1.2
+	saxes@6.0.0
 	scheduler@0.28.0
 	semver@7.8.5
 	sharp@0.35.5
@@ -339,6 +388,7 @@ NPM_PKGS="
 	simple-get@4.0.1
 	source-map-js@1.2.2
 	space-separated-tokens@2.0.2
+	sparse-array-rled@2.0.1
 	ssh2@1.17.0
 	stackback@0.0.2
 	standardwebhooks@1.1.1
@@ -346,6 +396,7 @@ NPM_PKGS="
 	string_decoder@1.3.0
 	stringify-entities@4.0.5
 	strip-json-comments@2.0.1
+	style-mod@4.1.5
 	supports-color@10.2.2
 	tar-fs@2.1.4
 	tar-stream@2.2.0
@@ -353,6 +404,10 @@ NPM_PKGS="
 	tinyexec@1.2.4
 	tinyglobby@0.2.17
 	tinyrainbow@3.1.0
+	tldts@7.6.6
+	tldts-core@7.6.6
+	tough-cookie@6.1.0
+	tr46@7.0.0
 	trim-lines@3.0.1
 	ts-algebra@2.0.0
 	ts-mixer@6.0.4
@@ -362,12 +417,12 @@ NPM_PKGS="
 	typebox@1.1.38
 	typebox@1.3.27
 	typescript@5.9.3
-	typescript@7.0.2
+	typescript@7.1.1-rc
 	undici@6.29.1
-	undici@7.30.1
 	undici@8.12.4
+	undici@8.13.1
 	undici-types@6.21.0
-	unenv@2.0.0-rc.24
+	undici-types@8.14.1
 	unist-util-is@6.0.1
 	unist-util-position@5.0.0
 	unist-util-stringify-position@4.0.0
@@ -380,13 +435,20 @@ NPM_PKGS="
 	vite@8.3.4
 	vitest@4.1.12
 	vitest-evals@0.15.0
+	w3c-keyname@2.2.8
+	w3c-xmlserializer@6.0.0
 	web-streams-polyfill@3.3.3
+	webidl-conversions@8.0.1
+	whatwg-mimetype@5.0.0
+	whatwg-url@17.3.1
 	which@2.0.2
 	why-is-node-running@2.3.0
-	workerd@1.20261023.1
-	wrangler@4.155.0
+	workerd@1.20261208.1
 	wrappy@1.0.2
-	ws@8.21.0
+	ws@8.23.1
+	ws@8.23.2
+	xml-name-validator@5.0.0
+	xmlchars@2.2.0
 	yaml@2.9.0
 	yaml@2.9.1
 	youch@4.1.0-beta.10
@@ -403,9 +465,9 @@ NPM_STUB_PKGS="
 	@biomejs/cli-darwin-x64@2.3.5
 	@biomejs/cli-win32-arm64@2.3.5
 	@biomejs/cli-win32-x64@2.3.5
-	@cloudflare/workerd-darwin-64@1.20261023.1
-	@cloudflare/workerd-darwin-arm64@1.20261023.1
-	@cloudflare/workerd-windows-64@1.20261023.1
+	@cloudflare/workerd-darwin-64@1.20261208.1
+	@cloudflare/workerd-darwin-arm64@1.20261208.1
+	@cloudflare/workerd-windows-64@1.20261208.1
 	@earendil-works/gondolin-krun-runner-darwin-arm64@0.14.0
 	@esbuild/aix-ppc64@0.28.2
 	@esbuild/android-arm64@0.28.2
@@ -459,24 +521,25 @@ NPM_STUB_PKGS="
 	@rolldown/binding-openharmony-arm64@1.2.14
 	@rolldown/binding-win32-arm64-msvc@1.2.14
 	@rolldown/binding-win32-x64-msvc@1.2.14
-	@typescript/typescript-aix-ppc64@7.0.2
-	@typescript/typescript-darwin-arm64@7.0.2
-	@typescript/typescript-darwin-x64@7.0.2
-	@typescript/typescript-freebsd-arm64@7.0.2
-	@typescript/typescript-freebsd-x64@7.0.2
-	@typescript/typescript-linux-arm@7.0.2
-	@typescript/typescript-linux-loong64@7.0.2
-	@typescript/typescript-linux-mips64el@7.0.2
-	@typescript/typescript-linux-ppc64@7.0.2
-	@typescript/typescript-linux-riscv64@7.0.2
-	@typescript/typescript-linux-s390x@7.0.2
-	@typescript/typescript-netbsd-arm64@7.0.2
-	@typescript/typescript-netbsd-x64@7.0.2
-	@typescript/typescript-openbsd-arm64@7.0.2
-	@typescript/typescript-openbsd-x64@7.0.2
-	@typescript/typescript-sunos-x64@7.0.2
-	@typescript/typescript-win32-arm64@7.0.2
-	@typescript/typescript-win32-x64@7.0.2
+	@typescript/typescript-aix-ppc64@7.1.1-rc
+	@typescript/typescript-android-arm64@7.1.1-rc
+	@typescript/typescript-darwin-arm64@7.1.1-rc
+	@typescript/typescript-darwin-x64@7.1.1-rc
+	@typescript/typescript-freebsd-arm64@7.1.1-rc
+	@typescript/typescript-freebsd-x64@7.1.1-rc
+	@typescript/typescript-linux-arm@7.1.1-rc
+	@typescript/typescript-linux-loong64@7.1.1-rc
+	@typescript/typescript-linux-mips64el@7.1.1-rc
+	@typescript/typescript-linux-ppc64@7.1.1-rc
+	@typescript/typescript-linux-riscv64@7.1.1-rc
+	@typescript/typescript-linux-s390x@7.1.1-rc
+	@typescript/typescript-netbsd-arm64@7.1.1-rc
+	@typescript/typescript-netbsd-x64@7.1.1-rc
+	@typescript/typescript-openbsd-arm64@7.1.1-rc
+	@typescript/typescript-openbsd-x64@7.1.1-rc
+	@typescript/typescript-sunos-x64@7.1.1-rc
+	@typescript/typescript-win32-arm64@7.1.1-rc
+	@typescript/typescript-win32-x64@7.1.1-rc
 	fsevents@2.3.3
 	lightningcss-android-arm64@1.33.0
 	lightningcss-darwin-arm64@1.33.0
