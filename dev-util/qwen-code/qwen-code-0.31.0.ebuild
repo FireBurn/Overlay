@@ -581,6 +581,7 @@ NPM_PKGS="
 	@types/yargs-parser@21.0.3
 	@types/yauzl@2.10.3
 	@types/yauzl@3.4.0
+	@types/yazl@3.3.1
 	@typescript-eslint/eslint-plugin@7.18.0
 	@typescript-eslint/eslint-plugin@8.35.0
 	@typescript-eslint/parser@7.18.0
@@ -997,6 +998,7 @@ NPM_PKGS="
 	entities@7.0.1
 	entities@8.0.0
 	entities@8.1.0
+	entities@9.0.0
 	env-paths@2.2.1
 	environment@1.1.0
 	err-code@2.0.3
@@ -1174,7 +1176,7 @@ NPM_PKGS="
 	hash.js@1.1.7
 	hasown@2.0.4
 	hast-util-from-dom@5.0.1
-	hast-util-from-html@2.0.3
+	hast-util-from-html@2.1.0
 	hast-util-from-html-isomorphic@2.0.0
 	hast-util-from-parse5@8.0.3
 	hast-util-is-element@3.0.0
@@ -1624,7 +1626,7 @@ NPM_PKGS="
 	package-json-from-dist@1.0.1
 	package-manager-detector@1.6.0
 	pako@1.0.11
-	papaparse@5.5.4
+	papaparse@5.7.2
 	parent-module@1.0.1
 	parents@1.0.1
 	parse-asn1@5.1.10
@@ -1636,6 +1638,7 @@ NPM_PKGS="
 	parse-semver@1.1.1
 	parse5@7.3.0
 	parse5@8.0.1
+	parse5@8.1.1
 	parse5-htmlparser2-tree-adapter@7.1.0
 	parse5-parser-stream@7.1.2
 	parseley@0.13.1
@@ -2163,6 +2166,7 @@ NPM_PKGS="
 	yauzl@2.10.0
 	yauzl@3.4.0
 	yazl@2.5.1
+	yazl@3.3.1
 	yocto-queue@0.1.0
 	yocto-queue@1.2.2
 	yocto-spinner@1.2.1
@@ -2458,7 +2462,18 @@ src_compile() {
 		"${BROOT}/usr/$(get_libdir)/lightningcss-@V@/lightningcss.node"
 	npm_native_link_all @tailwindcss/oxide "@tailwindcss/oxide-${platform}" \
 		"${BROOT}/usr/$(get_libdir)/tailwindcss-oxide-@V@/tailwindcss-oxide.node"
-	edo pnpm --recursive --workspace-concurrency=2 run build
+	# The sandbox's ptrace tracer for the static typescript-7 tsc binary
+	# intermittently kills the execing node process with SIGABRT; the
+	# incremental build makes a retry cheap
+	local attempt ok=
+	for attempt in 1 2 3 4 5; do
+		if edo pnpm --recursive --workspace-concurrency=2 run build; then
+			ok=1
+			break
+		fi
+		einfo "Retrying workspace build after transient failure (attempt ${attempt})"
+	done
+	[[ -n ${ok} ]] || die "workspace build failed after 5 attempts"
 	edo $(tc-getCC) ${CFLAGS} ${LDFLAGS} -std=c11 -static \
 		-o "${WORKDIR}"/qwen-landlock-run \
 		packages/core/vendor/landlock-run/src/qwen-landlock-run.c
