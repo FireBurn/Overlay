@@ -345,7 +345,7 @@ LLVM_COMPAT=( 21 22 23 )
 PYTHON_COMPAT=( python3_{11..14} )
 # JavaScriptCore's offlineasm, same range as net-libs/webkit-gtk
 USE_RUBY="ruby32 ruby33 ruby34 ruby40"
-RUST_MIN_VER="1.102.0"
+RUST_MIN_VER="1.100.1"
 # -Zbuild-std
 RUST_REQ_USE="rust-src"
 RUST_NEEDS_LLVM=1
@@ -485,10 +485,36 @@ src_prepare() {
 	eapply "${FILESDIR}/bun-napi-vector-include.patch"
 	eapply "${FILESDIR}/bun-not-glibc.patch"
 
-	# The stable-track borrow checker (this toolchain is a beta, not the pinned
-	# nightly) rejects two of bun's borrow patterns. Return the length from
-	# which's check and build the ZStr in the caller, and make entry check with
-	# a shared borrow before taking the mutable one.
+	# #[optimize] is unstable before Rust 1.101
+	local lib
+	for lib in aot archive ast bundler css format js_parser lint lint/driver resolver runtime sema/driver sort zip; do
+		sed -i '1i #![feature(optimize_attribute)]' src/${lib}/lib.rs || die
+	done
+
+	# APIs added after Rust 1.100
+	sed -i '/^impl core::alloc::AllocatorNightly for AstAlloc {}$/d' src/bun_alloc/ast_alloc.rs || die
+	sed -i 's/core::intrinsics::abort_immediate()/core::intrinsics::abort()/g' src/crash_handler/lib.rs || die
+
+	# The allocator parameter of IntoIter is still gated in Rust 1.100
+	for lib in react_compiler js_parser; do
+		sed -i '1i #![feature(allocator_ext)]' src/${lib}/lib.rs || die
+	done
+
+	# Type::of crashes rustc 1.100, so count the variants instead
+	sed -i 's/matches!(type_info::Type::of::<T>()\.kind, type_info::TypeKind::Struct)/type_info::of::<T>().variants() == 1/' \
+		src/collections/multi_array_list.rs || die
+
+	# extern "C" fn items do not implement FnOnce in Rust 1.100
+	sed -i 's/map_or(0, lsquic_engine_conn_count)/map_or(0, |e| lsquic_engine_conn_count(e))/' \
+		src/lsquic_sys/lib.rs || die
+	sed -i -E 's/with_open_ssl\(crate::ssl::(us_ssl_socket_verify_error_from_ssl|us_ssl_set_inline_reject)\)/with_open_ssl(|ssl| crate::ssl::\1(ssl))/' \
+		src/uws_sys/socket.rs || die
+	sed -i 's/unwrap_or_else(JSMock__getCurrentUnixTimeMs)/unwrap_or_else(|| JSMock__getCurrentUnixTimeMs())/' \
+		src/runtime/test_runner/timers/FakeTimers.rs || die
+	sed -i 's/is_some_and(ExpectDeferred__isHandled)/is_some_and(|v| ExpectDeferred__isHandled(v))/' \
+		src/runtime/test_runner/expect_deferred.rs || die
+
+	# The borrow checker in Rust 1.100 rejects code the pinned nightly accepts
 	${EPYTHON} - <<'PYEOF' || die
 def sub(path, old, new, count=1):
     s = open(path).read()
@@ -797,11 +823,6 @@ sub('scripts/build/config.ts',
 
 print("borrow workarounds applied")
 PYEOF
-
-	# This toolchain is a beta, not the pinned nightly: core::mem::type_info's
-	# Type::of().kind became TypeKind::of(), so follow the change.
-	sed -i 's/type_info::Type::of::<T>()\.kind/type_info::TypeKind::of::<T>()/g' \
-		src/collections/multi_array_list.rs || die
 
 	# Use the CPU target from CFLAGS instead of upstream's portable baseline.
 	# The same table feeds WebKit's flags and rustc's -Ctarget-cpu.
