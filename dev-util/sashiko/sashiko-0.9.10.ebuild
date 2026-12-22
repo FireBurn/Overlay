@@ -56,8 +56,8 @@ CRATES="
 	aws-types@1.3.16
 	axum-core@0.5.6
 	axum@0.8.9
+	base16ct@1.0.0
 	base64-simd@0.8.0
-	base64@0.22.1
 	base64@0.23.1
 	bindgen@0.66.1
 	bit-vec@0.9.1
@@ -76,7 +76,7 @@ CRATES="
 	cfg-if@1.0.5
 	cfg_aliases@0.2.2
 	chacha20@0.10.2
-	chrono@0.4.45
+	chrono@0.4.46
 	clang-sys@1.9.1
 	clap@4.6.10
 	clap_builder@4.6.10
@@ -115,7 +115,7 @@ CRATES="
 	dunce@1.0.5
 	dyn-clone@1.0.20
 	either@1.19.0
-	email-encoding@0.4.3
+	email-encoding@0.4.4
 	email_address@0.2.9
 	equivalent@1.0.3
 	errno@0.3.14
@@ -126,7 +126,6 @@ CRATES="
 	find-msvc-tools@0.1.15
 	flate2@1.1.11
 	fnv@1.0.7
-	foldhash@0.2.0
 	form_urlencoded@1.2.3
 	fs_extra@1.3.0
 	futures-channel@0.3.34
@@ -144,10 +143,10 @@ CRATES="
 	getrandom@0.4.3
 	glob@0.3.4
 	gloo-timers@0.3.0
-	google-cloud-auth@1.19.0
-	google-cloud-gax@1.15.0
+	google-cloud-auth@1.20.0
+	google-cloud-gax@1.16.0
 	google-cloud-rpc@1.6.0
-	google-cloud-wkt@1.10.0
+	google-cloud-wkt@1.12.0
 	h2@0.3.27
 	h2@0.4.20
 	hashbrown@0.12.3
@@ -191,22 +190,24 @@ CRATES="
 	is_terminal_polyfill@1.70.2
 	itoa@1.0.18
 	jiff-core@0.1.1
+	jiff-core@1.1.1
 	jiff-static@0.2.38
+	jiff-static@1.1.1
 	jiff-tzdb-platform@0.1.3
 	jiff-tzdb@0.1.9
 	jiff@0.2.38
+	jiff@1.1.1
 	jni-macros@0.22.4
 	jni-sys-macros@0.4.1
 	jni-sys@0.4.1
 	jni@0.22.4
 	jobserver@0.1.35
 	js-sys@0.3.106
-	jsonwebtoken@11.1.0
 	jsonwebtoken@12.0.0
 	kv-log-macro@1.0.7
 	lazy_static@1.5.1
 	lazycell@1.3.0
-	lettre@0.11.25
+	lettre@0.11.26
 	libc@0.2.191
 	libloading@0.8.9
 	libsql-ffi@0.10.0
@@ -309,9 +310,9 @@ CRATES="
 	security-framework-sys@2.17.0
 	security-framework@3.7.0
 	semver@1.0.28
-	serde@1.0.229
-	serde_core@1.0.229
-	serde_derive@1.0.229
+	serde@1.0.230
+	serde_core@1.0.230
+	serde_derive@1.0.230
 	serde_json@1.0.157
 	serde_path_to_error@0.1.20
 	serde_spanned@1.1.3
@@ -324,7 +325,6 @@ CRATES="
 	shlex@1.3.0
 	shlex@2.0.1
 	signal-hook-registry@1.4.8
-	signature@2.2.0
 	signature@3.0.0
 	simd-adler32@0.3.10
 	simd_cesu8@1.2.0
@@ -364,7 +364,7 @@ CRATES="
 	tokio-rustls@0.26.6
 	tokio-stream@0.1.19
 	tokio-util@0.7.20
-	tokio@1.54.1
+	tokio@1.54.2
 	toml@1.2.3+spec-1.1.0
 	toml_datetime@1.1.3+spec-1.1.0
 	toml_parser@1.1.7+spec-1.1.0
@@ -374,14 +374,14 @@ CRATES="
 	tower-layer@0.3.3
 	tower-service@0.3.3
 	tower@0.5.3
-	tracing-attributes@0.1.31
+	tracing-attributes@0.1.32
 	tracing-core@0.1.36
 	tracing-log@0.2.0
-	tracing-subscriber@0.3.23
-	tracing@0.1.44
+	tracing-subscriber@0.3.24
+	tracing@0.1.45
 	tree-sitter-c@0.24.2
 	tree-sitter-language@0.1.9
-	tree-sitter@0.27.2
+	tree-sitter@0.27.3
 	try-lock@0.2.5
 	typenum@1.20.1
 	unicase@2.10.0
