@@ -64,7 +64,6 @@ fi
 # LLVM slots supported by each Rust slot.
 declare -A -g -r _RUST_LLVM_MAP=(
 	["9999"]="23 22 21"
-	["1.102.0"]="23 22 21"
 	["1.100.1"]="23 22 21"
 	["1.100.0"]="23 22 21"
 	["1.99.1"]="23 22 21"
