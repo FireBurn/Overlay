@@ -3,7 +3,7 @@
 
 EAPI=8
 
-FIREFOX_PATCHSET="firefox-162-patches-03.tar.xz"
+FIREFOX_PATCHSET="firefox-162-patches-04.tar.xz"
 
 LLVM_COMPAT=( 22 23 )
 
@@ -18,7 +18,7 @@ VIRTUALX_REQUIRED="manual"
 
 # Information about the bundled wasi toolchain from
 # https://github.com/WebAssembly/wasi-sdk/
-WASI_SDK_VER=34.0
+WASI_SDK_VER=35.0
 WASI_SDK_LLVM_VER=23
 
 MOZ_ESR=
