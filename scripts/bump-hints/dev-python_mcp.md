@@ -15,3 +15,7 @@
   the test suite. Validate with `FEATURES=test ebuild <ebuild> compile test`
   after installing the test BDEPEND packages (they are not pulled in by a
   no-test emerge of an already-installed version).
+- The mcp CLI has no `--version` flag (only a `version` subcommand), but the
+  overlay smoke test runs `<command> --version` on every installed binary.
+  cli-add-version-flag.patch adds the flag as a typer callback; re-check it
+  applies against the new src/mcp/cli/cli.py app definition on every bump.
