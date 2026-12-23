@@ -585,7 +585,7 @@ CRATES="
 	libdbus-sys@0.2.7
 	libloading@0.8.9
 	libm@0.2.16
-	libredox@0.1.12
+	libredox@0.1.25
 	libsqlite3-sys@0.39.1
 	libz-sys@1.1.33
 	line-clipping@0.3.7
@@ -687,6 +687,7 @@ CRATES="
 	objc2-local-authentication@0.3.2
 	objc2-quartz-core@0.3.2
 	objc2-security@0.3.2
+	objc2-system-configuration@0.3.2
 	objc2-ui-kit@0.3.2
 	objc2-user-notifications@0.3.2
 	objc2@0.6.3
@@ -759,6 +760,7 @@ CRATES="
 	piper@0.2.4
 	pkcs8@0.10.2
 	pkg-config@0.3.32
+	plain@0.2.3
 	plist@1.10.0
 	png@0.18.1
 	polling@3.11.0
@@ -858,7 +860,7 @@ CRATES="
 	rayon@1.11.0
 	rcgen@0.14.9
 	redox_syscall@0.5.18
-	redox_syscall@0.7.0
+	redox_syscall@0.9.5
 	redox_users@0.4.6
 	redox_users@0.5.2
 	ref-cast-impl@1.0.25
@@ -1000,11 +1002,13 @@ CRATES="
 	spiffe@0.18.0
 	spin@0.9.8
 	spki@0.7.3
-	sqlx-macros-core@0.9.0
-	sqlx-macros@0.9.0
-	sqlx-mysql@0.9.0
-	sqlx-postgres@0.9.0
-	sqlx@0.9.0
+	sqlx-core@0.9.1
+	sqlx-macros-core@0.9.1
+	sqlx-macros@0.9.1
+	sqlx-mysql@0.9.1
+	sqlx-postgres@0.9.1
+	sqlx-sqlite@0.9.1
+	sqlx@0.9.1
 	sse-stream@0.2.5
 	stable_deref_trait@1.2.1
 	starlark@0.14.2
@@ -1344,14 +1348,12 @@ declare -A GIT_CRATES=(
 	[crossterm]='https://github.com/openai-oss-forks/crossterm;dba8a0c326f197ff20ad2653cbecd736eb8374d0;crossterm-%commit%'
 	[h3]='https://github.com/hyperium/h3;e07e69412876f7e26f026bd75a48b2704d8c8283;h3-%commit%/h3'
 	[h3-quinn]='https://github.com/hyperium/h3;e07e69412876f7e26f026bd75a48b2704d8c8283;h3-%commit%/h3-quinn'
-	[mxc-sdk]='https://github.com/microsoft/mxc;c66201839d63cae2239db5e92f1f1d6076cf5181;mxc-%commit%/src/mxc-sdk'
+	[mxc-sdk]='https://github.com/microsoft/mxc;d666552e8d88074f337ac522973341221f5f15cb;mxc-%commit%/src/mxc-sdk'
 	[nucleo]='https://github.com/helix-editor/nucleo;4253de9faabb4e5c6d81d946a5e35a90f87347ee;nucleo-%commit%'
 	[nucleo-matcher]='https://github.com/helix-editor/nucleo;4253de9faabb4e5c6d81d946a5e35a90f87347ee;nucleo-%commit%/matcher'
 	[rmcp]='https://github.com/modelcontextprotocol/rust-sdk;3a03a8418e431cea9329c0956e4f680c99e6047b;rust-sdk-%commit%/crates/rmcp'
 	[rmcp-macros]='https://github.com/modelcontextprotocol/rust-sdk;3a03a8418e431cea9329c0956e4f680c99e6047b;rust-sdk-%commit%/crates/rmcp-macros'
 	[runfiles]='https://github.com/dzbarsky/rules_rust;b56cbaa8465e74127f1ea216f813cd377295ad81;rules_rust-%commit%/rust/runfiles'
-	[sqlx-core]='https://github.com/transact-rs/sqlx;10462fa4414c6c7f1ed1d39bb31678e3b726878c;sqlx-%commit%/sqlx-core'
-	[sqlx-sqlite]='https://github.com/transact-rs/sqlx;10462fa4414c6c7f1ed1d39bb31678e3b726878c;sqlx-%commit%/sqlx-sqlite'
 	[tokio-tungstenite]='https://github.com/openai-oss-forks/tokio-tungstenite;7a920470d62138955446b64220c7609e46ad770e;tokio-tungstenite-%commit%'
 	[tungstenite]='https://github.com/openai-oss-forks/tungstenite-rs;e19950ef7828cb311e6d51a6bedcebf0192e055c;tungstenite-rs-%commit%'
 	[v8]='https://github.com/openai-oss-forks/rusty_v8;90a65f887a0c0f048f3784afbcb320b373c8a2e0;rusty_v8-%commit%'
@@ -1460,8 +1462,6 @@ src_prepare() {
 
 	[patch.crates-io]
 	crossterm = { path = "$(gen_git_crate_dir crossterm)" }
-	sqlx-core = { path = "$(gen_git_crate_dir sqlx-core)" }
-	sqlx-sqlite = { path = "$(gen_git_crate_dir sqlx-sqlite)" }
 	tokio-tungstenite = { path = "$(gen_git_crate_dir tokio-tungstenite)" }
 	tungstenite = { path = "$(gen_git_crate_dir tungstenite)" }
 	v8 = { path = "$(gen_git_crate_dir v8)" }
