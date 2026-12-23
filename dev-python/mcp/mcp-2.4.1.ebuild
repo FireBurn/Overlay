@@ -62,6 +62,8 @@ distutils_enable_tests pytest
 src_prepare() {
 	distutils-r1_src_prepare
 
+	# The CLI has no --version flag; the smoke test runs <command> --version
+	eapply "${FILESDIR}/cli-add-version-flag.patch"
 	# dev-python/logfire is not in Gentoo
 	eapply "${FILESDIR}/tests-optional-logfire.patch"
 	# Gentoo's httpx2 creates the SSL context eagerly, which BlockBuster flags

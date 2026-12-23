@@ -1,0 +1,33 @@
+The mcp CLI exposes its version as a 'version' subcommand but has no
+'--version' flag. The overlay smoke test runs '<command> --version' on
+every installed binary, so add the conventional flag as a typer callback.
+
+--- a/src/mcp/cli/cli.py
++++ b/src/mcp/cli/cli.py
+@@ -39,6 +39,26 @@
+ )
+ 
+ 
++def _show_version(value: bool) -> None:
++    if not value:
++        return
++    try:
++        print(f"MCP version {importlib.metadata.version('mcp')}")
++    except importlib.metadata.PackageNotFoundError:
++        print("MCP version unknown (package not installed)")
++    raise typer.Exit()
++
++
++@app.callback()
++def _main(
++    version: Annotated[
++        bool,
++        typer.Option(callback=_show_version, help="Show the version and exit."),
++    ] = False,
++) -> None:
++    """MCP development tools."""
++
++
+ def _get_npx_command():
+     """Get the correct npx command for the current platform."""
+     if sys.platform == "win32":
