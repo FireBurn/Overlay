@@ -1,0 +1,114 @@
+Use 10-bit buffers for opaque windows on HDR outputs
+
+On an HDR output every Wayland window gets RGBA_F16 buffers. For a window with
+no transparency RGBA_1010102 holds the same picture closely enough at half the
+memory bandwidth, which full screen windows at high refresh rates need. Report
+it as the opaque format, and tell the compositor when a maximised or full
+screen browser window has no transparent parts. Translucent windows keep F16.
+
+--- a/chrome/browser/ui/views/frame/browser_desktop_window_tree_host_linux.cc
++++ b/chrome/browser/ui/views/frame/browser_desktop_window_tree_host_linux.cc
+@@ -240,7 +240,9 @@ void BrowserDesktopWindowTreeHostLinux::
+   if (ui::OzonePlatform::GetInstance()->IsWindowCompositingSupported()) {
+     // Set the opaque region.
+     std::vector<gfx::Rect> opaque_region;
+-    if (IsShowingFrame(native_widget_->UseCustomFrame(), window_state)) {
++    const bool showing_frame =
++        IsShowingFrame(native_widget_->UseCustomFrame(), window_state);
++    if (showing_frame) {
+       opaque_region =
+           views::GetRestoredOpaqueRegion(view->GetRestoredClipRegion(), scale,
+                                          view->GetTranslucentTopAreaHeight());
+@@ -254,6 +256,8 @@ void BrowserDesktopWindowTreeHostLinux::
+           gfx::ScaleToEnclosingRect(opaque_region_dip, scale));
+     }
+     window->SetOpaqueRegion(opaque_region);
++    native_widget_->SetContentsOpaque(
++        !showing_frame && view->GetTranslucentTopAreaHeight() == 0);
+   }
+ 
+   SizeConstraintsChanged();
+--- a/ui/ozone/platform/wayland/host/wayland_wp_image_description.cc
++++ b/ui/ozone/platform/wayland/host/wayland_wp_image_description.cc
+@@ -8,9 +8,11 @@
+ #include "base/logging.h"
+ #include "base/memory/scoped_refptr.h"
+ #include "base/notimplemented.h"
++#include "components/viz/common/resources/shared_image_format.h"
+ #include "third_party/skia/include/core/SkColorSpace.h"
+ #include "ui/display/util/display_util.h"
+ #include "ui/gfx/display_color_spaces.h"
++#include "ui/ozone/platform/wayland/host/wayland_buffer_manager_host.h"
+ #include "ui/ozone/platform/wayland/host/wayland_connection.h"
+ #include "ui/ozone/platform/wayland/host/wayland_wp_color_manager.h"
+ 
+@@ -174,8 +176,16 @@ WaylandWpImageDescription::AsDisplayColo
+   if (display_color_spaces.SupportsHDR() && hdr_output_format) {
+     // SDR content is also composed into the preferred HDR target space, so all
+     // usages need a high-bit-depth output format to avoid banding.
+-    display_color_spaces.SetOutputFormats(*hdr_output_format,
+-                                          *hdr_output_format);
++    // An opaque window needs no more than 10 bits for that, at half the memory
++    // bandwidth of F16. A translucent one does, as 1010102 has 2 bits of alpha.
++    const bool supports_10_bits =
++        connection_->buffer_manager_host()
++            ->GetSupportedSharedImageFormats()
++            .contains(viz::SinglePlaneFormat::kRGBA_1010102);
++    display_color_spaces.SetOutputFormats(
++        supports_10_bits ? viz::SinglePlaneFormat::kRGBA_1010102
++                         : *hdr_output_format,
++        *hdr_output_format);
+   }
+   return base::MakeRefCounted<gfx::DisplayColorSpacesRef>(
+       std::move(display_color_spaces));
+--- a/ui/views/widget/desktop_aura/desktop_native_widget_aura.cc
++++ b/ui/views/widget/desktop_aura/desktop_native_widget_aura.cc
+@@ -742,7 +742,8 @@ void DesktopNativeWidgetAura::UpdateWind
+   }
+ 
+   const bool transparent =
+-      desktop_window_tree_host_->ShouldWindowContentsBeTransparent();
++      desktop_window_tree_host_->ShouldWindowContentsBeTransparent() &&
++      !contents_opaque_;
+ 
+   auto* window_tree_host = desktop_window_tree_host_->AsWindowTreeHost();
+   window_tree_host->compositor()->SetBackgroundColor(
+@@ -758,6 +759,14 @@ void DesktopNativeWidgetAura::UpdateWind
+   content_window_->SetFillsBoundsCompletely(true);
+ }
+ 
++void DesktopNativeWidgetAura::SetContentsOpaque(bool contents_opaque) {
++  if (contents_opaque_ == contents_opaque) {
++    return;
++  }
++  contents_opaque_ = contents_opaque;
++  UpdateWindowTransparency();
++}
++
+ Widget::Widgets DesktopNativeWidgetAura::GetOwnedDesktopWidgets() {
+   Widget::Widgets widgets;
+   // Adds any Widgets owned by this NativeWidget's tree host.
+--- a/ui/views/widget/desktop_aura/desktop_native_widget_aura.h
++++ b/ui/views/widget/desktop_aura/desktop_native_widget_aura.h
+@@ -123,6 +123,11 @@ class VIEWS_EXPORT DesktopNativeWidgetAu
+   // DesktopWindowTreeHost's transparency.
+   void UpdateWindowTransparency();
+ 
++  // Set when the contents cover the whole window, even though the
++  // DesktopWindowTreeHost supports transparency. This lets the compositor use
++  // an output format without alpha.
++  void SetContentsOpaque(bool contents_opaque);
++
+   // Gets child Widgets with an ownership relationship established at the
+   // platform window level. Does not include the views::Widget for this.
+   Widget::Widgets GetOwnedDesktopWidgets();
+@@ -387,6 +392,9 @@ class VIEWS_EXPORT DesktopNativeWidgetAu
+   // See DesktopWindowTreeHost::ShouldUseDesktopNativeCursorManager().
+   bool use_desktop_native_cursor_manager_ = false;
+ 
++  // See SetContentsOpaque().
++  bool contents_opaque_ = false;
++
+ #if BUILDFLAG(IS_WIN)
+   // Used to track and discard duplicate events; Windows appears to
+   // generate them in some circumstances after a key press.

@@ -615,6 +615,7 @@ src_prepare() {
 		# upstream regenerates them.
 		"${FILESDIR}/cr161-tflite-flatbuffers-version.patch"
 		"${FILESDIR}/cr161-wayland-vulkan-compositing.patch"
+		"${FILESDIR}/cr162-hdr-opaque-10bit.patch"
 		"${FILESDIR}/cr161-fix-walk-deps.patch"
 		"${FILESDIR}/cr131-unbundle-icu-target.patch"
 		"${FILESDIR}/cr138-nodejs-version-check.patch"
