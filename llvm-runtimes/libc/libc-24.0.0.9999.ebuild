@@ -113,6 +113,15 @@ src_configure() {
 		-DLLVM_LIBDIR_SUFFIX=${libdir#lib}
 		-DLLVM_ENABLE_PER_TARGET_RUNTIME_DIR=OFF
 
+		# crt1.o is linked into every program and refers to names in this
+		# namespace, so it is part of the ABI. The default follows the LLVM
+		# version: if it changes, no installed program starts.
+		-DLIBC_NAMESPACE=__llvm_libc_24_0_0_git
+
+		# There are no C++ modules here. Looking for them makes CMake 4.5 take
+		# the path of libc++'s from /lib64 without following the link, and stop.
+		-DCMAKE_CXX_SCAN_FOR_MODULES=OFF
+
 		# The entrypoints behind this are the ones which are implemented but
 		# not yet in the default list, which is most of what a distribution
 		# needs from it today.
