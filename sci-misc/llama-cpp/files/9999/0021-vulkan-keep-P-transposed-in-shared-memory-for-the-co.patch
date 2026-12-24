@@ -13,25 +13,12 @@ Flash attention kernel, R9700: 5 query tokens at 34k tokens of q8_0 KV 257 -> 22
 
 Assisted-by: Claude Code (Claude Opus 5.5)
 ---
- ggml/src/ggml-vulkan/ggml-vulkan.cpp               |  9 +++-
- .../vulkan-shaders/flash_attn_base.glsl            |  2 +
- .../ggml-vulkan/vulkan-shaders/flash_attn_cm1.comp | 49 ++++++++++++++++++----
- 3 files changed, 52 insertions(+), 8 deletions(-)
 
 diff --git a/ggml/src/ggml-vulkan/ggml-vulkan.cpp b/ggml/src/ggml-vulkan/ggml-vulkan.cpp
-index a39eb0425..2a3f8b3d6 100644
+index a39eb0425..0d9d054a8 100644
 --- a/ggml/src/ggml-vulkan/ggml-vulkan.cpp
 +++ b/ggml/src/ggml-vulkan/ggml-vulkan.cpp
-@@ -1627,6 +1627,8 @@ static constexpr uint32_t FA_FLAG_BIAS_STAGE = 256;
- static constexpr uint32_t FA_FLAG_KV_INTERLEAVE = 1024;
- // cm1 and cm2: native fp8 QK and PV MMA, K/V read straight from the e4m3 cache
- static constexpr uint32_t FA_FLAG_FP8 = 4096;
-+// cm1 only: P is kept transposed in shared memory
-+static constexpr uint32_t FA_FLAG_P_TRANSPOSED = 8192;
- 
- vk_fa_pipeline_state get_fa_pipeline_state(const vk_device& device, const vk_fa_tuning_params& params, uint32_t hsk, uint32_t hsv, bool aligned, bool f32acc,
-                                                   bool use_mask, bool use_mask_opt, bool use_logit_softcap, bool use_sparse, bool use_kv_rows, ggml_type k_type, ggml_type v_type,
-@@ -1634,6 +1636,10 @@ vk_fa_pipeline_state get_fa_pipeline_state(const vk_device& device, const vk_fa_
+@@ -1634,6 +1634,10 @@ vk_fa_pipeline_state get_fa_pipeline_state(const vk_device& device, const vk_fa_
      const bool old_amd_windows = device->vendor_id == VK_VENDOR_ID_AMD && device->driver_id == vk::DriverId::eAmdProprietary &&
                                   (device->architecture == AMD_GCN || device->architecture == AMD_RDNA1 || device->architecture == AMD_RDNA2);
  
@@ -42,34 +29,34 @@ index a39eb0425..2a3f8b3d6 100644
      uint32_t flags = (use_mask_opt      ? 1 : 0) |
                       (use_mask          ? 2 : 0) |
                       (use_logit_softcap ? 4 : 0) |
-@@ -1644,7 +1650,8 @@ vk_fa_pipeline_state get_fa_pipeline_state(const vk_device& device, const vk_fa_
+@@ -1644,7 +1648,8 @@ vk_fa_pipeline_state get_fa_pipeline_state(const vk_device& device, const vk_fa_
                       (params.flip_direct ? 128 : 0) |
                       (params.flip_no_prefetch ? 2048 : 0) |
                       (use_kv_rows       ? 512 : 0) |
 -                     (use_fp8           ? FA_FLAG_FP8 : 0);
 +                     (use_fp8           ? FA_FLAG_FP8 : 0) |
-+                     (p_transposed      ? FA_FLAG_P_TRANSPOSED : 0);
++                     (p_transposed      ? 8192 : 0);
  
      const uint32_t subgroup_size = params.disable_subgroups ? 0 : params.subgroup_size;
  
 diff --git a/ggml/src/ggml-vulkan/vulkan-shaders/flash_attn_base.glsl b/ggml/src/ggml-vulkan/vulkan-shaders/flash_attn_base.glsl
-index 37f1affe0..6097517f9 100644
+index 37f1affe0..3fa6bf356 100644
 --- a/ggml/src/ggml-vulkan/vulkan-shaders/flash_attn_base.glsl
 +++ b/ggml/src/ggml-vulkan/vulkan-shaders/flash_attn_base.glsl
-@@ -40,6 +40,8 @@ const bool USE_BIAS        = BiasBins != 0;
+@@ -39,6 +39,8 @@ const bool FLIP_DIRECT     = (Flags & 128) != 0;
+ const bool USE_BIAS        = BiasBins != 0;
  const bool USE_KV_ROWS     = (Flags & 512) != 0;
  const bool KV_INTERLEAVE   = (Flags & 1024) != 0;
- const bool GATHER_KV       = USE_SPARSE || USE_KV_ROWS;
 +// P is kept transposed in shared memory so coopmat operand loads are contiguous (AMD WMMA)
 +const bool P_TRANSPOSED    = (Flags & 8192) != 0;
+ const bool GATHER_KV       = USE_SPARSE || USE_KV_ROWS;
  
  // Round up head sizes to a multiple of 16, for coopmat1/coopmat2 paths
- const uint32_t HSK_pad = (HSK + 15) & ~15;
 diff --git a/ggml/src/ggml-vulkan/vulkan-shaders/flash_attn_cm1.comp b/ggml/src/ggml-vulkan/vulkan-shaders/flash_attn_cm1.comp
-index 748bbb228..589cc2b2e 100644
+index 748bbb228..55977c560 100644
 --- a/ggml/src/ggml-vulkan/vulkan-shaders/flash_attn_cm1.comp
 +++ b/ggml/src/ggml-vulkan/vulkan-shaders/flash_attn_cm1.comp
-@@ -85,7 +85,14 @@ const uint32_t qchunk_dtiles = 4;
+@@ -85,7 +85,32 @@ const uint32_t qchunk_dtiles = 4;
  const uint32_t qchunk_stride = qchunk_dtiles * 16 / 4 + 2;
  const uint32_t psh_size = Bc * psh_stride;
  const uint32_t qchunk_size = Q_IN_REGS ? Br * qchunk_stride : 0;
@@ -82,43 +69,47 @@ index 748bbb228..589cc2b2e 100644
 +// ds_read_b64 instead of eight strided 16-bit reads.
 +const uint pt_stride = Bc / 4 + 2;                    // in vec4 units
 +shared FLOAT_TYPEV4 PshT[P_TRANSPOSED ? Br * pt_stride : 2];
++
++void p_store(const uint row, const uint col, const FLOAT_TYPE val) {
++    if (P_TRANSPOSED) {
++        PshT[row * pt_stride + col / 4][col % 4] = val;
++    } else {
++        Psh[col * psh_stride + row / 4][row % 4] = val;
++    }
++}
++
++void p_store4(const uint row, const uint col, const FLOAT_TYPEV4 val) {
++    if (P_TRANSPOSED) {
++        [[unroll]] for (uint32_t vec_idx = 0; vec_idx < 4; ++vec_idx) {
++            PshT[(row + vec_idx) * pt_stride + col / 4][col % 4] = val[vec_idx];
++        }
++    } else {
++        Psh[col * psh_stride + row / 4] = val;
++    }
++}
  #endif
  
  // Avoid padding for hsk==256 to make it fit in 48KB shmem.
-@@ -759,11 +766,19 @@ void main() {
+@@ -759,11 +784,11 @@ void main() {
                  [[unroll]] for (uint32_t r = 0; r < rows_per_thread; ++r) {
                      const uint row = tile_row(r);
                      if (KV_bounds_check && j * Bc + col >= KV) {
 -                        Psh[col * psh_stride + row / 4][row % 4] = FLOAT_TYPE(0.0f);
-+                        if (P_TRANSPOSED) {
-+                            PshT[row * pt_stride + col / 4][col % 4] = FLOAT_TYPE(0.0f);
-+                        } else {
-+                            Psh[col * psh_stride + row / 4][row % 4] = FLOAT_TYPE(0.0f);
-+                        }
++                        p_store(row, col, FLOAT_TYPE(0.0f));
                      } else {
                          const FLOAT_TYPE Pf = FLOAT_TYPE(exp(float(sfsh[row / 4 + col * sfshstride][row % 4]) - Mf[r]));
                          Lf[r] += Pf;
 -                        Psh[col * psh_stride + row / 4][row % 4] = Pf;
-+                        if (P_TRANSPOSED) {
-+                            PshT[row * pt_stride + col / 4][col % 4] = Pf;
-+                        } else {
-+                            Psh[col * psh_stride + row / 4][row % 4] = Pf;
-+                        }
++                        p_store(row, col, Pf);
                      }
                  }
                  continue;
-@@ -785,14 +800,26 @@ void main() {
+@@ -785,14 +810,14 @@ void main() {
                      saturatedConvertEXT(p8, pvec);
                      Psh[col * psh_stride + row / 4] = floate4m3BitsToUintEXT(p8);
  #else
 -                    Psh[col * psh_stride + row / 4] = FLOAT_TYPEV4(0.0f);
-+                    if (P_TRANSPOSED) {
-+                        [[unroll]] for (uint32_t vec_idx = 0; vec_idx < 4; ++vec_idx) {
-+                            PshT[(row + vec_idx) * pt_stride + col / 4][col % 4] = FLOAT_TYPE(0.0f);
-+                        }
-+                    } else {
-+                        Psh[col * psh_stride + row / 4] = FLOAT_TYPEV4(0.0f);
-+                    }
++                    p_store4(row, col, FLOAT_TYPEV4(0.0f));
                  } else {
                      const vec4 mfvec = vec4(Mf[r], Mf[r + 1], Mf[r + 2], Mf[r + 3]);
                      const FLOAT_TYPEV4 Pf = FLOAT_TYPEV4(exp(vec4(sfsh[row / 4 + col * sfshstride]) - mfvec));
@@ -126,17 +117,11 @@ index 748bbb228..589cc2b2e 100644
                          Lf[r + vec_idx] += Pf[vec_idx];
                      }
 -                    Psh[col * psh_stride + row / 4] = Pf;
-+                    if (P_TRANSPOSED) {
-+                        [[unroll]] for (uint32_t vec_idx = 0; vec_idx < 4; ++vec_idx) {
-+                            PshT[(row + vec_idx) * pt_stride + col / 4][col % 4] = Pf[vec_idx];
-+                        }
-+                    } else {
-+                        Psh[col * psh_stride + row / 4] = Pf;
-+                    }
++                    p_store4(row, col, Pf);
  #endif
                  }
              }
-@@ -941,10 +968,18 @@ void main() {
+@@ -941,10 +966,18 @@ void main() {
                          coopMatLoad(QMat, kvsh, v_tile_offset, kvsh_stride, gl_CooperativeMatrixLayoutRowMajor);
                      }
  

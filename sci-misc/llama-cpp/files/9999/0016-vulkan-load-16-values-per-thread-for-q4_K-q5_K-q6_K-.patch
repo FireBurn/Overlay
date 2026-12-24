@@ -7,9 +7,9 @@ Subject: [PATCH 16/18] vulkan : load 16 values per thread for q4_K/q5_K/q6_K
 Assisted-by: Claude Code (Claude Opus 5.5)
 ---
  ggml/src/ggml-vulkan/ggml-vulkan.cpp               |  2 +-
- ggml/src/ggml-vulkan/vulkan-shaders/mul_mm.comp    | 39 ++++++++++---
+ ggml/src/ggml-vulkan/vulkan-shaders/mul_mm.comp    | 47 +++++++++------
  .../ggml-vulkan/vulkan-shaders/mul_mm_funcs.glsl   | 67 ++++++++++++++++++++++
- 3 files changed, 98 insertions(+), 10 deletions(-)
+ 3 files changed, 97 insertions(+), 19 deletions(-)
 
 diff --git a/ggml/src/ggml-vulkan/ggml-vulkan.cpp b/ggml/src/ggml-vulkan/ggml-vulkan.cpp
 index 1ec474b83..f88ef6598 100644
@@ -25,31 +25,26 @@ index 1ec474b83..f88ef6598 100644
          }
          if (device->coopmat_acc_f16_support) {
 diff --git a/ggml/src/ggml-vulkan/vulkan-shaders/mul_mm.comp b/ggml/src/ggml-vulkan/vulkan-shaders/mul_mm.comp
-index 396ea9e5d..58c2435fc 100644
+index 396ea9e5d..621d587cc 100644
 --- a/ggml/src/ggml-vulkan/vulkan-shaders/mul_mm.comp
 +++ b/ggml/src/ggml-vulkan/vulkan-shaders/mul_mm.comp
-@@ -51,15 +51,6 @@ layout (constant_id = 12) const uint MmTypeA = 0;
- layout (constant_id = 11) const uint ALIGNED = 0;
- const uint ALIGNED_K_TAIL = 2;
+@@ -53,11 +53,6 @@ const uint ALIGNED_K_TAIL = 2;
  
--#ifdef MULMAT_QUANT
--
+ #ifdef MULMAT_QUANT
+ 
 -#define mm_load_vec_a() (                                                                   \
 -    (MmTypeA == GGML_TYPE_Q1_0 || MmTypeA == GGML_TYPE_Q4_0 ||                              \
 -     MmTypeA == GGML_TYPE_Q4_1 || MmTypeA == GGML_TYPE_Q5_1) ? 8u :                         \
 -    (MmTypeA == GGML_TYPE_Q2_0 || MmTypeA == GGML_TYPE_Q5_0 || MmTypeA == GGML_TYPE_Q8_0 || \
 -     MmTypeA == GGML_TYPE_Q2_K || MmTypeA == GGML_TYPE_Q4_K || MmTypeA == GGML_TYPE_Q5_K) ? 4u : 2u)
--#endif
--
- #if !defined(TO_FLOAT_TYPE)
- #define TO_FLOAT_TYPE FLOAT_TYPE
  #endif
-@@ -200,6 +191,36 @@ layout (constant_id = 3) const uint BK = 16;  // Assumed to be 32 if working wit
+ 
+ #if !defined(TO_FLOAT_TYPE)
+@@ -200,6 +195,35 @@ layout (constant_id = 3) const uint BK = 16;  // Assumed to be 32 if working wit
  #define BK_STEP 2
  #endif
  
 +#ifdef MULMAT_QUANT
-+// A function, not a macro as upstream has it: RADV crashes on the BK/BM test as a specialization constant expression.
 +uint mm_load_vec_a() {
 +    switch (MmTypeA) {
 +    case GGML_TYPE_Q1_0:

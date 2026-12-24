@@ -114,6 +114,9 @@ PATCHES=(
 	"${FILESDIR}/0032-vulkan-do-not-bind-an-empty-concat-source.patch"
 	"${FILESDIR}/9999/0033-vulkan-only-allow-large-tensors-on-64-bit-indexing-p.patch"
 	"${FILESDIR}/9999/0034-vulkan-use-the-system-shaderc.patch"
+	"${FILESDIR}/9999/0035-chat-accept-tool-argument-objects-in-any-property-or.patch"
+	"${FILESDIR}/9999/0036-vulkan-integer-mat-vec-for-IQ2-and-IQ3-types.patch"
+	"${FILESDIR}/9999/0037-speculative-adapt-the-DFlash-draft-length-to-recent-acc.patch"
 )
 
 pkg_setup() {

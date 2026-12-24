@@ -1,0 +1,188 @@
+From 86673ff05481a9332a0e52d33b63e2941669125e Mon Sep 17 00:00:00 2001
+From: Mike Lothian <mike@fireburn.co.uk>
+Date: Thu, 24 Dec 2026 10:28:15 +0000
+Subject: [PATCH] speculative : adapt the DFlash draft length to recent
+ acceptance
+
+---
+ common/arg.cpp         | 10 +++++++
+ common/common.h        |  1 +
+ common/speculative.cpp | 64 ++++++++++++++++++++++++++++++++++++++----
+ 3 files changed, 69 insertions(+), 6 deletions(-)
+
+diff --git a/common/arg.cpp b/common/arg.cpp
+index d2be50b65..4da9f9d27 100644
+--- a/common/arg.cpp
++++ b/common/arg.cpp
+@@ -4381,6 +4381,16 @@ common_params_context common_params_parser_init(common_params & params, llama_ex
+             params.speculative.draft.n_max = value;
+         }
+     ).set_spec().set_examples({LLAMA_EXAMPLE_SPECULATIVE, LLAMA_EXAMPLE_LOOKUP, LLAMA_EXAMPLE_SERVER, LLAMA_EXAMPLE_CLI}).set_env("LLAMA_ARG_SPEC_DRAFT_N_MAX"));
++    add_opt(common_arg(
++        {"--spec-draft-n-adapt"}, "N",
++        string_format("DFlash family: draft N tokens, or n-max after a draft with at least N accepted (default: %d, 0 = always n-max)", params.speculative.draft.n_adapt),
++        [](common_params & params, int value) {
++            if (value < 0) {
++                throw std::invalid_argument("invalid value");
++            }
++            params.speculative.draft.n_adapt = value;
++        }
++    ).set_spec().set_examples({LLAMA_EXAMPLE_SPECULATIVE, LLAMA_EXAMPLE_SERVER, LLAMA_EXAMPLE_CLI}).set_env("LLAMA_ARG_SPEC_DRAFT_N_ADAPT"));
+     add_opt(common_arg(
+         {"--spec-draft-n-min"}, "N",
+         string_format("minimum number of draft tokens to use for speculative decoding (default: %d)", params.speculative.draft.n_min),
+diff --git a/common/common.h b/common/common.h
+index 92a4d1fd2..14f7dbe85 100644
+--- a/common/common.h
++++ b/common/common.h
+@@ -350,6 +350,7 @@ struct common_params_model {
+ struct common_params_speculative_draft {
+     int32_t n_max = 3; // maximum number of tokens to draft during speculative decoding
+     int32_t n_min = 0; // minimum number of draft tokens to use for speculative decoding
++    int32_t n_adapt = 0; // block drafts: draft this many tokens unless the last draft had as many accepted, then n_max (0 = always n_max)
+ 
+     float p_split = 0.1f; // speculative decoding split probability
+     float p_min   = 0.0f; // minimum speculative decoding probability (greedy)
+diff --git a/common/speculative.cpp b/common/speculative.cpp
+index c91ab11c3..f4e176067 100644
+--- a/common/speculative.cpp
++++ b/common/speculative.cpp
+@@ -1108,6 +1108,8 @@ protected:
+         batch        = common_batch(ctx_dft);
+         batch_inject = common_batch(ctx_dft);
+ 
++        n_accepted_last.assign(n_seq, 0);
++
+         smpls.resize(n_seq);
+         for (auto & s : smpls) {
+             common_params_sampling sparams;
+@@ -1197,6 +1199,9 @@ public:
+             return;
+         }
+ 
++        // or a request would depend on how the one before it ended
++        n_accepted_last[seq_id] = 0;
++
+         const int32_t N = (int32_t) prompt.size();
+         if (N <= 0) {
+             return;
+@@ -1352,7 +1357,7 @@ public:
+ 
+             const int32_t n = (int32_t) dp.pos0;
+ 
+-            const int32_t n_draft = params.n_max;
++            const int32_t n_draft = get_n_draft(seq_id);
+             const int32_t n_block_tokens = n_draft + 1;
+             i_block_beg[seq_id] = batch.size();
+             n_block    [seq_id] = n_block_tokens;
+@@ -1414,9 +1419,22 @@ public:
+         }
+     }
+ 
+-    void accept(llama_seq_id /*seq_id*/, uint16_t /*n_accepted*/, bool /*is_other*/) override {
+-        // noop
++    void accept(llama_seq_id seq_id, uint16_t n_accepted, bool is_other) override {
++        if (!is_other) {
++            n_accepted_last[seq_id] = n_accepted;
++        }
+     }
++
++protected:
++    // acceptance comes in runs, so a long draft only pays right after one that went well
++    int32_t get_n_draft(llama_seq_id seq_id) const {
++        if (params.n_adapt <= 0 || n_accepted_last[seq_id] >= params.n_adapt) {
++            return params.n_max;
++        }
++        return std::min(params.n_adapt, params.n_max);
++    }
++
++    std::vector<int32_t> n_accepted_last;
+ };
+ 
+ // DSpark: a semi-autoregressive Markov head (+ Confidence head) on the block, anchor-first block layout
+@@ -1562,7 +1580,7 @@ public:
+ 
+             const int32_t n = (int32_t) dp.pos0;
+ 
+-            const int32_t n_draft = params.n_max;
++            const int32_t n_draft = get_n_draft(seq_id);
+             const int32_t n_block_tokens = n_draft + (sample_from_anchor ? 0 : 1);
+ 
+             // all blocks share one decode: a block that does not fit in the draft context fails every sequence's draft
+@@ -1721,6 +1739,30 @@ struct common_speculative_impl_draft_dflash2 final : public common_speculative_i
+         common_speculative_impl_draft_dflash::begin(seq_id, prompt);
+     }
+ 
++    // a long draft has to promise this many tokens beyond n_adapt to be worth the larger target batch
++    static constexpr float n_tail_min = 4.0f;
++
++    // expected number of accepted tokens in block positions [i, n), once everything before them is accepted
++    // walks the argmax path: rejection sampling is only exact if a cut does not depend on the tokens it drops
++    float expected_tail(const float * lattice, int32_t beg, int32_t i, int32_t n, int32_t predecessor, float temp) const {
++        const int32_t top_k = selector_top_k;
++
++        float survive = 1.0f;
++        float result  = 0.0f;
++        for (; i < n; ++i) {
++            const float * scores = lattice + (size_t) (beg + i) * n_embd_dec + top_k + (size_t) predecessor * top_k;
++            predecessor = (int32_t) std::distance(scores, std::max_element(scores, scores + top_k));
++
++            float sum = 0.0f;
++            for (int32_t k = 0; k < top_k; ++k) {
++                sum += std::exp((scores[k] - scores[predecessor]) / temp);
++            }
++            survive /= sum;
++            result  += survive;
++        }
++        return result;
++    }
++
+     void draft(common_speculative_draft_params_vec & dparams) override {
+         auto & ctx_dft = params.ctx_dft;
+ 
+@@ -1741,7 +1783,7 @@ struct common_speculative_impl_draft_dflash2 final : public common_speculative_i
+ 
+             const int32_t n = (int32_t) dp.pos0;
+ 
+-            const int32_t n_draft = params.n_max;
++            const int32_t n_draft = get_n_draft(seq_id);
+             const int32_t n_block_tokens = n_draft + 1;
+             i_block_beg[seq_id] = batch.size();
+             n_block    [seq_id] = n_block_tokens;
+@@ -1790,15 +1832,22 @@ struct common_speculative_impl_draft_dflash2 final : public common_speculative_i
+             std::vector<float>   probs;
+             std::vector<int32_t> sorted_idx;
+ 
++            const bool check_tail = params.n_adapt > 0 && n_block_tokens - 1 > params.n_adapt;
++            float survive = 1.0f; // chance that the first n_adapt tokens are all accepted, going by the draft
++
+             int32_t predecessor = 0;
+             for (int32_t i = 1; i < n_block_tokens; ++i) {
++                if (check_tail && i == params.n_adapt + 1 &&
++                        survive * expected_tail(lattice, beg, i, n_block_tokens, predecessor, temp) < n_tail_min) {
++                    break;
++                }
+                 const float * row = lattice + (size_t) (beg + i) * n_embd_dec;
+                 const int32_t top_k = selector_top_k;
+                 const float * scores = row + top_k + (size_t) predecessor * top_k;
+ 
+                 predecessor = (int32_t) std::distance(scores,
+                         std::max_element(scores, scores + top_k));
+-                if (params.p_min > 0.0f || sample) {
++                if (params.p_min > 0.0f || sample || check_tail) {
+                     // softmax(scores / temp) at the argmax, i.e. 1 / sum(exp((s_k - s_max) / temp))
+                     probs.resize(top_k);
+                     float sum = 0.0f;
+@@ -1809,6 +1858,9 @@ struct common_speculative_impl_draft_dflash2 final : public common_speculative_i
+                     if (1.0f / sum < params.p_min) {
+                         break;
+                     }
++                    if (i <= params.n_adapt) {
++                        survive /= sum;
++                    }
+                     for (int32_t k = 0; k < top_k; ++k) {
+                         probs[k] /= sum;
+                     }
+-- 
+2.98.0
+

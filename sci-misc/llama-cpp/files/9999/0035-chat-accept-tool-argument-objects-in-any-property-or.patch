@@ -1,0 +1,146 @@
+Sashiko sends its tool schemas with sorted keys. The grammar then only accepted
+end_line, path, start_line in that order, and Muse Glimmer, which writes them in
+their natural order, padded start_line with digits instead of adding end_line.
+
+diff --git a/common/json-schema-to-grammar.cpp b/common/json-schema-to-grammar.cpp
+index da4fbfe7b..08d389e1b 100644
+--- a/common/json-schema-to-grammar.cpp
++++ b/common/json-schema-to-grammar.cpp
+@@ -359,6 +359,7 @@ class common_chat_schema_converter {
+ private:
+     friend std::string build_grammar(const std::function<void(const common_grammar_builder &)> & cb, const common_grammar_options & options);
+     bool _dotall;
++    bool _any_order;
+     std::map<std::string, std::string> _rules;
+     std::unordered_set<std::string> _refs_being_resolved;
+     std::vector<std::string> _errors;
+@@ -726,6 +727,65 @@ private:
+         return ref_name;
+     }
+ 
++    // properties in any order, each at most once and the required ones present
++    std::string _build_any_order_object_rule(
++        const std::vector<std::string> & prop_names,
++        const std::unordered_set<std::string> & required,
++        const std::unordered_map<std::string, std::string> & kv_rules,
++        const std::string & name)
++    {
++        const std::string prefix  = name + (name.empty() ? "" : "-");
++        const auto        it_any  = kv_rules.find("*");
++        const bool        has_any = it_any != kv_rules.end();
++
++        // one rule per set of remaining properties, so large objects only get their keys and values checked
++        if (prop_names.size() > 6) {
++            std::string kv;
++            for (const auto & prop : prop_names) {
++                kv += (kv.empty() ? "" : " | ") + kv_rules.at(prop);
++            }
++            if (has_any) {
++                kv += " | " + it_any->second;
++            }
++            const std::string kv_rule = _add_rule(prefix + "any-kv", kv);
++            return "\"{\" space ( " + kv_rule + " ( \",\" space " + kv_rule + " )* )" + (required.empty() ? "?" : "") + " space \"}\"";
++        }
++
++        const uint32_t n_sets = 1u << prop_names.size();
++
++        // the rules refer to each other, so the names have to be free before any of them is added
++        std::string base;
++        for (int i = 0; base.empty() || _rules.find(base + std::to_string(n_sets - 1)) != _rules.end(); i++) {
++            base = gbnf_format_rule_name(prefix + "rest" + std::to_string(i) + "-");
++        }
++        const auto rest_name = [&](uint32_t set) { return base + std::to_string(set); };
++
++        const auto alternatives = [&](uint32_t set, const std::string & separator) {
++            std::string res;
++            bool        complete = true;
++            for (size_t i = 0; i < prop_names.size(); i++) {
++                if (!(set & (1u << i))) {
++                    continue;
++                }
++                const uint32_t next = set & ~(1u << i);
++                res += (res.empty() ? "" : " | ") + separator + kv_rules.at(prop_names[i]);
++                if (next != 0 || has_any) {
++                    res += " " + rest_name(next);
++                }
++                complete = complete && required.find(prop_names[i]) == required.end();
++            }
++            if (has_any) {
++                res += (res.empty() ? "" : " | ") + separator + it_any->second + " " + rest_name(set);
++            }
++            return "( " + res + " )" + (complete ? "?" : "");
++        };
++
++        for (uint32_t set = has_any ? 0 : 1; set < n_sets; set++) {
++            _add_rule(rest_name(set), alternatives(set, "\",\" space "));
++        }
++        return "\"{\" space " + alternatives(n_sets - 1, "") + " space \"}\"";
++    }
++
+     std::string _build_object_rule(
+         const std::vector<std::pair<std::string, const common_chat_schema *>> & properties,
+         const std::unordered_set<std::string> & required,
+@@ -770,6 +830,10 @@ private:
+             return "\"{\" space \"}\"";
+         }
+ 
++        if (_any_order && prop_names.size() > 1) {
++            return _build_any_order_object_rule(prop_names, required, prop_kv_rule_names, name);
++        }
++
+         std::string rule = "\"{\" space ";
+         for (size_t i = 0; i < required_props.size(); i++) {
+             if (i > 0) {
+@@ -843,7 +907,7 @@ private:
+     }
+ 
+ public:
+-    explicit common_chat_schema_converter(bool dotall) : _dotall(dotall) {
++    explicit common_chat_schema_converter(bool dotall, bool any_order = false) : _dotall(dotall), _any_order(any_order) {
+         _rules["space"] = SPACE_RULE;
+     }
+ 
+@@ -1085,7 +1149,7 @@ std::string json_schema_to_grammar(const common_chat_schema_document & schema) {
+ }
+ 
+ std::string build_grammar(const std::function<void(const common_grammar_builder &)> & cb, const common_grammar_options & options) {
+-    common_chat_schema_converter converter(options.dotall);
++    common_chat_schema_converter converter(options.dotall, options.any_order);
+     common_grammar_builder builder {
+         /* .add_rule = */ [&](const std::string & name, const std::string & rule) {
+             return converter._add_rule(name, rule);
+diff --git a/common/json-schema-to-grammar.h b/common/json-schema-to-grammar.h
+index b94874399..f954db96e 100644
+--- a/common/json-schema-to-grammar.h
++++ b/common/json-schema-to-grammar.h
+@@ -15,7 +15,8 @@ struct common_grammar_builder {
+ };
+ 
+ struct common_grammar_options {
+-    bool dotall = false;
++    bool dotall    = false;
++    bool any_order = false; // accept object properties in any order, not only in the order of the schema
+ };
+ 
+ std::string gbnf_format_literal(const std::string & literal);
+diff --git a/common/parsers/muse.cpp b/common/parsers/muse.cpp
+index ef8c71575..d234be646 100644
+--- a/common/parsers/muse.cpp
++++ b/common/parsers/muse.cpp
+@@ -165,9 +165,15 @@ common_chat_params muse_dialect::init(
+         // Every message starts with a recipient header, so the grammar is not lazy.
+         // The model cannot generate a recipient that is not self, commentary, user, or a tool.
+         data.grammar_lazy = false;
++
++        // Clients that sort the keys of their schemas would otherwise force an order the model was not trained on.
++        // It then cannot write the comma before the next property and pads the current value instead.
++        common_grammar_options options;
++        options.any_order = true;
++
+         data.grammar      = build_grammar([&](const common_grammar_builder & builder) {
+             data.parser.build_grammar(builder);
+-        });
++        }, options);
+     }
+ 
+     return data;
