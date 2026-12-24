@@ -1,0 +1,295 @@
+The IQ2 and IQ3 types only had the float mat-vec, which does one multiply per weight and column, so the small
+batches that verify speculative drafts became bound by shader arithmetic. Decode them to packed signed bytes
+and use integer dot products like the other quants. The loop steps flat offsets instead of deriving block
+indices for every column.
+
+Muse Glimmer 30B IQ3_XXS (GSQ-RCO) on the R9700: 6 tokens 37.0 -> 24.3 ms, 8 tokens 47.2 -> 27.6 ms,
+KLD against the float path 0.0007. Also faster on the 780M.
+
+diff --git a/ggml/src/ggml-vulkan/ggml-vulkan.cpp b/ggml/src/ggml-vulkan/ggml-vulkan.cpp
+index e89b574b5..839dc72e0 100644
+--- a/ggml/src/ggml-vulkan/ggml-vulkan.cpp
++++ b/ggml/src/ggml-vulkan/ggml-vulkan.cpp
+@@ -4113,6 +4113,11 @@ void ggml_vk_load_shaders(vk_device& device, vk_pipeline requested) {
+                     {GGML_TYPE_Q6_K, arr_dmmv_q6_k_q8_1[reduc], rm_kq_int},
+                     {GGML_TYPE_IQ1_S, arr_dmmv_iq1_s_q8_1[reduc], rm_iq_int(i)},
+                     {GGML_TYPE_IQ1_M, arr_dmmv_iq1_m_q8_1[reduc], rm_iq_int(i)},
++                    {GGML_TYPE_IQ2_XXS, arr_dmmv_iq2_xxs_q8_1[reduc], rm_iq_int(i)},
++                    {GGML_TYPE_IQ2_XS, arr_dmmv_iq2_xs_q8_1[reduc], rm_iq_int(i)},
++                    {GGML_TYPE_IQ2_S, arr_dmmv_iq2_s_q8_1[reduc], rm_iq_int(i)},
++                    {GGML_TYPE_IQ3_XXS, arr_dmmv_iq3_xxs_q8_1[reduc], rm_iq_int(i)},
++                    {GGML_TYPE_IQ3_S, arr_dmmv_iq3_s_q8_1[reduc], rm_iq_int(i)},
+                     {GGML_TYPE_IQ4_XS, arr_dmmv_iq4_xs_q8_1[reduc], rm_stdq_int},
+                 };
+                 const bool is_rdna4 = device->vendor_id == VK_VENDOR_ID_AMD && device->architecture == AMD_RDNA4;
+@@ -4129,7 +4134,9 @@ void ggml_vk_load_shaders(vk_device& device, vk_pipeline requested) {
+                     const bool is_stdq = shader.type == GGML_TYPE_Q4_0 || shader.type == GGML_TYPE_Q4_1 ||
+                                          shader.type == GGML_TYPE_Q5_0 || shader.type == GGML_TYPE_Q5_1 ||
+                                          shader.type == GGML_TYPE_Q8_0;
+-                    const uint32_t rows = (use_four_rows_stdq && is_stdq) ? 4u :
++                    const bool is_iq23 = shader.type == GGML_TYPE_IQ2_XXS || shader.type == GGML_TYPE_IQ2_XS || shader.type == GGML_TYPE_IQ2_S ||
++                                         shader.type == GGML_TYPE_IQ3_XXS || shader.type == GGML_TYPE_IQ3_S;
++                    const uint32_t rows = (is_rdna4 && is_iq23) || (use_four_rows_stdq && is_stdq) ? 4u :
+                                           use_two_rows ? 2u :
+                                           (use_four_rows && !use_default_rows ? 4u : shader.default_rows);
+ 
+@@ -7275,6 +7282,11 @@ static vk_pipeline ggml_vk_get_dequantize_mul_mat_vec(ggml_backend_vk_context *
+             case GGML_TYPE_Q6_K:
+             case GGML_TYPE_IQ1_S:
+             case GGML_TYPE_IQ1_M:
++            case GGML_TYPE_IQ2_XXS:
++            case GGML_TYPE_IQ2_XS:
++            case GGML_TYPE_IQ2_S:
++            case GGML_TYPE_IQ3_XXS:
++            case GGML_TYPE_IQ3_S:
+             case GGML_TYPE_IQ4_XS:
+                 break;
+             default:
+diff --git a/ggml/src/ggml-vulkan/vulkan-shaders/mul_mat_vecq.comp b/ggml/src/ggml-vulkan/vulkan-shaders/mul_mat_vecq.comp
+index 4049cae13..2272a09a8 100644
+--- a/ggml/src/ggml-vulkan/vulkan-shaders/mul_mat_vecq.comp
++++ b/ggml/src/ggml-vulkan/vulkan-shaders/mul_mat_vecq.comp
+@@ -16,7 +16,8 @@ layout(local_size_x_id = 0, local_size_y = 1, local_size_z = 1) in;
+ #define K_PER_ITER 16
+ #elif defined(DATA_A_QUANT_LEGACY) || defined(DATA_A_MXFP4)
+ #define K_PER_ITER 8
+-#elif defined(DATA_A_IQ1_S) || defined(DATA_A_IQ1_M) || defined(DATA_A_IQ4_XS)
++#elif defined(DATA_A_IQ1_S) || defined(DATA_A_IQ1_M) || defined(DATA_A_IQ4_XS) || defined(DATA_A_IQ2_XXS) || \
++      defined(DATA_A_IQ2_XS) || defined(DATA_A_IQ2_S) || defined(DATA_A_IQ3_XXS) || defined(DATA_A_IQ3_S)
+ #define K_PER_ITER 32
+ #else
+ #error unimplemented
+@@ -100,7 +101,79 @@ void iter(inout FLOAT_TYPE temp[NUM_COLS][NUM_ROWS], const uint first_row, const
+     }
+ }
+ 
+-#if defined(DATA_A_Q4_K) || defined(DATA_A_Q5_K)
++#if defined(DATA_A_IQ2_XXS) || defined(DATA_A_IQ2_XS) || defined(DATA_A_IQ2_S) || defined(DATA_A_IQ3_XXS) || defined(DATA_A_IQ3_S)
++// Each thread keeps one 32 element block position, so the sub-block of A and the slot inside the q8_1_x4 group
++// of B never change, and the flat B offsets are stepped instead of being derived for every column and iteration.
++layout (binding = 1) readonly buffer B32  {int32_t data_b32[];};
++layout (binding = 1) readonly buffer B128 {ivec4 data_b128[];};
++
++void compute_outputs(const uint32_t first_row, const uint32_t num_rows) {
++    const uint tid = gl_LocalInvocationID.x;
++
++    get_offsets(a_offset, b_offset, d_offset);
++
++    FLOAT_TYPE temp[NUM_COLS][NUM_ROWS];
++    [[unroll]] for (uint j = 0; j < NUM_COLS; ++j) {
++        [[unroll]] for (uint n = 0; n < NUM_ROWS; ++n) {
++            temp[j][n] = FLOAT_TYPE(0.0f);
++        }
++    }
++
++    const uint ib32      = tid % 8;
++    const uint sb_stride = p.ncols / QUANT_K;
++    uint ib_k[NUM_ROWS];
++    [[unroll]] for (uint n = 0; n < num_rows; ++n) {
++        ib_k[n] = (first_row + n) * sb_stride + a_offset + tid / 8;
++    }
++
++    // a q8_1_x4 group is 4 scales (16 bytes) and 4 blocks of 32 quants, 9 vec4 in total
++    uint b_ds_idx[NUM_COLS];
++    uint b_qs_idx[NUM_COLS];
++    [[unroll]] for (uint j = 0; j < NUM_COLS; ++j) {
++        const uint b_idx = (j * p.batch_stride_b + b_offset) / QUANT_K_Q8_1 + tid;
++        b_ds_idx[j] = (b_idx / 4) * 36 + b_idx % 4;
++        b_qs_idx[j] = (b_idx / 4) * 9 + 1 + (b_idx % 4) * 2;
++    }
++
++    [[dont_unroll]] for (uint blk = tid; blk < p.ncols / QUANT_K_Q8_1; blk += BLOCK_SIZE) {
++        a_tile a_tiles[NUM_ROWS];
++        [[unroll]] for (uint n = 0; n < num_rows; ++n) {
++            a_tiles[n] = load_a_tile_sb(ib_k[n], ib32);
++            ib_k[n] += BLOCK_SIZE / 8;
++        }
++
++        [[unroll]] for (uint j = 0; j < NUM_COLS; ++j) {
++            const float b_d  = unpackHalf2x16(data_b32[b_ds_idx[j]]).x;
++            const ivec4 b_q0 = data_b128[b_qs_idx[j]];
++            const ivec4 b_q1 = data_b128[b_qs_idx[j] + 1];
++            b_ds_idx[j] += BLOCK_SIZE / 4 * 36;
++            b_qs_idx[j] += BLOCK_SIZE / 4 * 9;
++
++            [[unroll]] for (uint n = 0; n < num_rows; ++n) {
++                int32_t s0 = dotPacked4x8EXT(a_tiles[n].qs0.x, b_q0.x);
++                s0 += dotPacked4x8EXT(a_tiles[n].qs0.y, b_q0.y);
++                s0 += dotPacked4x8EXT(a_tiles[n].qs0.z, b_q0.z);
++                s0 += dotPacked4x8EXT(a_tiles[n].qs0.w, b_q0.w);
++#if defined(DATA_A_IQ2_XS) || defined(DATA_A_IQ2_S)
++                int32_t s1 = dotPacked4x8EXT(a_tiles[n].qs1.x, b_q1.x);
++#else
++                int32_t s1 = s0 + dotPacked4x8EXT(a_tiles[n].qs1.x, b_q1.x);
++#endif
++                s1 += dotPacked4x8EXT(a_tiles[n].qs1.y, b_q1.y);
++                s1 += dotPacked4x8EXT(a_tiles[n].qs1.z, b_q1.z);
++                s1 += dotPacked4x8EXT(a_tiles[n].qs1.w, b_q1.w);
++#if defined(DATA_A_IQ2_XS) || defined(DATA_A_IQ2_S)
++                temp[j][n] = fma(b_d, fma(a_tiles[n].dl.x, float(s0), a_tiles[n].dl.y * float(s1)), temp[j][n]);
++#else
++                temp[j][n] = fma(b_d, a_tiles[n].dl.x * float(s1), temp[j][n]);
++#endif
++            }
++        }
++    }
++
++    reduce_result(temp, d_offset, first_row, num_rows, tid);
++}
++#elif defined(DATA_A_Q4_K) || defined(DATA_A_Q5_K)
+ // Fast path for Q4_K/Q5_K: everything that is invariant across iterations (which sub-block of the
+ // superblock this thread works on, the scale bit positions, the B block's slot inside its q8_1_x4
+ // group) is computed once, and block indices are stepped instead of being re-derived with a multiply
+diff --git a/ggml/src/ggml-vulkan/vulkan-shaders/mul_mat_vecq_funcs.glsl b/ggml/src/ggml-vulkan/vulkan-shaders/mul_mat_vecq_funcs.glsl
+index a8dc29e65..f40525323 100644
+--- a/ggml/src/ggml-vulkan/vulkan-shaders/mul_mat_vecq_funcs.glsl
++++ b/ggml/src/ggml-vulkan/vulkan-shaders/mul_mat_vecq_funcs.glsl
+@@ -681,6 +681,123 @@ FLOAT_TYPE dot_a_tile(const a_tile t) {
+ }
+ #endif
+ 
++#if defined(DATA_A_IQ2_XXS) || defined(DATA_A_IQ2_XS) || defined(DATA_A_IQ2_S) || defined(DATA_A_IQ3_XXS) || defined(DATA_A_IQ3_S)
++// Negates the bytes of g whose bit is set in the low four bits of s. Grid values are never 0, so nothing carries.
++int32_t apply_signs(const uint g, const uint s) {
++    const uint m = ((s & 0xF) * 0x00204081) & 0x01010101;
++    return int32_t((g ^ ((m << 8) - m)) + m);
++}
++
++// The eighth sign is stored as the parity of the other seven.
++uint signs_with_parity(const uint s7) {
++    return s7 | ((bitCount(s7) & 1) << 7);
++}
++
++#define LOAD_A_U32(ib, arr, i16) pack32(u16vec2(data_a_packed16[ib].arr[i16], data_a_packed16[ib].arr[(i16) + 1]))
++
++struct a_tile {
++    i32vec4 qs0;
++    i32vec4 qs1;
++    vec2 dl; // one scale for each half
++};
++
++// ib is the superblock, ib32 the 32 element block inside it
++a_tile load_a_tile_sb(const uint ib, const uint ib32) {
++    const float d = float(data_a[ib].d);
++
++    a_tile t;
++
++#if defined(DATA_A_IQ3_XXS) || defined(DATA_A_IQ3_S)
++    const uvec2 qs = uvec2(LOAD_A_U32(ib, qs, 4 * ib32), LOAD_A_U32(ib, qs, 4 * ib32 + 2));
++#if defined(DATA_A_IQ3_XXS)
++    const uint signscale = LOAD_A_U32(ib, qs, QUANT_K / 8 + 2 * ib32);
++    t.dl = vec2(d * 0.5 * (0.5 + float(signscale >> 28)));
++#else
++    const uint sign32 = LOAD_A_U32(ib, signs, 2 * ib32);
++    const uint qh     = data_a[ib].qh[ib32];
++    const uint scale  = (data_a[ib].scales[ib32 / 2] >> (4 * (ib32 & 1))) & 0xF;
++    t.dl = vec2(d * float(1 + 2 * scale));
++#endif
++    [[unroll]] for (uint l = 0; l < 4; ++l) {
++        const uint q = qs[l / 2] >> (16 * (l & 1));
++#if defined(DATA_A_IQ3_XXS)
++        const uint s  = signs_with_parity(bitfieldExtract(signscale, 7 * int(l), 7));
++        const uint g0 = iq3xxs_grid[q & 0xFF];
++        const uint g1 = iq3xxs_grid[(q >> 8) & 0xFF];
++#else
++        const uint s  = sign32 >> (8 * l);
++        const uint g0 = iq3s_grid[( q       & 0xFF) | ((qh << (8 - 2 * l)) & 0x100)];
++        const uint g1 = iq3s_grid[((q >> 8) & 0xFF) | ((qh << (7 - 2 * l)) & 0x100)];
++#endif
++#else
++#if defined(DATA_A_IQ2_XXS)
++    const uint qs        = LOAD_A_U32(ib, qs, 4 * ib32);
++    const uint signscale = LOAD_A_U32(ib, qs, 4 * ib32 + 2);
++    t.dl = vec2(d * 0.25 * (0.5 + float(signscale >> 28)));
++#else
++    const uint scales = data_a[ib].scales[ib32];
++    t.dl = d * 0.25 * (0.5 + vec2(scales & 0xF, scales >> 4));
++#if defined(DATA_A_IQ2_XS)
++    const uvec2 qs = uvec2(LOAD_A_U32(ib, qs, 4 * ib32), LOAD_A_U32(ib, qs, 4 * ib32 + 2));
++#else
++    const uint qs     = LOAD_A_U32(ib, qs, 2 * ib32);
++    const uint sign32 = LOAD_A_U32(ib, qs, QUANT_K / 16 + 2 * ib32);
++    const uint qh     = data_a[ib].qh[ib32];
++#endif
++#endif
++    [[unroll]] for (uint l = 0; l < 4; ++l) {
++#if defined(DATA_A_IQ2_XXS)
++        const uint s  = signs_with_parity(bitfieldExtract(signscale, 7 * int(l), 7));
++        const uvec2 g = iq2xxs_grid[(qs >> (8 * l)) & 0xFF];
++#elif defined(DATA_A_IQ2_XS)
++        const uint q  = (qs[l / 2] >> (16 * (l & 1))) & 0xFFFF;
++        const uint s  = signs_with_parity(q >> 9);
++        const uvec2 g = iq2xs_grid[q & 511];
++#else
++        const uint s  = sign32 >> (8 * l);
++        const uvec2 g = iq2s_grid[((qs >> (8 * l)) & 0xFF) | ((qh << (8 - 2 * l)) & 0x300)];
++#endif
++        const uint g0 = g.x;
++        const uint g1 = g.y;
++#endif
++        const i32vec2 v = i32vec2(apply_signs(g0, s), apply_signs(g1, s >> 4));
++        if (l < 2) {
++            t.qs0[2 * l    ] = v.x;
++            t.qs0[2 * l + 1] = v.y;
++        } else {
++            t.qs1[2 * l - 4] = v.x;
++            t.qs1[2 * l - 3] = v.y;
++        }
++    }
++
++    return t;
++}
++
++a_tile load_a_tile(const uint ib_a, const uint iqs) {
++    return load_a_tile_sb(ib_a / 8, ib_a % 8);
++}
++
++FLOAT_TYPE dot_a_tile(const a_tile t) {
++    int32_t q_sum0 = 0;
++    int32_t q_sum1 = 0;
++
++    q_sum0 += dotPacked4x8EXT(t.qs0.x, cache_b_qs[0]);
++    q_sum0 += dotPacked4x8EXT(t.qs0.y, cache_b_qs[1]);
++    q_sum0 += dotPacked4x8EXT(t.qs0.z, cache_b_qs[2]);
++    q_sum0 += dotPacked4x8EXT(t.qs0.w, cache_b_qs[3]);
++    q_sum1 += dotPacked4x8EXT(t.qs1.x, cache_b_qs[4]);
++    q_sum1 += dotPacked4x8EXT(t.qs1.y, cache_b_qs[5]);
++    q_sum1 += dotPacked4x8EXT(t.qs1.z, cache_b_qs[6]);
++    q_sum1 += dotPacked4x8EXT(t.qs1.w, cache_b_qs[7]);
++
++#if defined(DATA_A_IQ2_XS) || defined(DATA_A_IQ2_S)
++    return FLOAT_TYPE(float(cache_b_ds.x) * (t.dl.x * float(q_sum0) + t.dl.y * float(q_sum1)));
++#else
++    return FLOAT_TYPE(float(cache_b_ds.x) * t.dl.x * float(q_sum0 + q_sum1));
++#endif
++}
++#endif
++
+ // Non-hoisted path (legacy 4/8-bit types and Q2_K): reproduce the base per-column
+ // load+dot without an indexed a_tile array.
+ FLOAT_TYPE mmvq_dot_product(const uint ib_a, const uint iqs) {
+diff --git a/ggml/src/ggml-vulkan/vulkan-shaders/vulkan-shaders-gen.cpp b/ggml/src/ggml-vulkan/vulkan-shaders/vulkan-shaders-gen.cpp
+index 510fd94df..9e9302078 100644
+--- a/ggml/src/ggml-vulkan/vulkan-shaders/vulkan-shaders-gen.cpp
++++ b/ggml/src/ggml-vulkan/vulkan-shaders/vulkan-shaders-gen.cpp
+@@ -87,15 +87,15 @@ bool is_k_quant(const std::string& type_name) {
+     return string_ends_with(type_name, "_k");
+ }
+ 
+-bool has_mmvq_shader(const std::string& type_name) {
+-    return is_legacy_quant(type_name) || is_k_quant(type_name) || type_name == "mxfp4" ||
+-           type_name == "iq1_s" || type_name == "iq1_m" || type_name == "iq4_xs";
+-}
+-
+ bool is_iq_quant(const std::string& type_name) {
+     return string_starts_with(type_name, "iq");
+ }
+ 
++bool has_mmvq_shader(const std::string& type_name) {
++    return is_legacy_quant(type_name) || is_k_quant(type_name) || type_name == "mxfp4" ||
++           is_iq_quant(type_name) && type_name != "iq4_nl";
++}
++
+ bool is_lut_quant(const std::string& type_name) {
+     return is_iq_quant(type_name) || type_name == "mxfp4" || type_name == "nvfp4";
+ }

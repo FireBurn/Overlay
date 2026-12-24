@@ -15,48 +15,48 @@ Assisted-by: Claude Code (Claude Opus 5.5)
 ---
 
 diff --git a/ggml/src/ggml-vulkan/ggml-vulkan.cpp b/ggml/src/ggml-vulkan/ggml-vulkan.cpp
-index f59d0bbe6..77a28662a 100644
+index a39eb0425..0d9d054a8 100644
 --- a/ggml/src/ggml-vulkan/ggml-vulkan.cpp
 +++ b/ggml/src/ggml-vulkan/ggml-vulkan.cpp
-@@ -1511,6 +1511,10 @@ vk_fa_pipeline_state get_fa_pipeline_state(const vk_device& device, const vk_fa_
+@@ -1634,6 +1634,10 @@ vk_fa_pipeline_state get_fa_pipeline_state(const vk_device& device, const vk_fa_
      const bool old_amd_windows = device->vendor_id == VK_VENDOR_ID_AMD && device->driver_id == vk::DriverId::eAmdProprietary &&
                                   (device->architecture == AMD_GCN || device->architecture == AMD_RDNA1 || device->architecture == AMD_RDNA2);
  
 +    // transposed P in shared memory: contiguous WMMA operand loads on AMD RDNA3/4
-+    const bool p_transposed = device->vendor_id == VK_VENDOR_ID_AMD &&
++    const bool p_transposed = !use_fp8 && device->vendor_id == VK_VENDOR_ID_AMD &&
 +                              (device->architecture == AMD_RDNA3 || device->architecture == AMD_RDNA4);
 +
      uint32_t flags = (use_mask_opt      ? 1 : 0) |
                       (use_mask          ? 2 : 0) |
                       (use_logit_softcap ? 4 : 0) |
-@@ -1519,7 +1523,8 @@ vk_fa_pipeline_state get_fa_pipeline_state(const vk_device& device, const vk_fa_
-                      (params.q_in_regs  ? 32 : 0) |
-                      (params.flip       ? 64 : 0) |
+@@ -1644,7 +1648,8 @@ vk_fa_pipeline_state get_fa_pipeline_state(const vk_device& device, const vk_fa_
                       (params.flip_direct ? 128 : 0) |
--                     (use_kv_rows       ? 512 : 0);
-+                     (use_kv_rows       ? 512 : 0) |
-+                     (p_transposed      ? 1024 : 0);
+                      (params.flip_no_prefetch ? 2048 : 0) |
+                      (use_kv_rows       ? 512 : 0) |
+-                     (use_fp8           ? FA_FLAG_FP8 : 0);
++                     (use_fp8           ? FA_FLAG_FP8 : 0) |
++                     (p_transposed      ? 8192 : 0);
  
      const uint32_t subgroup_size = params.disable_subgroups ? 0 : params.subgroup_size;
  
 diff --git a/ggml/src/ggml-vulkan/vulkan-shaders/flash_attn_base.glsl b/ggml/src/ggml-vulkan/vulkan-shaders/flash_attn_base.glsl
-index 848798895..d1f4c7615 100644
+index 37f1affe0..3fa6bf356 100644
 --- a/ggml/src/ggml-vulkan/vulkan-shaders/flash_attn_base.glsl
 +++ b/ggml/src/ggml-vulkan/vulkan-shaders/flash_attn_base.glsl
-@@ -37,6 +37,8 @@ const bool FLIP_DIRECT     = (Flags & 128) != 0;
+@@ -39,6 +39,8 @@ const bool FLIP_DIRECT     = (Flags & 128) != 0;
  const bool USE_BIAS        = BiasBins != 0;
  const bool USE_KV_ROWS     = (Flags & 512) != 0;
- const bool GATHER_KV       = USE_SPARSE || USE_KV_ROWS;
+ const bool KV_INTERLEAVE   = (Flags & 1024) != 0;
 +// P is kept transposed in shared memory so coopmat operand loads are contiguous (AMD WMMA)
-+const bool P_TRANSPOSED    = (Flags & 1024) != 0;
++const bool P_TRANSPOSED    = (Flags & 8192) != 0;
+ const bool GATHER_KV       = USE_SPARSE || USE_KV_ROWS;
  
  // Round up head sizes to a multiple of 16, for coopmat1/coopmat2 paths
- const uint32_t HSK_pad = (HSK + 15) & ~15;
 diff --git a/ggml/src/ggml-vulkan/vulkan-shaders/flash_attn_cm1.comp b/ggml/src/ggml-vulkan/vulkan-shaders/flash_attn_cm1.comp
-index 6c14e9255..6736bd2ff 100644
+index 748bbb228..55977c560 100644
 --- a/ggml/src/ggml-vulkan/vulkan-shaders/flash_attn_cm1.comp
 +++ b/ggml/src/ggml-vulkan/vulkan-shaders/flash_attn_cm1.comp
-@@ -51,7 +51,14 @@ const uint32_t qchunk_dtiles = 4;
+@@ -85,7 +85,32 @@ const uint32_t qchunk_dtiles = 4;
  const uint32_t qchunk_stride = qchunk_dtiles * 16 / 4 + 2;
  const uint32_t psh_size = Bc * psh_stride;
  const uint32_t qchunk_size = Q_IN_REGS ? Br * qchunk_stride : 0;
@@ -64,26 +64,52 @@ index 6c14e9255..6736bd2ff 100644
 +// P_TRANSPOSED keeps P in PshT, so Psh is only needed as Q staging for Q_IN_REGS.
 +const uint32_t psh_used = P_TRANSPOSED ? 0 : psh_size;
 +const uint32_t psh_len = psh_used >= qchunk_size ? psh_used : qchunk_size;
-+shared FLOAT_TYPEV4 Psh[psh_len > 0 ? psh_len : 1];
++shared FLOAT_TYPEV4 Psh[psh_len > 0 ? psh_len : 2];
 +// Transposed P (K index contiguous): each lane's WMMA operand is a contiguous run, so it loads as
 +// ds_read_b64 instead of eight strided 16-bit reads.
 +const uint pt_stride = Bc / 4 + 2;                    // in vec4 units
-+shared FLOAT_TYPEV4 PshT[P_TRANSPOSED ? Br * pt_stride : 1];
++shared FLOAT_TYPEV4 PshT[P_TRANSPOSED ? Br * pt_stride : 2];
++
++void p_store(const uint row, const uint col, const FLOAT_TYPE val) {
++    if (P_TRANSPOSED) {
++        PshT[row * pt_stride + col / 4][col % 4] = val;
++    } else {
++        Psh[col * psh_stride + row / 4][row % 4] = val;
++    }
++}
++
++void p_store4(const uint row, const uint col, const FLOAT_TYPEV4 val) {
++    if (P_TRANSPOSED) {
++        [[unroll]] for (uint32_t vec_idx = 0; vec_idx < 4; ++vec_idx) {
++            PshT[(row + vec_idx) * pt_stride + col / 4][col % 4] = val[vec_idx];
++        }
++    } else {
++        Psh[col * psh_stride + row / 4] = val;
++    }
++}
+ #endif
  
  // Avoid padding for hsk==256 to make it fit in 48KB shmem.
- const uint32_t sfshstride = (HSK <= 128) ? (Br / 4 + 2) : Br / 4;
-@@ -546,14 +553,26 @@ void main() {
-             [[unroll]] for (uint32_t r = 0; r < rows_per_thread; r += 4) {
-                 const uint row = tile_row(r);
-                 if (KV_bounds_check && j * Bc + col >= KV) {
+@@ -759,11 +784,11 @@ void main() {
+                 [[unroll]] for (uint32_t r = 0; r < rows_per_thread; ++r) {
+                     const uint row = tile_row(r);
+                     if (KV_bounds_check && j * Bc + col >= KV) {
+-                        Psh[col * psh_stride + row / 4][row % 4] = FLOAT_TYPE(0.0f);
++                        p_store(row, col, FLOAT_TYPE(0.0f));
+                     } else {
+                         const FLOAT_TYPE Pf = FLOAT_TYPE(exp(float(sfsh[row / 4 + col * sfshstride][row % 4]) - Mf[r]));
+                         Lf[r] += Pf;
+-                        Psh[col * psh_stride + row / 4][row % 4] = Pf;
++                        p_store(row, col, Pf);
+                     }
+                 }
+                 continue;
+@@ -785,14 +810,14 @@ void main() {
+                     saturatedConvertEXT(p8, pvec);
+                     Psh[col * psh_stride + row / 4] = floate4m3BitsToUintEXT(p8);
+ #else
 -                    Psh[col * psh_stride + row / 4] = FLOAT_TYPEV4(0.0f);
-+                    if (P_TRANSPOSED) {
-+                        [[unroll]] for (uint32_t vec_idx = 0; vec_idx < 4; ++vec_idx) {
-+                            PshT[(row + vec_idx) * pt_stride + col / 4][col % 4] = FLOAT_TYPE(0.0f);
-+                        }
-+                    } else {
-+                        Psh[col * psh_stride + row / 4] = FLOAT_TYPEV4(0.0f);
-+                    }
++                    p_store4(row, col, FLOAT_TYPEV4(0.0f));
                  } else {
                      const vec4 mfvec = vec4(Mf[r], Mf[r + 1], Mf[r + 2], Mf[r + 3]);
                      const FLOAT_TYPEV4 Pf = FLOAT_TYPEV4(exp(vec4(sfsh[row / 4 + col * sfshstride]) - mfvec));
@@ -91,17 +117,11 @@ index 6c14e9255..6736bd2ff 100644
                          Lf[r + vec_idx] += Pf[vec_idx];
                      }
 -                    Psh[col * psh_stride + row / 4] = Pf;
-+                    if (P_TRANSPOSED) {
-+                        [[unroll]] for (uint32_t vec_idx = 0; vec_idx < 4; ++vec_idx) {
-+                            PshT[(row + vec_idx) * pt_stride + col / 4][col % 4] = Pf[vec_idx];
-+                        }
-+                    } else {
-+                        Psh[col * psh_stride + row / 4] = Pf;
-+                    }
++                    p_store4(row, col, Pf);
+ #endif
                  }
              }
-         }
-@@ -669,10 +688,18 @@ void main() {
+@@ -941,10 +966,18 @@ void main() {
                          coopMatLoad(QMat, kvsh, v_tile_offset, kvsh_stride, gl_CooperativeMatrixLayoutRowMajor);
                      }
  
