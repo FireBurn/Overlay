@@ -103,7 +103,7 @@ for c in [m.get("shared"), *m.get("chunks", [])]:
 mapfile -t files < <(chunks "${stage}/split-manifest.json")
 main="${stage}/${files[0]}"
 
-wasm-bindgen --target web --keep-lld-exports --out-dir "${next}" --out-name app "${main}"
+wasm-bindgen --target web --keep-lld-exports --no-typescript --out-dir "${next}" --out-name app "${main}"
 optimise "${next}/app_bg.wasm" -g
 for f in "${files[@]:1}"; do
 	optimise "${stage}/${f}"
@@ -124,7 +124,7 @@ rm -rf "${stage}"
 assets="${root}/apps/desktop/assets"
 mkdir -p "${next}"/{fonts,spell,assets,math,plugins}
 cp "${root}"/apps/web/fonts/*.woff2 "${next}/fonts/"
-cp "${assets}"/fonts/{CommitMono-*.otf,*-LICENSE.txt,OpenMono-OFL.txt} "${next}/fonts/"
+cp "${assets}"/fonts/{*-LICENSE.txt,OpenMono-OFL.txt} "${next}/fonts/"
 cp "${root}"/apps/web/spell/{*.aff,*.dic,*.LICENSE.txt} "${next}/spell/"
 cp "${root}/LICENSE" "${root}/THIRD_PARTY_NOTICES.md" "${assets}/themes.json" "${next}/"
 cp "${root}/features/settings/assets/anomaly-brush.svg.body" "${next}/assets/"
