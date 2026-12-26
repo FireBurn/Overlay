@@ -10,6 +10,7 @@
 - Build from source when source is available. Do not replace source builds with upstream binaries or separate dependency bundles.
 - Declare fetched dependencies in the ebuild so Portage fetches and verifies them through the Manifest.
 - Depend only on Gentoo and this overlay. If adopting an ebuild from another overlay, copy it here, retain its maintainer metadata and credit its source in the commit.
+- Never add or install a beta, rc or nightly Rust toolchain. Patch the package to build with a released stable Rust, or do not bump it.
 - New versions start with testing keywords such as `~amd64`; do not copy stable keywords from an older ebuild.
 - Preserve unrelated Manifest entries. Regenerate the Manifest only when distfiles change.
 - Use proper patch headers and real paths. Do not add fabricated `index 0000000` lines.
@@ -36,7 +37,6 @@
 - Use short subject-only messages in the existing `category/package: summary` style. Add a body only when essential.
 - Do not add `Co-Authored-By`, assistant attribution or session trailers. Do not take credit for work adopted from elsewhere.
 - Do not amend or rewrite commits that may already be pushed without checking the branch and remote state.
-- Do not commit `AGENTS.md` or add it to `.gitignore`.
 
 ## Long-running jobs
 
