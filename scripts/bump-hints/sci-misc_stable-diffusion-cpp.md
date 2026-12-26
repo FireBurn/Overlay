@@ -17,3 +17,14 @@ Not a plain rename. Each bump needs:
   such global, expect the same failure and the same fix. `__host__` on the
   variable does NOT work. Do not drop CXX=hipcc: ggml-hip relies on
   CXX_IS_HIPCC to enable_language(HIP).
+- ggml-vulkan builds shaderc (SPIRV-Tools/GLSLang, host-only) through an
+  ExternalProject that propagates CMAKE_C/CXX_COMPILER. With hipcc, clang
+  parses `operator<<<T>` specializations (hex_float.h Float16/BFloat16) as
+  kernel launches. 9999 fix: 0009 swaps hipcc for clang/clang++ and drops
+  CMAKE_TOOLCHAIN_FILE from propagation (gentoo_toolchain.cmake re-sets the
+  compilers to hipcc after the -C cache file). Note 0008/0009 apply to the
+  ggml submodule only for 9999; the release's pinned ggml predates both.
+- 0003 rebased for 9999 onto HEAD 0d314cc: convert_tensor fallback now runs
+  inside upstream c2e8de6's try/catch and null-convert_buf breaks instead of
+  returning. 0006/0007 dropped from 9999 (upstream 70aa035, b6f8f93); the
+  shared copies are untouched for the release.
