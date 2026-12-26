@@ -18,3 +18,15 @@
   externalises it and the ebuild installs it separately; keep node-pty@1.1.0
   and its runtime dep node-addon-api@7.1.1 in NPM_PKGS even though
   scripts/npm-deps.py no longer emits them.
+
+## 0.31.1 (2026-12-26)
+
+- The retry loop from 0.31.0 was dead: `edo` ends with `die -n`, which only
+  returns when `PORTAGE_NONFATAL` is set, i.e. inside `nonfatal`. In an `if`
+  condition `die -n` is fatal, so the first SIGABRT killed the phase and the
+  log showed no "Retrying" line. Wrap it as `nonfatal edo ...`.
+- With that fixed, `--workspace-concurrency=2` still failed all 5 attempts
+  (3-10 packages per attempt, then a different SIGABRT). Serialising to
+  `--workspace-concurrency=1` and raising the limit to 10 attempts passed
+  on the second attempt from the preserved work directory; resuming with
+  `ebuild ... compile` keeps the built packages. Expect to need this again.

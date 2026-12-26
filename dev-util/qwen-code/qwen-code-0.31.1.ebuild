@@ -13,7 +13,7 @@ NPM_PKGS="
 	@ampproject/remapping@2.3.0
 	@antfu/install-pkg@1.1.0
 	@anthropic-ai/sdk@0.36.3
-	@anthropic-ai/sdk@0.81.0
+	@anthropic-ai/sdk@0.91.1
 	@asamuzakjp/css-color@3.2.0
 	@azu/format-text@1.0.2
 	@azu/style-format@1.0.1
@@ -257,6 +257,7 @@ NPM_PKGS="
 	@opentelemetry/configuration@0.221.0
 	@opentelemetry/context-async-hooks@2.10.0
 	@opentelemetry/core@2.10.0
+	@opentelemetry/core@2.12.1
 	@opentelemetry/core@2.5.0
 	@opentelemetry/exporter-logs-otlp-grpc@0.221.0
 	@opentelemetry/exporter-logs-otlp-http@0.211.0
@@ -281,6 +282,7 @@ NPM_PKGS="
 	@opentelemetry/propagator-b3@2.10.0
 	@opentelemetry/propagator-jaeger@2.10.0
 	@opentelemetry/resources@2.10.0
+	@opentelemetry/resources@2.12.1
 	@opentelemetry/resources@2.5.0
 	@opentelemetry/sdk-logs@0.211.0
 	@opentelemetry/sdk-logs@0.221.0
@@ -406,19 +408,19 @@ NPM_PKGS="
 	@secretlint/source-creator@10.2.2
 	@secretlint/types@10.2.2
 	@selderee/plugin-htmlparser2@0.12.0
-	@shikijs/core@1.29.2
+	@shikijs/core@3.20.0
 	@shikijs/core@4.5.0
-	@shikijs/engine-javascript@1.29.2
+	@shikijs/engine-javascript@3.20.0
 	@shikijs/engine-javascript@4.5.0
-	@shikijs/engine-oniguruma@1.29.2
+	@shikijs/engine-oniguruma@3.20.0
 	@shikijs/engine-oniguruma@4.5.0
-	@shikijs/langs@1.29.2
+	@shikijs/langs@3.20.0
 	@shikijs/langs@4.5.0
 	@shikijs/primitive@4.5.0
-	@shikijs/themes@1.29.2
+	@shikijs/themes@3.20.0
 	@shikijs/themes@4.5.0
 	@shikijs/transformers@4.5.0
-	@shikijs/types@1.29.2
+	@shikijs/types@3.20.0
 	@shikijs/types@4.5.0
 	@shikijs/vscode-textmate@10.0.2
 	@silvia-odwyer/photon-node@0.3.4
@@ -462,6 +464,7 @@ NPM_PKGS="
 	@types/babel__traverse@7.28.0
 	@types/body-parser@1.19.6
 	@types/browserify@12.0.40
+	@types/busboy@1.5.5
 	@types/chai@5.2.2
 	@types/chrome@0.1.43
 	@types/command-exists@1.2.3
@@ -712,7 +715,7 @@ NPM_PKGS="
 	auto-bind@5.0.1
 	autoprefixer@10.4.22
 	available-typed-arrays@1.0.7
-	axios@1.20.0
+	axios@1.21.1
 	azure-devops-node-api@12.5.0
 	b4a@1.7.3
 	bail@2.0.2
@@ -759,6 +762,7 @@ NPM_PKGS="
 	builtin-status-codes@3.0.0
 	bun-ffi-structs@0.3.1
 	bundle-name@4.1.0
+	busboy@1.6.0
 	bytes@3.1.2
 	c8@10.1.3
 	cac@6.7.14
@@ -964,11 +968,15 @@ NPM_PKGS="
 	docx-preview@0.4.1
 	dom-accessibility-api@0.5.16
 	dom-serializer@2.0.0
+	dom-serializer@3.2.0
 	domain-browser@1.2.0
 	domelementtype@2.3.0
+	domelementtype@3.0.0
 	domhandler@5.0.3
+	domhandler@6.0.1
 	dompurify@3.4.17
 	domutils@3.2.2
+	domutils@4.1.2
 	dot-prop@6.0.1
 	dotenv@16.6.1
 	dotenv@17.4.2
@@ -984,7 +992,6 @@ NPM_PKGS="
 	elliptic@6.6.1
 	emoji-regex@10.6.0
 	emoji-regex@8.0.0
-	emoji-regex-xs@1.0.0
 	encodeurl@2.0.0
 	encoding@0.1.13
 	encoding-japanese@2.3.0
@@ -1013,7 +1020,7 @@ NPM_PKGS="
 	es-set-tostringtag@2.1.0
 	es-shim-unscopables@1.1.0
 	es-to-primitive@1.3.0
-	es-toolkit@1.46.1
+	es-toolkit@1.53.2
 	esbuild@0.21.5
 	esbuild@0.25.12
 	esbuild@0.28.2
@@ -1200,6 +1207,7 @@ NPM_PKGS="
 	html-void-elements@3.0.0
 	htmlescape@1.1.1
 	htmlparser2@10.1.0
+	htmlparser2@11.0.0
 	http-cache-semantics@4.2.0
 	http-errors@2.0.1
 	http-proxy-agent@7.0.2
@@ -1318,6 +1326,7 @@ NPM_PKGS="
 	js-tokens@4.0.0
 	js-tokens@9.0.1
 	js-yaml@4.3.2
+	js-yaml@4.3.3
 	jsdom@26.1.0
 	jsesc@3.1.0
 	json@11.0.0
@@ -1596,7 +1605,6 @@ NPM_PKGS="
 	onetime@6.0.0
 	onetime@7.0.0
 	oniguruma-parser@0.12.2
-	oniguruma-to-es@2.3.0
 	oniguruma-to-es@4.3.6
 	open@10.2.0
 	open@11.0.0
@@ -1787,9 +1795,7 @@ NPM_PKGS="
 	real-require@1.0.0
 	recast@0.23.11
 	reflect.getprototypeof@1.0.10
-	regex@5.1.1
 	regex@6.1.0
-	regex-recursion@5.1.1
 	regex-recursion@6.0.2
 	regex-utilities@2.3.0
 	regexp.prototype.flags@1.5.4
@@ -1866,7 +1872,7 @@ NPM_PKGS="
 	shebang-regex@1.0.0
 	shebang-regex@3.0.0
 	shell-quote@1.12.0
-	shiki@1.29.2
+	shiki@3.20.0
 	shiki@4.5.0
 	side-channel@1.1.1
 	side-channel-list@1.0.1
@@ -1912,6 +1918,7 @@ NPM_PKGS="
 	stream-combiner2@1.1.1
 	stream-http@3.2.0
 	stream-splicer@2.0.1
+	streamsearch@1.1.0
 	streamx@2.23.0
 	strict-event-emitter@0.5.1
 	strictdom@1.0.1
@@ -2463,17 +2470,18 @@ src_compile() {
 	npm_native_link_all @tailwindcss/oxide "@tailwindcss/oxide-${platform}" \
 		"${BROOT}/usr/$(get_libdir)/tailwindcss-oxide-@V@/tailwindcss-oxide.node"
 	# The sandbox's ptrace tracer for the static typescript-7 tsc binary
-	# intermittently kills the execing node process with SIGABRT; the
-	# incremental build makes a retry cheap
+	# intermittently kills the execing node process with SIGABRT; build
+	# serially and retry, as incremental builds make a retry cheap
+	# (nonfatal is needed: edo's die -n only returns inside it)
 	local attempt ok=
-	for attempt in 1 2 3 4 5; do
-		if edo pnpm --recursive --workspace-concurrency=2 run build; then
+	for attempt in 1 2 3 4 5 6 7 8 9 10; do
+		if nonfatal edo pnpm --recursive --workspace-concurrency=1 run build; then
 			ok=1
 			break
 		fi
 		einfo "Retrying workspace build after transient failure (attempt ${attempt})"
 	done
-	[[ -n ${ok} ]] || die "workspace build failed after 5 attempts"
+	[[ -n ${ok} ]] || die "workspace build failed after 10 attempts"
 	edo $(tc-getCC) ${CFLAGS} ${LDFLAGS} -std=c11 -static \
 		-o "${WORKDIR}"/qwen-landlock-run \
 		packages/core/vendor/landlock-run/src/qwen-landlock-run.c
