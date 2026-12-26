@@ -36,6 +36,8 @@ Options:
 
 With no package argument, all overlay packages are checked.
 Chromium is always handled last, one slot at a time.
+Where a release has replaced an installed 9999 that Portage prefers, the 9999 is
+rebuilt after the bumps, and the agent rebases its patches if that fails.
 Live runs pull --rebase --autostash from origin/master before checking packages.
 With --push each commit is pushed as soon as its emerge has succeeded.
 Upstream version sources are listed in scripts/upstream-sources.
@@ -670,6 +672,7 @@ portage_jobs() { pgrep -f 'python-exec/[^/]+/(emerge|ebuild) ' | sort; }
 # Seconds an agent run may take. Quick packages should finish in well under an
 # hour; a run that wanders is stopped so the queue (and Chromium) can move on.
 agent_timeout() {
+    set -- "${1%-9999}"
     case "$1" in
         www-client/chromium*|dev-util/electron) echo 28800 ;;
         dev-lang/rust|*rocm*) echo 14400 ;;
@@ -786,6 +789,62 @@ bump_agent() {
     fi
     info "agent committed $pkg"
     return 0
+}
+
+# Emerging a release to test it replaces an installed 9999. Where Portage would
+# pick the 9999 on this machine it is put back, which also shows whether its
+# patches still apply. This goes by what is installed, so a rebuild that failed
+# or was interrupted is tried again by the next run.
+VDB=/var/db/pkg
+live_preferred() {
+    [[ -f "$1/$(pn_of "$1")-9999.ebuild" ]] &&
+        compgen -G "$VDB/$1-[0-9]*" >/dev/null &&
+        [[ "$(portageq best_visible / "$1")" == "$1-9999" ]]
+}
+live_replaced() {
+    [[ ! -d "$VDB/$1-9999" ]] && live_preferred "$1"
+}
+
+# Returns 0 when the 9999 is installed again, 1 if it was skipped, 2 on failure.
+rebuild_live() {
+    local pkg="$1" reason prompt hints="scripts/bump-hints/${1//\//_}.md" attempt=0 max=2 rc
+    if [[ "$DRY_RUN" == 1 ]]; then
+        info "[dry-run] would rebuild $pkg-9999"
+        return 1
+    fi
+    if ! package_clean "$pkg"; then
+        info "skip $pkg-9999: uncommitted changes in $pkg"
+        return 1
+    fi
+    local -a emerge_cmd=( env PORTAGE_TMPDIR=/var/tmp emerge )
+    (( EUID == 0 )) || emerge_cmd=( sudo -n "${emerge_cmd[@]}" )
+    if ! run_step "$pkg" live-emerge "${emerge_cmd[@]}" -1 "=$pkg-9999"; then
+        reason="emerge failed"
+    elif ! run_step "$pkg" live-smoke-test smoke_test "$pkg"; then
+        reason="smoke test failed after emerge"
+    else
+        clear_workdir "$pkg"
+        return 0
+    fi
+
+    info "$reason; asking agent to inspect and fix it"
+    prompt="Get $pkg-9999 building and installed again. Testing a release of $pkg replaced the installed 9999, which is the version wanted on this machine, and the automatic rebuild failed: $reason; its output is in $LAST_STEP_LOG. This is not a version bump: leave the release ebuild and every file it uses as they are. If patches no longer apply to upstream's current source, rebase each one, keeping its author, description and behaviour. Drop a patch only when upstream has the same change, and name the upstream commit in your report. If a release ebuild also uses the patch, put the rebased copy in $pkg/files/9999/ under the same name and point only the 9999 ebuild at it; a patch only the 9999 uses is edited in place. Get the prepare phase to pass with every patch before starting the long build. Finish with $pkg-9999 installed and smoke-tested, and do not emerge a release afterwards. If you changed files, commit them with the subject '$pkg: rebase 9999 patches onto current upstream', or one that says what else you fixed. $([[ -f "$hints" ]] && echo "Read $hints first; it lists this package's pitfalls. ")$AGENT_RULES"
+    while true; do
+        attempt=$((attempt + 1))
+        run_agent "$pkg-9999" "$prompt"; rc=$?
+        if package_clean "$pkg" && ! live_replaced "$pkg" && smoke_test "$pkg"; then
+            clear_workdir "$pkg"
+            return 0
+        fi
+        (( rc == 124 && max < 4 )) && max=$((max + 1))
+        if (( rc == 2 || attempt >= max )); then
+            echo "ERROR: $pkg-9999 was not rebuilt after $attempt attempt(s)" >&2
+            leave_package "$pkg"
+            return 2
+        fi
+        info "$pkg-9999 is not finished (agent status $rc); attempt $((attempt + 1)) of $max"
+        prompt="The previous attempt did not finish $pkg-9999: it has to be installed, pass its smoke test and have any changes committed. Read git status -sb, qlist -Iv $pkg and the end of Portage's build.log in /var/tmp/portage/$pkg-9999/temp/, then fix the cause and carry on from where it stopped, keeping the work directory. Leave the release ebuild and the files it uses alone. $AGENT_RULES"
+    done
 }
 
 # Chromium rotates ebuilds between its stable, beta and unstable slots. The
@@ -1344,6 +1403,18 @@ if (( ${#Q_CHROMIUM[@]} )); then
     info "chromium:"
     for line in "${CHROMIUM_PENDING[@]}"; do printf '      %s\n' "$line"; done
 fi
+live=()
+for pkg in "${WORK[@]}"; do
+    if [[ ! -d "$VDB/$pkg-9999" ]] ||
+       printf '%s\n' "${Q_SIMPLE[@]}" "${Q_AGENT[@]}" "${Q_HEAVY[@]}" "${GROUP_PKGS[@]}" |
+           tr "$SEP " '\n\n' | grep -qxF -- "$pkg"; then
+        live_preferred "$pkg" && live+=("$pkg")
+    fi
+done
+if (( ${#live[@]} )); then
+    info "9999 to rebuild if a release is installed over it (${#live[@]}):"
+    for pkg in "${live[@]}"; do printf '      %s\n' "$pkg"; done
+fi
 if (( ${#skipped[@]} )); then
     info "skipped:"
     for line in "${skipped[@]}"; do info "  $line"; done
@@ -1369,7 +1440,7 @@ process_row() {
         retry)
             bump_agent "$pkg" "$old" "$new" "$note" ;;
         resume)
-            bump_agent "$pkg" "$old" "" "an earlier run left this bump unfinished and uncommitted in the overlay; keep that work and finish it, including any new packages it added (git status). Its transcript is $note/agent-${pkg//\//_}.log and, if the build failed, its log is $note/build-${pkg//\//_}.log" ;;
+            bump_agent "$pkg" "$old" "" "an earlier run left this bump unfinished and uncommitted in the overlay; keep that work and finish it, including any new packages it added (git status). Its transcripts are $note/agent-${pkg//\//_}*.log and, if the build failed, its log is $note/build-${pkg//\//_}.log" ;;
         error)
             bump_agent "$pkg" "$old" "" "the upstream version lookup '$source' failed ($note); fix its scripts/upstream-sources entry" ;;
         newer)
@@ -1399,6 +1470,35 @@ process_row() {
     return "$rc"
 }
 
+# Put back every 9999 that a release has replaced, once per run for each.
+LIVE_TRIED=()
+rebuild_replaced() {
+    local pkg head
+    local -a rows=()
+    for pkg in "${WORK[@]}"; do
+        in_list "$pkg" "${LIVE_TRIED[@]}" && continue
+        live_replaced "$pkg" && rows+=("$pkg$SEP")
+    done
+    (( ${#rows[@]} )) || return 0
+    mapfile -t rows < <(quickest_first "${rows[@]}")
+    for pkg in "${rows[@]%"$SEP"}"; do
+        LIVE_TRIED+=("$pkg")
+        log "rebuilding $pkg-9999"
+        CURRENT_PKG="$pkg"
+        head="$(git rev-parse HEAD)"
+        rebuild_live "$pkg"
+        case $? in
+            0) results+=("rebuilt $pkg-9999") ;;
+            2) failed+=("$pkg-9999"); results+=("FAILED  $pkg-9999 rebuild") ;;
+        esac
+        CURRENT_PKG=""
+        if [[ -n "$(git log --format=%h "$head..HEAD" -- "$pkg")" ]]; then
+            changed=1
+            push_commits
+        fi
+    done
+}
+
 DEFER=1
 for row in "${Q_SIMPLE[@]}"; do
     process_row "$row"
@@ -1426,9 +1526,12 @@ for group in "${!GROUP_PKGS[@]}"; do
     [[ "$(git rev-parse HEAD)" != "$before" ]] && { results+=("bumped  $group -> ${GROUP_VER[$group]}"); push_commits; }
 done
 
+rebuild_replaced
+
 for row in "${Q_HEAVY[@]}"; do
     process_row "$row"
 done
+rebuild_replaced
 
 for row in "${Q_CHROMIUM[@]}"; do
     process_row "$row"
