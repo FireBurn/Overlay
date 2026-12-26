@@ -43,7 +43,8 @@ With --push each commit is pushed as soon as its emerge has succeeded.
 Upstream version sources are listed in scripts/upstream-sources.
 Logs are written to ~/bump-work/runs/<run>/ and timings to ~/bump-work/state/.
 Quicker packages are bumped first, going by earlier runs. Bumps that do not
-finish are left uncommitted here and resumed by the next run. A candidate the
+finish are moved out to ~/bump-work/state/unfinished/ as patches, so the overlay
+is left clean, and the next run puts them back and resumes. A candidate the
 agent made no change for is tried again on every run.
 EOF
 }
@@ -70,7 +71,7 @@ done
 #   $SCRATCH/<package>/  scratch for downloads and checkouts; emptied at the
 #                        start and end of a run
 # Builds run in /var/tmp/portage with Portage's own temp/build.log. Ebuilds
-# being worked on stay in this overlay, uncommitted, if a bump does not finish.
+# being worked on are only uncommitted here during a run: see park_unfinished.
 BUMP_WORK=/home/fireburn/bump-work
 LOG_DIR="$BUMP_WORK/state"
 SCRATCH="$BUMP_WORK/scratch"
@@ -162,6 +163,16 @@ run_step() {
 # so keep the caller's staged changes and put them back when we are done.
 # Renames are recorded as a delete and an add: a rename whose source this run
 # committed away (a Chromium rotation) could not be applied otherwise.
+UNFINISHED_STATE="$LOG_DIR/unfinished.tsv"
+PARK_DIR="$LOG_DIR/unfinished"
+dirty_paths() { git status --porcelain -z --no-renames -uall | tr '\0' '\n' | cut -c4- | sort -u; }
+# What was uncommitted before this run belongs to someone else, except what a
+# killed run left behind.
+DIRTY_AT_START="$RUN_DIR/dirty-at-start"
+dirty_paths | awk -F'\t' 'NR == FNR { own[$1]; next } { split($0, p, "/"); if (!((p[1] "/" p[2]) in own)) print }' \
+    <(cat "$UNFINISHED_STATE" 2>/dev/null; echo) - >"$DIRTY_AT_START"
+OWN_PATHS="$RUN_DIR/own-paths"
+: >"$OWN_PATHS"
 STAGED="$RUN_DIR/staged.diff"
 git diff --cached --binary --no-renames >"$STAGED"
 RESTORED=0
@@ -549,7 +560,7 @@ PY
     return 0
 }
 
-AGENT_RULES="Never add or install a beta, rc or nightly Rust toolchain; build with a released stable Rust and patch the package to suit, or leave it unbumped. Ship what upstream ships: do not disable or skip a feature to make a bump pass, and if the new version needs a build dependency that neither Gentoo nor this overlay has, package it here from source. If you cannot finish, or learn something the next bump needs, record it briefly in scripts/bump-hints/<category>_<package>.md: what failed, what you tried and what to do next. Work only on the ebuilds in this overlay and leave them there, uncommitted, if you cannot finish. Builds run in Portage's default /var/tmp/portage; never set PORTAGE_TMPDIR. Read build failures in Portage's own /var/tmp/portage/<category>/<package>-<version>/temp/build.log and do not copy build logs elsewhere. Put downloads, unpacked sources and checkouts in $SCRATCH/<package name>/ and nowhere else outside the overlay (not /tmp); the caller empties it. Start long builds detached with their console output sent to /dev/null and block on the process until it ends. After fixing a failed build, resume with ebuild <ebuild> compile, and when the phases pass finish with sudo ebuild <ebuild> install qmerge clean, which installs the finished work directory without another full build and then removes it; use a clean emerge only when the fix requires a fresh build. Remove the package's directory under /var/tmp/portage as soon as it is installed or you give up on it: /var/tmp/portage is RAM, and a leftover directory makes the packages after it fail their space check. Keep it only while a failure is still being fixed, so the fix can resume from the failed phase. Keep one ebuild per package: rename the old ebuild to the new version (git mv) instead of adding one beside it, unless the package is slotted and the versions are in different slots. Live 9999 ebuilds stay. Record how to find upstream versions: if a package's entry in scripts/upstream-sources is missing, wrong or could not be checked, add or fix it using the methods documented at the top of that file, and add an @group when other ebuilds in this overlay share the same pattern. Leave scripts/upstream-sources uncommitted; the caller reports it for review. Run a normal emerge -1 of each new package and a relevant smoke test, then pkgcheck scan --repo FireBurn --commits. Commit only if emerge installed successfully and checks pass, one commit per package, using git commit --only -- <package paths> so changes already staged by someone else stay out of the commit. Leave a package unchanged and report why if there is no safe bump. Do not push."
+AGENT_RULES="Never add or install a beta, rc or nightly Rust toolchain; build with a released stable Rust and patch the package to suit, or leave it unbumped. Ship what upstream ships: do not disable or skip a feature to make a bump pass, and if the new version needs a build dependency that neither Gentoo nor this overlay has, package it here from source. If you cannot finish, or learn something the next bump needs, record it briefly in scripts/bump-hints/<category>_<package>.md: what failed, what you tried and what to do next. Change files only in this overlay: never edit, patch or add anything under /var/db/repos (the Gentoo tree or any other repository), with or without sudo; if Gentoo's tree is in the way (a masked flag, an old eclass or dependency), fix it here with a profile entry, an eclass or a copy of the package, or report it. If you cannot finish, leave your work uncommitted; the caller saves it and takes it out of the overlay. Builds run in Portage's default /var/tmp/portage; never set PORTAGE_TMPDIR. Read build failures in Portage's own /var/tmp/portage/<category>/<package>-<version>/temp/build.log and do not copy build logs elsewhere. Put downloads, unpacked sources and checkouts in $SCRATCH/<package name>/ and nowhere else outside the overlay (not /tmp); the caller empties it. Start long builds detached with their console output sent to /dev/null and block on the process until it ends. After fixing a failed build, resume with ebuild <ebuild> compile, and when the phases pass finish with sudo ebuild <ebuild> install qmerge clean, which installs the finished work directory without another full build and then removes it; use a clean emerge only when the fix requires a fresh build. Remove the package's directory under /var/tmp/portage as soon as it is installed or you give up on it: /var/tmp/portage is RAM, and a leftover directory makes the packages after it fail their space check. Keep it only while a failure is still being fixed, so the fix can resume from the failed phase. Keep one ebuild per package: rename the old ebuild to the new version (git mv) instead of adding one beside it, unless the package is slotted and the versions are in different slots. Live 9999 ebuilds stay. Record how to find upstream versions: if a package's entry in scripts/upstream-sources is missing, wrong or could not be checked, add or fix it using the methods documented at the top of that file, and add an @group when other ebuilds in this overlay share the same pattern. Leave scripts/upstream-sources and scripts/bump-hints uncommitted; the caller commits them. Run a normal emerge -1 of each new package and a relevant smoke test, then pkgcheck scan --repo FireBurn --commits. Commit only if emerge installed successfully and checks pass, one commit per package, using git commit --only -- <package paths> so changes already staged by someone else stay out of the commit. Leave a package unchanged and report why if there is no safe bump. Do not push."
 
 # Token counts of opencode sessions in this directory since START_MS, for the log.
 agent_usage() {
@@ -580,10 +591,13 @@ clear_workdir() {
     done
 }
 
-# Unfinished work stays in the overlay for the user; it is listed at the end and
-# noted in UNFINISHED_STATE so that the next run carries on with it. Dirty
-# packages that are not listed there are someone else's and are left alone.
-UNFINISHED_STATE="$LOG_DIR/unfinished.tsv"
+# Unfinished work is noted in UNFINISHED_STATE so that the next run carries on
+# with it, and is moved out of the overlay when this one ends. Dirty packages
+# that are not listed there are someone else's and are left alone.
+mark_unfinished() {
+    forget_unfinished "$1"
+    printf '%s\t%s\n' "$1" "$RUN_DIR" >>"$UNFINISHED_STATE"
+}
 forget_unfinished() {
     [[ -f "$UNFINISHED_STATE" ]] || return 0
     awk -F'\t' -v p="$1" '$1 != p' "$UNFINISHED_STATE" >"$UNFINISHED_STATE.new"
@@ -597,9 +611,101 @@ leave_package() {
     clear_workdir "$1" save
     forget_unfinished "$1"
     package_clean "$1" && return 0
-    printf '%s\t%s\n' "$1" "$RUN_DIR" >>"$UNFINISHED_STATE"
+    mark_unfinished "$1"
     in_list "$1" "${UNFINISHED[@]}" || UNFINISHED+=("$1")
-    info "left $1 uncommitted in the overlay"
+    info "$1 is unfinished; the next run resumes it"
+}
+
+# Note what an agent changed outside the package it was given, such as a new
+# dependency or an eclass. Only package, eclass and profile paths count.
+AGENT_BEFORE=""
+note_agent_paths() {
+    [[ -n "$AGENT_BEFORE" ]] || return 0
+    comm -13 "$AGENT_BEFORE" <(dirty_paths) |
+        grep -E '^(([^/.]+-[^/]+|virtual)/[^/]+/|eclass/|profiles/)' >>"$OWN_PATHS"
+    AGENT_BEFORE=""
+}
+
+# Commit what was recorded in scripts/ for later bumps.
+commit_notes() {
+    local -a paths=()
+    [[ "$DRY_RUN" == 0 ]] || return 0
+    mapfile -t paths < <(dirty_paths | grep -E '^scripts/(upstream-sources$|bump-hints/)' |
+        grep -vxFf "$DIRTY_AT_START")
+    (( ${#paths[@]} )) || return 0
+    git add -A -- "${paths[@]}" &&
+        git commit -q --only -m "scripts: Update bump notes for $1" -- "${paths[@]}" &&
+        changed=1 && info "committed the bump notes for $1"
+}
+
+# Move this run's uncommitted work out of the overlay, one patch per package.
+# Nothing is removed until its patch is known to apply to HEAD again.
+park_unfinished() {
+    local key out f idx="$RUN_DIR/park-index"
+    local -a pkgs=("${UNFINISHED[@]}") paths live
+    [[ -n "$CURRENT_PKG" ]] && pkgs+=("$CURRENT_PKG")
+    [[ -n "${Q_CHROMIUM[*]:-}" ]] && pkgs+=("$CHROMIUM")
+    note_agent_paths
+    for f in "${pkgs[@]}"; do dirty_paths | grep -F -- "$f/" | grep "^$f/" >>"$OWN_PATHS"; done
+    dirty_paths | grep -xFf "$OWN_PATHS" | grep -vxFf "$DIRTY_AT_START" >"$RUN_DIR/park-paths"
+    [[ -s "$RUN_DIR/park-paths" ]] || return 0
+    mkdir -p "$PARK_DIR"
+    log "unfinished work moved to $PARK_DIR; the next run resumes it"
+    while read -r key; do
+        mapfile -t paths < <(awk -v k="$key" 'BEGIN { FS = "/" } ($1 "/" $2) == k' "$RUN_DIR/park-paths")
+        live=()
+        for f in "${paths[@]}"; do
+            if [[ -e "$f" || -L "$f" ]] || git cat-file -e "HEAD:$f" 2>/dev/null; then live+=("$f"); fi
+        done
+        out="$PARK_DIR/${key//\//_}.patch"
+        rm -f "$idx"
+        if (( ${#live[@]} )); then
+            if ! { GIT_INDEX_FILE="$idx" git read-tree HEAD &&
+                   GIT_INDEX_FILE="$idx" git add -A -- "${live[@]}" &&
+                   GIT_INDEX_FILE="$idx" git diff --cached --binary --no-renames HEAD >"$out" && [[ -s "$out" ]] &&
+                   GIT_INDEX_FILE="$idx" git read-tree HEAD &&
+                   GIT_INDEX_FILE="$idx" git apply --cached --check "$out"; }; then
+                echo "ERROR: could not save $key; it is left uncommitted in the overlay" >&2
+                rm -f "$out"
+                continue
+            fi
+        fi
+        git reset -q -- "${paths[@]}"
+        for f in "${paths[@]}"; do
+            if git cat-file -e "HEAD:$f" 2>/dev/null; then
+                git checkout -q HEAD -- "$f"
+            else
+                rm -f -- "$f"
+                rmdir -p --ignore-fail-on-non-empty -- "${f%/*}" 2>/dev/null
+            fi
+        done
+        [[ -z "$(unfinished_run "$key")" ]] && git cat-file -e "HEAD:$key/metadata.xml" 2>/dev/null && mark_unfinished "$key"
+        info "$key"
+    done < <(cut -d/ -f1,2 "$RUN_DIR/park-paths" | sort -u)
+    rm -f "$idx"
+}
+
+# Agents have root through sudo, and one once edited a Gentoo profile to get a
+# build through. Only a sync may change that tree, so anything else is undone.
+GENTOO_TREE="$(portageq get_repo_path / gentoo)"
+gentoo_state() { git -C "$GENTOO_TREE" status --porcelain 2>/dev/null; }
+check_gentoo_tree() {
+    local before="$1" saved="$RUN_DIR/gentoo-tree-$2.diff" f
+    [[ "$(gentoo_state)" == "$before" ]] && return 0
+    if [[ -e "$GENTOO_TREE/.git/index.lock" ]]; then
+        info "$GENTOO_TREE is being synced; not checked"
+        return 0
+    fi
+    git -C "$GENTOO_TREE" diff --binary HEAD >"$saved"
+    echo "ERROR: the agent for $2 changed $GENTOO_TREE; the change is saved in $saved" >&2
+    failed+=("$2: its agent changed $GENTOO_TREE")
+    gentoo_state | grep -vxFf <(echo "$before") | sed 's/^/         /' >&2
+    if [[ -z "$before" ]]; then
+        local -a root=(); (( EUID == 0 )) || root=( sudo -n )
+        "${root[@]}" git -c safe.directory='*' -C "$GENTOO_TREE" restore --staged --worktree --source=HEAD -- . &&
+            info "restored $GENTOO_TREE; new files, if any, are left for you to look at"
+    fi
+    return 1
 }
 
 # Scratch files and Portage work directories are removed at the start and end
@@ -623,6 +729,8 @@ cleanup() {
         find /var/tmp/portage "$HOME/portage-tmp/portage" -mindepth 2 -maxdepth 2 -type d -name '*-[0-9]*' 2>/dev/null |
             grep -Ev "$keep" | xargs -r sudo -n rm -rf
     fi
+    commit_notes "${CURRENT_PKG:-this run}"
+    park_unfinished
     find "$BUMP_WORK/runs" -mindepth 1 -maxdepth 1 -mtime +30 -exec rm -rf {} + 2>/dev/null
 }
 trap cleanup EXIT
@@ -692,6 +800,9 @@ run_agent() {
     alog="$RUN_DIR/agent-${label//\//_}.log"
     session="ses_bump${RUN_ID//[^0-9]/}${label//[^A-Za-z0-9]/}"
     before="$(portage_jobs)"
+    local tree; tree="$(gentoo_state)"
+    AGENT_BEFORE="$RUN_DIR/dirty-before-${label//\//_}"
+    dirty_paths >"$AGENT_BEFORE"
     start=$EPOCHREALTIME
     start_ms=$(date +%s%3N)
     info "agent started; transcript: $alog"
@@ -720,6 +831,8 @@ run_agent() {
     done
     heartbeat_stop
     AGENT_SESSION=""
+    note_agent_paths
+    check_gentoo_tree "$tree" "${label//\//_}"
     record "$label" agent "$start" "$rc" "$(agent_usage "$start_ms")"
     printf '   %s  agent          %ss  %s\n' "$( ((rc)) && echo FAIL || echo ok )" \
         "$(elapsed "$start")" "$(agent_usage "$start_ms")"
@@ -1245,6 +1358,25 @@ extra_ebuilds() {
 }
 
 # --- main -----------------------------------------------------------------
+# Put back what earlier runs could not finish.
+for p in "$PARK_DIR"/*.patch; do
+    [[ -e "$p" ]] || continue
+    if [[ "$DRY_RUN" == 1 ]]; then
+        info "unfinished work to resume: $p"
+    elif git apply --index "$p" 2>"$RUN_DIR/unpark.err"; then
+        git apply --numstat -z "$p" | tr '\0' '\n' | cut -f3 >>"$OWN_PATHS"
+        mv "$p" "$RUN_DIR/"
+        info "resuming unfinished work from ${p##*/}"
+    else
+        mv "$p" "$p.stale"
+        echo "ERROR: unfinished work no longer applies; starting afresh, it is kept in $p.stale" >&2
+    fi
+done
+if [[ -s "$OWN_PATHS" ]]; then
+    git diff --cached --binary --no-renames >"$STAGED"
+    RESTORED=0
+fi
+
 START_HEAD="$(git rev-parse HEAD)"
 changed=0
 [[ "$DRY_RUN" == 0 ]] && sudo -n find "$SCRATCH" -mindepth 1 -maxdepth 1 -exec rm -rf {} + 2>/dev/null
@@ -1430,6 +1562,7 @@ process_row() {
     IDX=$((IDX + 1))
     log "[$IDX/$TOTAL] $pkg: $status${new:+ $old -> $new}"
     CURRENT_PKG="$pkg"
+    [[ "$DRY_RUN" == 0 ]] && mark_unfinished "$pkg"
     case "$status" in
         agent)
             if [[ "$pkg" == www-client/chromium ]]; then
@@ -1440,7 +1573,7 @@ process_row() {
         retry)
             bump_agent "$pkg" "$old" "$new" "$note" ;;
         resume)
-            bump_agent "$pkg" "$old" "" "an earlier run left this bump unfinished and uncommitted in the overlay; keep that work and finish it, including any new packages it added (git status). Its transcripts are $note/agent-${pkg//\//_}*.log and, if the build failed, its log is $note/build-${pkg//\//_}.log" ;;
+            bump_agent "$pkg" "$old" "" "an earlier run did not finish this bump; its uncommitted work is back in the overlay; keep that work and finish it, including any new packages it added (git status). Its transcripts are $note/agent-${pkg//\//_}*.log and, if the build failed, its log is $note/build-${pkg//\//_}.log" ;;
         error)
             bump_agent "$pkg" "$old" "" "the upstream version lookup '$source' failed ($note); fix its scripts/upstream-sources entry" ;;
         newer)
@@ -1448,6 +1581,8 @@ process_row() {
                 local url; url="$(readiness_url "$pkg" "$new")"
                 if [[ -n "$url" && "$(http_code "$url")" != 2* ]]; then
                     info "skip $pkg: $new artifact not available yet"
+                    CURRENT_PKG=""
+                    [[ "$DRY_RUN" == 0 ]] && forget_unfinished "$pkg"
                     return 1
                 fi
                 bump_simple "$pkg" "$old" "$new"
@@ -1460,6 +1595,10 @@ process_row() {
     esac
     rc=$?
     CURRENT_PKG=""
+    if [[ "$DRY_RUN" == 0 ]]; then
+        commit_notes "$pkg"
+        package_clean "$pkg" && forget_unfinished "$pkg"
+    fi
     record "$pkg" total "$start" "$rc" "$status $old${new:+ -> $new}"
     case "$rc" in
         0) changed=1; [[ "$DRY_RUN" == 0 ]] && forget_unfinished "$pkg"; results+=("$([[ "$DRY_RUN" == 1 ]] && echo would-bump || echo bumped)  $pkg ${new:+$old -> $new}"); push_commits ;;
@@ -1492,6 +1631,7 @@ rebuild_replaced() {
             2) failed+=("$pkg-9999"); results+=("FAILED  $pkg-9999 rebuild") ;;
         esac
         CURRENT_PKG=""
+        commit_notes "$pkg"
         if [[ -n "$(git log --format=%h "$head..HEAD" -- "$pkg")" ]]; then
             changed=1
             push_commits
@@ -1522,6 +1662,7 @@ for group in "${!GROUP_PKGS[@]}"; do
     log "[$IDX/$TOTAL] $group -> ${GROUP_VER[$group]} (${#members[@]} packages)"
     before=$(git rev-parse HEAD)
     bump_group "$group" "${GROUP_VER[$group]}" "${members[@]}"
+    commit_notes "$group"
     record "$group" total "$start" 0 "${#members[@]} packages -> ${GROUP_VER[$group]}"
     [[ "$(git rev-parse HEAD)" != "$before" ]] && { results+=("bumped  $group -> ${GROUP_VER[$group]}"); push_commits; }
 done
@@ -1555,9 +1696,9 @@ if (( ${#inferred[@]} )); then
     log "inferred sources; add these to scripts/upstream-sources"
     for line in "${inferred[@]}"; do info "$line"; done
 fi
-if ! git diff --quiet -- scripts/upstream-sources; then
-    log "scripts/upstream-sources was updated; review and commit it"
-    git --no-pager diff -- scripts/upstream-sources
+if ! git diff --quiet "$START_HEAD" HEAD -- scripts/upstream-sources; then
+    log "scripts/upstream-sources was updated"
+    git --no-pager diff "$START_HEAD" HEAD -- scripts/upstream-sources
 fi
 
 if (( ${#results[@]} )); then
@@ -1571,7 +1712,7 @@ if (( ${#HANDOFF[@]} )); then
 fi
 
 if (( ${#UNFINISHED[@]} )); then
-    log "left uncommitted in $PWD"
+    log "unfinished"
     for pkg in "${UNFINISHED[@]}"; do info "$pkg"; done
 fi
 
