@@ -89,18 +89,16 @@ BDEPEND="
 	vulkan? ( media-libs/shaderc )
 "
 
+# 0006 and 0007 are upstream now (70aa035, b6f8f93); the shared 0003 no
+# longer applies to upstream HEAD, so the 9999 copy is rebased onto it.
 PATCHES=(
-	"${FILESDIR}/0003-model-loader-dequantize-int8-tensorwise-when-converting.patch"
-	"${FILESDIR}/0006-webp-encode-h.patch"
+	"${FILESDIR}/9999/0003-model-loader-dequantize-int8-tensorwise-when-converting.patch"
+	"${FILESDIR}/9999/0009-ggml-vulkan-shaderc-host-compiler.patch"
 )
 # 0004 is written for the pinned ggml, not the submodule master uses.
 if [[ ${PV} != 9999 ]]; then
 	PATCHES+=(
 		"${FILESDIR}/0004-vulkan-fa-cm1-shift-last-partial-kv-block.patch"
-	)
-else
-	PATCHES+=(
-		"${FILESDIR}/0007-ffmpeg-process-include-exception.patch"
 	)
 fi
 
@@ -134,6 +132,10 @@ src_prepare() {
 
 	sed -i -e "s/if(GIT_EXE)/if(NOT DEFINED SDCPP_BUILD_VERSION AND GIT_EXE)/" \
 		CMakeLists.txt || die
+
+	# hipcc compiles every .cpp as HIP, emitting the vae_tile_ops global into
+	# the device image, which cannot reference the host-only tile-op functions.
+	use hip && PATCHES+=( "${FILESDIR}/0008-vulkan-vae-tile-ops-host-accessor.patch" )
 
 	cmake_src_prepare
 }

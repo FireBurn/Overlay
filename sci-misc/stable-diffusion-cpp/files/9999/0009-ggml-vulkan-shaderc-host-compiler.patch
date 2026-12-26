@@ -1,0 +1,38 @@
+Subject: [PATCH] ggml-vulkan: build shaderc with the host compiler under hipcc
+
+SPIRV-Tools and GLSLang are host-only. With hipcc as CMAKE_CXX_COMPILER,
+clang parses operator<<<T> template specializations in hex_float.h as
+kernel launches and fails to build. Swap hipcc for the host compiler when
+configuring the shaderc ExternalProject.
+
+---
+diff --git a/ggml/src/ggml-vulkan/cmake/shaderc.cmake b/ggml/src/ggml-vulkan/cmake/shaderc.cmake
+index d5b93624..4039a86a 100644
+--- a/ggml/src/ggml-vulkan/cmake/shaderc.cmake
++++ b/ggml/src/ggml-vulkan/cmake/shaderc.cmake
+@@ -16,6 +16,25 @@ function(ggml_vk_add_shaderc)
+     # Toolchain files list the variables that nested builds need in CMAKE_TRY_COMPILE_PLATFORM_VARIABLES, such as ANDROID_STL or VCPKG_TARGET_TRIPLET.
+     list(APPEND settings ${CMAKE_TRY_COMPILE_PLATFORM_VARIABLES} CMAKE_FIND_ROOT_PATH CMAKE_FIND_ROOT_PATH_MODE_PROGRAM
+         CMAKE_FIND_ROOT_PATH_MODE_LIBRARY CMAKE_FIND_ROOT_PATH_MODE_INCLUDE CMAKE_FIND_ROOT_PATH_MODE_PACKAGE)
++    # SPIRV-Tools/GLSLang are host-only; hipcc parses operator<<<T> template
++    # specializations (e.g. in hex_float.h) as kernel launches and fails.
++    foreach(lang IN ITEMS C CXX)
++        if(CMAKE_${lang}_COMPILER MATCHES "hipcc$")
++            if(lang STREQUAL "CXX")
++                find_program(GGML_HOST_CXX_COMPILER NAMES clang++ c++)
++            else()
++                find_program(GGML_HOST_C_COMPILER NAMES clang cc)
++            endif()
++            if(GGML_HOST_${lang}_COMPILER)
++                set(CMAKE_${lang}_COMPILER ${GGML_HOST_${lang}_COMPILER} CACHE FILEPATH "" FORCE)
++                # A directory-scope normal variable shadows the cache entry.
++                set(CMAKE_${lang}_COMPILER ${GGML_HOST_${lang}_COMPILER})
++                # gentoo_toolchain.cmake re-sets the compilers to hipcc when
++                # loaded by project(), after the -C cache file.
++                list(REMOVE_ITEM settings CMAKE_TOOLCHAIN_FILE)
++            endif()
++        endif()
++    endforeach()
+     foreach(lang IN ITEMS C CXX)
+         list(APPEND settings CMAKE_${lang}_COMPILER CMAKE_${lang}_COMPILER_TARGET CMAKE_${lang}_COMPILER_EXTERNAL_TOOLCHAIN
+             CMAKE_${lang}_COMPILER_LAUNCHER)
