@@ -3,12 +3,12 @@
 
 EAPI=8
 
-PYTHON_COMPAT=( python3_{11..14} )
-inherit cmake git-r3 python-any-r1
+PYTHON_COMPAT=( python3_{12..15} )
+inherit cmake git-r3 python-single-r1
 
 EGIT_REPO_URI="https://github.com/FireBurn/Q2RTX.git"
 EGIT_SUBMODULES=( '-*' 'extern/stb' 'extern/tinyobjloader-c' 'extern/UniversalScalers-Vulkan' )
-RELEASE_VER="1.8.0"
+RELEASE_VER="1.8.1"
 
 DESCRIPTION="NVIDIA's implementation of RTX ray-tracing in Quake II"
 HOMEPAGE="https://github.com/NVIDIA/Q2RTX"
@@ -20,12 +20,13 @@ LICENSE="GPL-2 MIT all-rights-reserved"
 SLOT="0"
 KEYWORDS="~amd64"
 IUSE="+universal-scalers"
+REQUIRED_USE="${PYTHON_REQUIRED_USE}"
 RESTRICT="bindist mirror"
 
 DEPEND="
 	dev-util/vulkan-headers
 	media-libs/vulkan-loader
-	media-libs/libsdl2
+	>=media-libs/libsdl3-3.2.12[opengl,vulkan]
 	media-libs/openal
 	net-misc/curl
 	virtual/zlib
@@ -35,12 +36,14 @@ BDEPEND="
 	${PYTHON_DEPS}
 	app-arch/7zip
 	dev-util/glslang
-	dev-util/spirv-tools
-	universal-scalers? ( media-libs/shaderc )
 "
 
 RDEPEND="
 	${DEPEND}
+	universal-scalers? (
+		${PYTHON_DEPS}
+		dev-util/glslang
+	)
 "
 
 src_unpack() {
@@ -79,7 +82,7 @@ src_configure() {
 		-DUSE_SYSTEM_ZLIB=ON
 		-DUSE_SYSTEM_OPENAL=ON
 		-DUSE_SYSTEM_CURL=ON
-		-DUSE_SYSTEM_SDL2=ON
+		-DUSE_SYSTEM_SDL3=ON
 	)
 	cmake_src_configure
 }
@@ -107,10 +110,9 @@ pkg_postinst() {
 	elog "On first launch, choose the retail import prompt or copy them to:"
 	elog "  \${XDG_DATA_HOME:-\${HOME}/.local/share}/quake2rtx/baseq2"
 	if use universal-scalers; then
-		elog "UniversalScalers-Vulkan v2.0.0 is enabled (flt_upscaler string keys):"
-		elog "  - auto, fsr4, fsr3, xess, dlss, sgsr2, nis, off"
-		elog "  - DLSS 5 Neural Rendering (flt_dlss_nr) & FSR3 Frame Generation (flt_frame_generation)"
-		elog "  - Optional runtime shader/model blobs can be placed under ~/.local/share/quake2rtx/baseq2/:"
-		elog "    fsr4_shaders/, xess/, dlss_models/"
+		elog "The files for FSR 4, XeSS and DLSS, including frame generation, are downloaded"
+		elog "from AMD, Intel and NVIDIA and prepared on the first start."
+		elog "Set flt_fetch_models 0 to prevent this."
+		elog "DLSS 5 needs your own nvngx_dlssnr.dll."
 	fi
 }
