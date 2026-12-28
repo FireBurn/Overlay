@@ -5,6 +5,9 @@ EAPI=8
 
 CRATES="
 	adler2@2.0.1
+	agent-client-protocol-derive@5.9.0
+	agent-client-protocol-schema@1.25.0
+	agent-client-protocol@5.9.0
 	aho-corasick@1.1.5
 	android_system_properties@0.1.6
 	anstream@1.0.0
@@ -89,9 +92,9 @@ CRATES="
 	concurrent-queue@2.5.0
 	config@0.15.27
 	const-oid@0.10.2
+	convert_case@0.10.0
 	core-foundation-sys@0.8.7
 	core-foundation@0.10.1
-	core-foundation@0.9.4
 	cpufeatures@0.2.17
 	cpufeatures@0.3.1
 	crc32fast@1.5.3
@@ -109,6 +112,8 @@ CRATES="
 	defmt@1.2.0
 	der-parser@10.0.0
 	deranged@0.5.9
+	derive_more-impl@2.1.1
+	derive_more@2.1.1
 	digest@0.10.7
 	digest@0.11.3
 	displaydoc@0.2.7
@@ -119,16 +124,20 @@ CRATES="
 	email_address@0.2.9
 	equivalent@1.0.3
 	errno@0.3.14
+	escape8259@0.5.4
 	event-listener-strategy@0.5.4
 	event-listener@2.5.3
 	event-listener@5.4.2
 	fastrand@2.5.0
 	find-msvc-tools@0.1.15
+	fixedbitset@0.5.9
 	flate2@1.1.11
 	fnv@1.0.7
+	foldhash@0.2.0
 	form_urlencoded@1.2.3
 	fs_extra@1.3.0
 	futures-channel@0.3.34
+	futures-concurrency@7.7.1
 	futures-core@0.3.34
 	futures-executor@0.3.34
 	futures-io@0.3.34
@@ -169,9 +178,9 @@ CRATES="
 	hybrid-array@0.4.15
 	hyper-rustls@0.24.2
 	hyper-rustls@0.27.10
-	hyper-util@0.1.21
+	hyper-util@0.1.22
 	hyper@0.14.32
-	hyper@1.12.0
+	hyper@1.13.1
 	iana-time-zone-haiku@0.1.2
 	iana-time-zone@0.1.65
 	icu_collections@2.4.0
@@ -208,11 +217,12 @@ CRATES="
 	lazy_static@1.5.1
 	lazycell@1.3.0
 	lettre@0.11.26
-	libc@0.2.191
+	libc@0.2.192
 	libloading@0.8.9
 	libsql-ffi@0.10.0
 	libsql-sys@0.10.0
 	libsql@0.10.0
+	libtest-mimic@0.8.2
 	linux-raw-sys@0.12.1
 	linux-raw-sys@0.4.15
 	litemap@0.8.3
@@ -227,7 +237,7 @@ CRATES="
 	mime_guess@2.0.5
 	minimal-lexical@0.2.1
 	miniz_oxide@0.9.1
-	mio@1.2.4
+	mio@1.2.6
 	nom@7.1.3
 	nom@8.0.0
 	nu-ansi-term@0.50.3
@@ -243,6 +253,7 @@ CRATES="
 	parking@2.2.1
 	parking_lot@0.12.5
 	parking_lot_core@0.9.12
+	pastey@0.2.3
 	pathdiff@0.2.3
 	peeking_take_while@0.1.2
 	pem@4.0.0
@@ -285,12 +296,13 @@ CRATES="
 	regex@1.13.2
 	reqwest@0.13.5
 	ring@0.17.14
+	rmcp@3.16.0
 	rustc-hash@1.1.0
 	rustc-hash@2.1.3
 	rustc_version@0.4.1
 	rusticata-macros@4.1.0
 	rustix@0.38.44
-	rustix@1.1.6
+	rustix@1.1.7
 	rustls-native-certs@0.8.5
 	rustls-pki-types@1.15.1
 	rustls-platform-verifier-android@0.2.0
@@ -305,6 +317,7 @@ CRATES="
 	schannel@0.1.30
 	schemars@0.9.0
 	schemars@1.2.3
+	schemars_derive@1.2.3
 	scopeguard@1.2.0
 	sct@0.7.1
 	security-framework-sys@2.17.0
@@ -313,6 +326,7 @@ CRATES="
 	serde@1.0.230
 	serde_core@1.0.230
 	serde_derive@1.0.230
+	serde_derive_internals@0.30.0
 	serde_json@1.0.157
 	serde_path_to_error@0.1.20
 	serde_spanned@1.1.3
@@ -335,9 +349,12 @@ CRATES="
 	smallvec@1.16.4
 	socket2@0.5.10
 	socket2@0.6.5
+	sse-stream@0.2.6
 	stable_deref_trait@1.2.1
 	streaming-iterator@0.1.9
 	strsim@0.11.1
+	strum@0.28.0
+	strum_macros@0.28.0
 	subtle@2.6.1
 	syn@2.0.119
 	syn@3.0.10
@@ -345,7 +362,7 @@ CRATES="
 	synstructure@0.13.2
 	synstructure@0.14.0
 	system-configuration-sys@0.6.0
-	system-configuration@0.7.0
+	system-configuration@0.8.0
 	tempfile@3.27.0
 	termcolor@1.4.1
 	terminfo@0.9.0
@@ -364,7 +381,7 @@ CRATES="
 	tokio-rustls@0.26.6
 	tokio-stream@0.1.19
 	tokio-util@0.7.20
-	tokio@1.54.2
+	tokio@1.55.0
 	toml@1.2.3+spec-1.1.0
 	toml_datetime@1.1.3+spec-1.1.0
 	toml_parser@1.1.7+spec-1.1.0
@@ -385,7 +402,11 @@ CRATES="
 	try-lock@0.2.5
 	typenum@1.20.1
 	unicase@2.10.0
+	unicode-general-category@1.1.0
 	unicode-ident@1.0.27
+	unicode-normalization@0.1.26
+	unicode-segmentation@1.14.0
+	unicode-xid@0.2.6
 	untrusted@0.7.1
 	untrusted@0.9.0
 	url@2.5.9
@@ -405,6 +426,7 @@ CRATES="
 	wasm-bindgen-macro@0.2.129
 	wasm-bindgen-shared@0.2.129
 	wasm-bindgen@0.2.129
+	wasm-streams@0.5.0
 	web-sys@0.3.106
 	web-time@1.1.0
 	webpki-root-certs@1.0.11
@@ -414,6 +436,7 @@ CRATES="
 	windows-core@0.62.2
 	windows-implement@0.60.2
 	windows-interface@0.59.3
+	windows-link@0.101.0
 	windows-link@0.2.1
 	windows-registry@0.6.1
 	windows-result@0.4.1
