@@ -3,74 +3,65 @@
 @@ -35,7 +35,7 @@
  // shaders
  void ggml_vk_destroy_pipeline(vk::Device& device, vk_pipeline& pipeline);
- vk_fa_tuning_params get_fa_tuning_params(const vk_device& device, uint32_t hsk, uint32_t hsv, uint32_t n_rows, uint32_t n_kv, ggml_type k_type, ggml_type v_type, bool f32acc);
--vk_fa_pipeline_state get_fa_pipeline_state(const vk_device& device, const vk_fa_tuning_params& params, uint32_t hsk, uint32_t hsv, bool aligned, bool f32acc, bool use_mask, bool use_mask_opt, bool use_logit_softcap, bool use_sparse, ggml_type k_type, ggml_type v_type);
-+vk_fa_pipeline_state get_fa_pipeline_state(const vk_device& device, const vk_fa_tuning_params& params, uint32_t hsk, uint32_t hsv, bool aligned, bool f32acc, bool use_mask, bool use_mask_opt, bool use_logit_softcap, bool use_sparse, ggml_type k_type, ggml_type v_type, bool use_kv_tail_shift = false);
+ vk_fa_tuning_params get_fa_tuning_params(const vk_device& device, uint32_t hsk, uint32_t hsv, uint32_t n_rows, uint32_t n_kv, uint32_t n_kv_heads, ggml_type k_type, ggml_type v_type, bool f32acc, uint32_t qk_ratio, bool kv_rows, bool allow_flip = true);
+-vk_fa_pipeline_state get_fa_pipeline_state(const vk_device& device, const vk_fa_tuning_params& params, uint32_t hsk, uint32_t hsv, bool aligned, bool f32acc, bool use_mask, bool use_mask_opt, bool use_logit_softcap, bool use_sparse, bool use_kv_rows, ggml_type k_type, ggml_type v_type, uint32_t bias_bins, uint32_t gqa_tok);
++vk_fa_pipeline_state get_fa_pipeline_state(const vk_device& device, const vk_fa_tuning_params& params, uint32_t hsk, uint32_t hsv, bool aligned, bool f32acc, bool use_mask, bool use_mask_opt, bool use_logit_softcap, bool use_sparse, bool use_kv_rows, ggml_type k_type, ggml_type v_type, uint32_t bias_bins, uint32_t gqa_tok, bool use_kv_tail_shift = false);
  uint32_t get_subgroup_size(const std::string &pipeline_name, const vk_device_architecture &arch);
  void ggml_vk_load_shaders(vk_device& device, vk_pipeline requested = nullptr);
  bool ggml_vk_flash_attn_scalar_shmem_support(const vk_device& device, const vk_fa_tuning_params& params, uint32_t hsk, uint32_t hsv, bool f32acc, ggml_type k_type, ggml_type v_type);
 --- a/ggml/src/ggml-vulkan/ggml-vulkan.cpp
 +++ b/ggml/src/ggml-vulkan/ggml-vulkan.cpp
-@@ -1412,7 +1412,8 @@
- }
+@@ -1576,7 +1576,7 @@
  
  vk_fa_pipeline_state get_fa_pipeline_state(const vk_device& device, const vk_fa_tuning_params& params, uint32_t hsk, uint32_t hsv, bool aligned, bool f32acc,
--                                                  bool use_mask, bool use_mask_opt, bool use_logit_softcap, bool use_sparse, ggml_type k_type, ggml_type v_type) {
-+                                                  bool use_mask, bool use_mask_opt, bool use_logit_softcap, bool use_sparse, ggml_type k_type, ggml_type v_type,
-+                                                  bool use_kv_tail_shift) {
+                                                   bool use_mask, bool use_mask_opt, bool use_logit_softcap, bool use_sparse, bool use_kv_rows, ggml_type k_type, ggml_type v_type,
+-                                                  uint32_t bias_bins, uint32_t gqa_tok) {
++                                                  uint32_t bias_bins, uint32_t gqa_tok, bool use_kv_tail_shift) {
      const bool old_amd_windows = device->vendor_id == VK_VENDOR_ID_AMD && device->driver_id == vk::DriverId::eAmdProprietary &&
                                   (device->architecture == AMD_GCN || device->architecture == AMD_RDNA1 || device->architecture == AMD_RDNA2);
  
-@@ -1420,7 +1421,8 @@
-                      (use_mask          ? 2 : 0) |
-                      (use_logit_softcap ? 4 : 0) |
-                      (old_amd_windows   ? 8 : 0) |
--                     (use_sparse        ? 16 : 0);
-+                     (use_sparse        ? 16 : 0) |
-+                     (use_kv_tail_shift ? 32 : 0);
+@@ -1588,7 +1588,8 @@
+                      (params.q_in_regs  ? 32 : 0) |
+                      (params.flip       ? 64 : 0) |
+                      (params.flip_direct ? 128 : 0) |
+-                     (use_kv_rows       ? 512 : 0);
++                     (use_kv_rows       ? 512 : 0) |
++                     (use_kv_tail_shift ? 8192 : 0);
  
      const uint32_t subgroup_size = params.disable_subgroups ? 0 : params.subgroup_size;
  
-@@ -8698,6 +8700,8 @@
-     bool aligned = (KV % alignment) == 0 && (q_stride_eff & 7) == 0 &&
-                    (cm2_decode_k || (k_stride & 7) == 0) && (cm2_decode_v || (v_stride & 7) == 0);
- 
-+    const bool strides_aligned = (q_stride_eff & 7) == 0 && (k_stride & 7) == 0 && (v_stride & 7) == 0;
-+
-     // Need to use the coopmat2 variant that clamps loads when HSK/HSV aren't sufficiently aligned.
-     if (((HSK | HSV) % 16) != 0 && tuning_params.path == FA_COOPMAT2) {
-         aligned = false;
-@@ -8706,8 +8710,15 @@
-     // Only use mask opt when the mask is fairly large. This hasn't been tuned extensively.
-     bool use_mask_opt = mask && !use_sparse && nem1 >= 32 && nem0 * nem1 > 32768 && nem0 >= tuning_params.block_cols * 16
+@@ -10516,9 +10517,16 @@
+     bool use_mask_opt = mask && !use_sparse && (nem1 >= 32 || use_kv_rows) && (gqa_ratio == 1 || neq1 <= tuning_params.block_rows)
+                         && nem0 * nem1 > 32768 && nem0 >= tuning_params.block_cols * 16
                          && (ctx->device->architecture != vk_device_architecture::AMD_GCN || HSK > 256 || HSV > 256);
 +    // KV not a multiple of Bc: coopmat1 loads the last block as chunks that end at KV instead of staging every block
++    const bool strides_aligned = (q_stride_eff & 7) == 0 && (k_stride & 7) == 0 && (v_stride & 7) == 0;
 +    const bool use_kv_tail_shift = !aligned && strides_aligned && KV >= 16 &&
 +                                   tuning_params.path == FA_COOPMAT1 && !tuning_params.shmem_staging &&
-+                                   !use_sparse &&
++                                   !use_sparse && !use_kv_rows &&
 +                                   k_type_eff == GGML_TYPE_F16 && v_type_eff == GGML_TYPE_F16 &&
 +                                   HSK % 16 == 0 && HSV % 16 == 0;
      vk_fa_pipeline_state fa_pipeline_state = get_fa_pipeline_state(ctx->device, tuning_params, HSK, HSV, aligned, f32acc,
--                                                                   mask != nullptr, use_mask_opt, logit_softcap != 0, use_sparse, k_type_eff, v_type_eff);
-+                                                                   mask != nullptr, use_mask_opt, logit_softcap != 0, use_sparse, k_type_eff, v_type_eff,
-+                                                                   use_kv_tail_shift);
- 
-     if (affine != nullptr) {
-         fa_pipeline_state.flags |= 64;
+                                                                    mask != nullptr, use_mask_opt, logit_softcap != 0, use_sparse, use_kv_rows, k_type_eff, v_type_eff,
+-                                                                   bias_bins, gqa_tok);
++                                                                   bias_bins, gqa_tok, use_kv_tail_shift);
+     // GQA rows share one index row, the per-element bias is cheaper there
+     if (bias_bins && gqa_ratio == 1 && !use_kv_rows && tuning_params.path == FA_COOPMAT2 &&
+         ggml_vk_flash_attn_cm2_bias_stage_shmem_support(ctx->device, tuning_params, f32acc)) {
 --- a/ggml/src/ggml-vulkan/vulkan-shaders/flash_attn_base.glsl
 +++ b/ggml/src/ggml-vulkan/vulkan-shaders/flash_attn_base.glsl
-@@ -26,6 +26,8 @@
+@@ -30,6 +30,8 @@
  const bool OLD_AMD_WINDOWS = (Flags & 8) != 0;
  // Sparse: gather binding-7 indices instead of scanning [0,KV); p.split_kv = n_kv_max.
  const bool USE_SPARSE      = (Flags & 16) != 0;
 +// KV not a multiple of Bc: cm1 loads the last block as chunks that end at KV instead of staging it.
-+const bool KV_TAIL_SHIFT   = (Flags & 32) != 0;
- 
- // Round up head sizes to a multiple of 16, for coopmat1/coopmat2 paths
- const uint32_t HSK_pad = (HSK + 15) & ~15;
++const bool KV_TAIL_SHIFT   = (Flags & 8192) != 0;
+ const bool Q_IN_REGS       = (Flags & 32) != 0;
+ // coopmat1: subgroups own Q rows, O in coopmat accumulators. K/V staged in LDS, or loaded from global memory with FLIP_DIRECT.
+ const bool FLIP            = (Flags & 64) != 0;
 --- a/ggml/src/ggml-vulkan/vulkan-shaders/flash_attn_cm1.comp
 +++ b/ggml/src/ggml-vulkan/vulkan-shaders/flash_attn_cm1.comp
-@@ -62,6 +62,37 @@
+@@ -65,6 +65,48 @@
  
  shared ACC_TYPE slope[Br];
  
@@ -105,13 +96,24 @@
 +    return fa_kv_index(lin, kv_col);
 +}
 +
- void main() {
- #ifdef NEEDS_INIT_IQ_SHMEM
-     if (fa_type_needs_shmem(FaTypeK) || fa_type_needs_shmem(FaTypeV)) {
-@@ -152,6 +183,10 @@
++// fa_mask_index with the tail-block shift applied; identical to fa_mask_index when KV_TAIL_SHIFT is off.
++bool fa_mask_index_ts(uint lin, out uint mask_col) {
++    if (KV_TAIL_SHIFT) {
++        const uint j = lin / Bc;
++        const uint col = lin % Bc;
++        mask_col = kv_col_row(j, col, true);
++        return kv_col_valid(j, col, true);
++    }
++    return fa_mask_index(lin, mask_col);
++}
++
+ // row-tiled builds stage the PV result through sfsh
+ const uint32_t osh_stride = row_split * MatBr / 4;
+ shared O_TYPEV4 pvsh[q_tiles > 1 ? 2 : Br * osh_stride];
+@@ -238,6 +280,10 @@
  
      [[dont_unroll]]
-     for (uint32_t j = start_j; j < end_j; ++j) {
+     for (uint32_t j = start_j; j < end_j; j += j_step) {
 +        // The tail block (KV not a multiple of Bc) loads shifted chunks ending at KV;
 +        // all other blocks are fully in range and need no bounds check.
 +        const bool kv_bounds = KV_bounds_check && (!KV_TAIL_SHIFT || (j + 1) * Bc > KV);
@@ -119,16 +121,16 @@
  
          [[unroll]] for (uint32_t idx = 0; idx < mask_cache.length(); ++idx) {
              mask_cache[idx] = f16vec4(0);
-@@ -177,7 +212,7 @@
+@@ -263,7 +309,7 @@
                      uint32_t r = (idx + tid) % (Br / 4);
                      if (idx + tid < Bc * Br / 4 || idx + gl_WorkGroupSize.x <= Bc * Br / 4) {
-                         uint32_t kcol;
--                        bool kv_active = fa_kv_index(j * Bc + c, kcol);
-+                        bool kv_active = fa_kv_index_ts(j * Bc + c, kcol);
-                         if (kv_active) {
-                             f16vec4 m;
-                             if (USE_SPARSE) {
-@@ -186,25 +221,25 @@
+                         uint32_t mcol;
+-                        bool m_active = fa_mask_index(j * Bc + c, mcol);
++                        bool m_active = fa_mask_index_ts(j * Bc + c, mcol);
+                         if (USE_BIAS && m_active && p.gqa_ratio > 1 && GQA_TOK == 1 && mask_opt_bits != MASK_OPT_ALL_ZERO) {
+                             // GQA, one token per tile: the rows share one mask value and one bias index
+                             uint32_t bq, bh0;
+@@ -296,25 +342,25 @@
                                  m = f16vec4(mv);
                                  max_mask = max(max_mask, float(mv));
                              } else if (!nem1_bounds_check || i * Br + r * 4 + 3 < p.nem1) {
@@ -136,53 +138,53 @@
 -                                            data_m[m_offset + (i * Br + r * 4 + 1) * m_stride + (j * Bc + c)],
 -                                            data_m[m_offset + (i * Br + r * 4 + 2) * m_stride + (j * Bc + c)],
 -                                            data_m[m_offset + (i * Br + r * 4 + 3) * m_stride + (j * Bc + c)]);
-+                                m = f16vec4(data_m[m_offset + (i * Br + r * 4    ) * m_stride + kcol],
-+                                            data_m[m_offset + (i * Br + r * 4 + 1) * m_stride + kcol],
-+                                            data_m[m_offset + (i * Br + r * 4 + 2) * m_stride + kcol],
-+                                            data_m[m_offset + (i * Br + r * 4 + 3) * m_stride + kcol]);
++                                m = f16vec4(data_m[m_offset + (i * Br + r * 4) * m_stride + mcol],
++                                            data_m[m_offset + (i * Br + r * 4 + 1) * m_stride + mcol],
++                                            data_m[m_offset + (i * Br + r * 4 + 2) * m_stride + mcol],
++                                            data_m[m_offset + (i * Br + r * 4 + 3) * m_stride + mcol]);
                                  max_mask = max(max(max(max(max_mask, float(m[0])), float(m[1])), float(m[2])), float(m[3]));
                              } else if (i * Br + r * 4 + 2 < p.nem1) {
 -                                m = f16vec4(data_m[m_offset + (i * Br + r * 4    ) * m_stride + (j * Bc + c)],
 -                                            data_m[m_offset + (i * Br + r * 4 + 1) * m_stride + (j * Bc + c)],
 -                                            data_m[m_offset + (i * Br + r * 4 + 2) * m_stride + (j * Bc + c)],
-+                                m = f16vec4(data_m[m_offset + (i * Br + r * 4    ) * m_stride + kcol],
-+                                            data_m[m_offset + (i * Br + r * 4 + 1) * m_stride + kcol],
-+                                            data_m[m_offset + (i * Br + r * 4 + 2) * m_stride + kcol],
++                                m = f16vec4(data_m[m_offset + (i * Br + r * 4) * m_stride + mcol],
++                                            data_m[m_offset + (i * Br + r * 4 + 1) * m_stride + mcol],
++                                            data_m[m_offset + (i * Br + r * 4 + 2) * m_stride + mcol],
                                              0.0);
                                  max_mask = max(max(max(max_mask, float(m[0])), float(m[1])), float(m[2]));
                              } else if (i * Br + r * 4 + 1 < p.nem1) {
 -                                m = f16vec4(data_m[m_offset + (i * Br + r * 4    ) * m_stride + (j * Bc + c)],
 -                                            data_m[m_offset + (i * Br + r * 4 + 1) * m_stride + (j * Bc + c)],
-+                                m = f16vec4(data_m[m_offset + (i * Br + r * 4    ) * m_stride + kcol],
-+                                            data_m[m_offset + (i * Br + r * 4 + 1) * m_stride + kcol],
++                                m = f16vec4(data_m[m_offset + (i * Br + r * 4) * m_stride + mcol],
++                                            data_m[m_offset + (i * Br + r * 4 + 1) * m_stride + mcol],
                                              0.0,
                                              0.0);
                                  max_mask = max(max(max_mask, float(m[0])), float(m[1]));
                              } else if (i * Br + r * 4 < p.nem1) {
 -                                m = f16vec4(data_m[m_offset + (i * Br + r * 4    ) * m_stride + (j * Bc + c)],
-+                                m = f16vec4(data_m[m_offset + (i * Br + r * 4    ) * m_stride + kcol],
++                                m = f16vec4(data_m[m_offset + (i * Br + r * 4) * m_stride + mcol],
                                              0.0,
                                              0.0,
                                              0.0);
-@@ -277,7 +312,7 @@
+@@ -420,7 +466,7 @@
              if (SHMEM_STAGING == 0) {
              // For quants we always need to dequant into kvsh; for f16/bf16 we can load
              // directly from global memory when alignment / bounds allow it.
--            const bool stage_k = USE_DECODE_K || KV_bounds_check || USE_SPARSE || d * 16 + 16 > HSK;
-+            const bool stage_k = USE_DECODE_K || (kv_bounds && !KV_TAIL_SHIFT) || USE_SPARSE || d * 16 + 16 > HSK;
+-            const bool stage_k = USE_DECODE_K || KV_bounds_check || GATHER_KV || d * 16 + 16 > HSK;
++            const bool stage_k = USE_DECODE_K || (kv_bounds && !KV_TAIL_SHIFT) || GATHER_KV || d * 16 + 16 > HSK;
              if (stage_k) {
                  barrier();
                  [[unroll]] for (uint32_t idx = 0; idx < Bc * MatBr / 4; idx += gl_WorkGroupSize.x) {
-@@ -286,7 +321,7 @@
-                     if (idx + tid < Bc * MatBr / 4) {
-                         FLOAT_TYPEV4 K_Tf = FLOAT_TYPEV4(0);
-                         uint32_t kcol;
--                        bool kv_active = fa_kv_index(j * Bc + row, kcol);
-+                        bool kv_active = fa_kv_index_ts(j * Bc + row, kcol);
+@@ -431,7 +477,7 @@
+                         uint32_t kcol = k_rows[idx / WorkGroupSize];
+                         bool kv_active = k_act[idx / WorkGroupSize];
+                         if (!USE_KV_ROWS) {
+-                            kv_active = fa_kv_index(j * Bc + row, kcol);
++                            kv_active = fa_kv_index_ts(j * Bc + row, kcol);
+                         }
                          if (kv_active && (HSK == HSK_pad || d * 16 + col_vec * 4 < HSK)) {
  #if !defined(BFLOAT16)
-                             if (USE_DECODE_K) {
-@@ -311,7 +346,7 @@
+@@ -457,7 +503,7 @@
                  uint coord = (gl_SubgroupID * MatBc) * kvsh_stride;
                  coopMatLoad(KMat, kvsh, coord, kvsh_stride, gl_CooperativeMatrixLayoutRowMajor);
              } else {
@@ -191,7 +193,7 @@
                  coopMatLoad(KMat, data_kv4, coord, k_stride / 4, gl_CooperativeMatrixLayoutRowMajor);
              }
              } else {
-@@ -344,7 +379,7 @@
+@@ -502,7 +548,7 @@
                  uint32_t c = (idx + tid) / (Br / 4);
                  uint32_t r = (idx + tid) % (Br / 4);
                  if (idx + tid < Bc * Br / 4 || idx + gl_WorkGroupSize.x <= Bc * Br / 4) {
@@ -200,7 +202,7 @@
                          // Mask nem1 bounds check is handled when loading masks
                          ACC_TYPEV4 masks = ACC_TYPEV4(mask_cache[idx / WorkGroupSize]);
                          ACC_TYPEV4 slopes = ACC_TYPEV4(slope[r * 4], slope[r * 4 + 1], slope[r * 4 + 2], slope[r * 4 + 3]);
-@@ -362,7 +397,7 @@
+@@ -520,7 +566,7 @@
  
              float rowmaxf = NEG_FLT_MAX_OVER_2;
              [[unroll]] for (uint32_t c = 0; c < cols_per_thread; ++c) {
@@ -209,7 +211,7 @@
                      continue;
                  }
                  rowmaxf = max(rowmaxf, float(sfsh[r_vec + (c * cols_per_iter + col_tid) * sfshstride][r_comp]));
-@@ -395,7 +430,7 @@
+@@ -553,7 +599,7 @@
  
              [[unroll]] for (uint32_t r = 0; r < rows_per_thread; r += 4) {
                  const uint row = tile_row(r);
@@ -218,38 +220,30 @@
                      Psh[col * psh_stride + row / 4] = FLOAT_TYPEV4(0.0f);
                  } else {
                      const vec4 mfvec = vec4(Mf[r], Mf[r + 1], Mf[r + 2], Mf[r + 3]);
-@@ -456,7 +491,7 @@
+@@ -623,7 +669,7 @@
              if (SHMEM_STAGING == 0) {
              // For quants we always preload via kvsh. For f16/bf16 we only preload when
              // alignment / bounds force it (otherwise we coopMatLoad direct from data_vv4).
--            const bool stage_v = USE_DECODE_V || KV_bounds_check || USE_SPARSE;
-+            const bool stage_v = USE_DECODE_V || (kv_bounds && !KV_TAIL_SHIFT) || USE_SPARSE;
+-            const bool stage_v = USE_DECODE_V || KV_bounds_check || GATHER_KV;
++            const bool stage_v = USE_DECODE_V || (kv_bounds && !KV_TAIL_SHIFT) || GATHER_KV;
              if (stage_v) {
                  [[unroll]] for (uint32_t i = 0; i < v_loads_per_thread; ++i) {
                      const uint idx = i * gl_WorkGroupSize.x + tid;
-@@ -464,14 +499,14 @@
-                     const uint col = idx % v_cols;
- 
-                     uint32_t v_row;
--                    bool kv_active = fa_kv_index(j * Bc + row, v_row);
-+                    bool kv_active = fa_kv_index_ts(j * Bc + row, v_row);
+@@ -633,7 +679,7 @@
+                     uint32_t v_row = v_rows_c[i];
+                     bool kv_active = v_act[i];
+                     if (!USE_KV_ROWS) {
+-                        kv_active = fa_kv_index(j * Bc + row, v_row);
++                        kv_active = fa_kv_index_ts(j * Bc + row, v_row);
+                     }
                      const uint v_col = hsv_tile * MatBc * row_split + col * 4;
  
-                     const uint coord = v_row * v_stride * BLOCK_SIZE_V + v_col;
-                     const uint ib = coord / BLOCK_SIZE_V;
-                     const uint iqs = coord % BLOCK_SIZE_V;
- 
--                    if (USE_SPARSE ? (kv_active && v_col < HSV) : (!KV_bounds_check || (v_row < KV && v_col < HSV))) {
-+                    if (USE_SPARSE ? (kv_active && v_col < HSV) : (!kv_bounds || (v_row < KV && v_col < HSV))) {
- #if !defined(BFLOAT16)
-                         if (USE_DECODE_V) {
-                             kvsh[row * vsh_stride + col] = dequantize4(ib, iqs, v_offset, BINDING_IDX_V);
-@@ -495,9 +530,9 @@
-                     coopMatLoad(KMat, Psh, bc_chunk * MatBc * psh_stride, psh_stride, gl_CooperativeMatrixLayoutColumnMajor);
- 
+@@ -663,9 +709,9 @@
+             if (hsv_offset < HSV_pad) {
+                 [[unroll]] for (uint32_t bc_chunk = 0; bc_chunk < Bc / MatBc; ++bc_chunk) {
                      if (SHMEM_STAGING == 0) {
--                    if (!USE_DECODE_V && !KV_bounds_check && !USE_SPARSE) {
-+                    if (!USE_DECODE_V && !(kv_bounds && !KV_TAIL_SHIFT) && !USE_SPARSE) {
+-                    if (!USE_DECODE_V && !KV_bounds_check && !GATHER_KV) {
++                    if (!USE_DECODE_V && !(kv_bounds && !KV_TAIL_SHIFT) && !GATHER_KV) {
                          // F16/BF16 values can be loaded directly from global memory
 -                        const uint v_tile_row = j * Bc + bc_chunk * MatBc;
 +                        const uint v_tile_row = kv_chunk_row(j, bc_chunk, kv_shift);

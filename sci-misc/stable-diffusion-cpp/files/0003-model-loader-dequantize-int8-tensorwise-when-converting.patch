@@ -4,6 +4,9 @@ When loading INT8 tensorwise models (such as Qwen3-VL text encoders with INT8
 convrot quantization), embedding tables or tensors converted to F32/F16 need
 to be scaled by their row-wise weight_scale and un-rotated with the Hadamard
 transform instead of calling convert_tensor.
+
+Rebased onto 1352: upstream c2e8de6 already wrapped the convert_tensor
+fallback in try/catch; the null-convert_buf case still returns.
 --- a/src/model_loader.cpp
 +++ b/src/model_loader.cpp
 @@ -1,4 +1,5 @@
@@ -12,7 +15,7 @@ transform instead of calling convert_tensor.
  #include <atomic>
  #include <chrono>
  #include <cinttypes>
-@@ -1276,21 +1277,137 @@ bool ModelLoader::load_tensors(on_new_tensor_cb_t on_new_tensor_cb,
+@@ -1514,26 +1515,142 @@
                          f8_e5m2_to_f16_vec((uint8_t*)read_buf, (uint16_t*)target_buf, tensor_storage.nelements());
  #endif
                      }
@@ -134,7 +137,21 @@ transform instead of calling convert_tensor.
 +                                    converted_int8_tensorwise = true;
 +                                }
 +                            }
-+                        }
+                         }
+-                        std::string processed_name = convert_tensor_name(tensor_storage.name, imatrix_version);
+-                        std::vector<float> imatrix = get_imatrix_collector().get_values(processed_name);
+-                        try {
+-                            convert_tensor((void*)target_buf,
+-                                           tensor_storage.type,
+-                                           convert_buf,
+-                                           dst_tensor->type,
+-                                           (int)tensor_storage.nelements() / (int)tensor_storage.ne[0],
+-                                           (int)tensor_storage.ne[0],
+-                                           std::move(imatrix));
+-                        } catch (const std::exception& e) {
+-                            LOG_ERROR("failed to convert tensor '%s': %s", tensor_storage.name.c_str(), e.what());
+-                            failed = true;
+-                            break;
 +                        if (!converted_int8_tensorwise) {
 +                            if (convert_buf == nullptr) {
 +                                LOG_ERROR("read tensor data failed: too less memory for conversion");
@@ -143,23 +160,19 @@ transform instead of calling convert_tensor.
 +                            }
 +                            std::string processed_name = convert_tensor_name(tensor_storage.name, imatrix_version);
 +                            std::vector<float> imatrix = get_imatrix_collector().get_values(processed_name);
-+                            convert_tensor((void*)target_buf,
-+                                           tensor_storage.type,
-+                                           convert_buf,
-+                                           dst_tensor->type,
-+                                           (int)tensor_storage.nelements() / (int)tensor_storage.ne[0],
-+                                           (int)tensor_storage.ne[0],
-+                                           std::move(imatrix));
++                            try {
++                                convert_tensor((void*)target_buf,
++                                               tensor_storage.type,
++                                               convert_buf,
++                                               dst_tensor->type,
++                                               (int)tensor_storage.nelements() / (int)tensor_storage.ne[0],
++                                               (int)tensor_storage.ne[0],
++                                               std::move(imatrix));
++                            } catch (const std::exception& e) {
++                                LOG_ERROR("failed to convert tensor '%s': %s", tensor_storage.name.c_str(), e.what());
++                                failed = true;
++                                break;
++                            }
                          }
--                        std::string processed_name = convert_tensor_name(tensor_storage.name, imatrix_version);
--                        std::vector<float> imatrix = get_imatrix_collector().get_values(processed_name);
--                        convert_tensor((void*)target_buf,
--                                       tensor_storage.type,
--                                       convert_buf,
--                                       dst_tensor->type,
--                                       (int)tensor_storage.nelements() / (int)tensor_storage.ne[0],
--                                       (int)tensor_storage.ne[0],
--                                       std::move(imatrix));
                      } else {
                          convert_buf = read_buf;
-                     }

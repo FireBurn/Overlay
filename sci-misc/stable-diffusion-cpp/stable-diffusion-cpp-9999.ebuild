@@ -93,7 +93,7 @@ BDEPEND="
 # longer applies to upstream HEAD, so the 9999 copy is rebased onto it.
 PATCHES=(
 	"${FILESDIR}/9999/0003-model-loader-dequantize-int8-tensorwise-when-converting.patch"
-	"${FILESDIR}/9999/0009-ggml-vulkan-shaderc-host-compiler.patch"
+	"${FILESDIR}/0009-ggml-vulkan-shaderc-host-compiler.patch"
 )
 # 0004 is written for the pinned ggml, not the submodule master uses.
 if [[ ${PV} != 9999 ]]; then
