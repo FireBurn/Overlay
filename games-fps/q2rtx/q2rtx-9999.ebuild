@@ -3,8 +3,7 @@
 
 EAPI=8
 
-PYTHON_COMPAT=( python3_{12..15} )
-inherit cmake git-r3 python-single-r1
+inherit cmake git-r3
 
 EGIT_REPO_URI="https://github.com/FireBurn/Q2RTX.git"
 EGIT_SUBMODULES=( '-*' 'extern/stb' 'extern/tinyobjloader-c' 'extern/UniversalScalers-Vulkan' )
@@ -20,7 +19,6 @@ LICENSE="GPL-2 MIT all-rights-reserved"
 SLOT="0"
 KEYWORDS="~amd64"
 IUSE="+universal-scalers"
-REQUIRED_USE="${PYTHON_REQUIRED_USE}"
 RESTRICT="bindist mirror"
 
 DEPEND="
@@ -33,17 +31,13 @@ DEPEND="
 "
 
 BDEPEND="
-	${PYTHON_DEPS}
 	app-arch/7zip
 	dev-util/glslang
 "
 
 RDEPEND="
 	${DEPEND}
-	universal-scalers? (
-		${PYTHON_DEPS}
-		dev-util/glslang
-	)
+	universal-scalers? ( dev-util/glslang )
 "
 
 src_unpack() {
@@ -113,6 +107,8 @@ pkg_postinst() {
 		elog "The files for FSR 4, XeSS and DLSS, including frame generation, are downloaded"
 		elog "from AMD, Intel and NVIDIA and prepared on the first start."
 		elog "Set flt_fetch_models 0 to prevent this."
-		elog "DLSS 5 needs your own nvngx_dlssnr.dll."
+		elog "They are shared with other games, in \${XDG_DATA_HOME:-\${HOME}/.local/share}/universal-scalers."
+		elog "DLSS 5 needs your own nvngx_dlssnr.dll:"
+		elog "  /usr/share/quake2rtx/baseq2/tools/universal-scalers/usvk-setup import nvngx_dlssnr.dll"
 	fi
 }
