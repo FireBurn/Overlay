@@ -104,11 +104,10 @@ pkg_postinst() {
 	elog "On first launch, choose the retail import prompt or copy them to:"
 	elog "  \${XDG_DATA_HOME:-\${HOME}/.local/share}/quake2rtx/baseq2"
 	if use universal-scalers; then
-		elog "The files for FSR 4, XeSS and DLSS, including frame generation, are downloaded"
-		elog "from AMD, Intel and NVIDIA and prepared on the first start."
+		elog "The files for FSR 4, XeSS, DLSS and DLSS 5, including frame generation, are"
+		elog "downloaded and prepared on the first start, about 410 MB. DLSS 5's come from a"
+		elog "copy that players keep, as NVIDIA does not offer them."
 		elog "Set flt_fetch_models 0 to prevent this."
 		elog "They are shared with other games, in \${XDG_DATA_HOME:-\${HOME}/.local/share}/universal-scalers."
-		elog "DLSS 5 needs your own nvngx_dlssnr.dll:"
-		elog "  /usr/share/quake2rtx/baseq2/tools/universal-scalers/usvk-setup import nvngx_dlssnr.dll"
 	fi
 }
