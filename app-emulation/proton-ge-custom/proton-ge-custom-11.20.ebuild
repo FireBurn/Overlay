@@ -11,25 +11,26 @@ GE_TAG=GE-Proton${PV/./-}
 # the commit Proton's prep script reverts to bring back the configure files
 WINE_REVERT_COMMIT=e813ca5771658b00875924ab88d525322e50d39f
 
-VKD3D_PROTON_COMMIT=16ff748bd71a8662ac993fdf66f79370357608c4
+VKD3D_PROTON_COMMIT=f5210c14b390d2d8000f5d234a3e4d97b3e6d415
 
-# Proton's submodules at the commits the GE-Proton11-17 tag pins, and theirs
-# in turn: "path repository commit". Parents come before what lives under them.
+# Proton's submodules at the commits its tag pins, and theirs in turn:
+# "path repository commit". Parents come before what lives under them.
+# Written by scripts/proton-trees.py, together with the two commits above
 PROTON_TREES=(
-	"wine ValveSoftware/wine 66fd96e326cbc1ca2eb2a09b09b12deaf01f963e"
+	"wine ValveSoftware/wine 1d4d61c60193012ae453001e4fe90708e13cbd49"
 	"wine-staging wine-staging/wine-staging 6cc805ea57132eeaf44764e9213823c9b8d0d300"
-	"dxvk doitsujin/dxvk ac01fcec0d7d0ecd526694bcf6bbe1dd51f4e7b6"
-	"vkd3d-proton HansKristian-Work/vkd3d-proton 16ff748bd71a8662ac993fdf66f79370357608c4"
-	"d7vk WinterSnowfall/d7vk c714cbb7813f4123ec18b4460d9d342a6f8d158d"
-	"dxvk-nvapi jp7677/dxvk-nvapi 4fc25a58b24259630378350ef4b2ef4f9f91f99c"
+	"dxvk doitsujin/dxvk 104cf5c72298db77b12e86bb5159b1b6c077c1dc"
+	"vkd3d-proton HansKristian-Work/vkd3d-proton f5210c14b390d2d8000f5d234a3e4d97b3e6d415"
+	"d7vk WinterSnowfall/d7vk 73b8daf0afc884113c176c578d36f0c4c427a53a"
+	"dxvk-nvapi jp7677/dxvk-nvapi 1e0dc821639b505bd0a950e37074eb3a5d32efd0"
 	"Vulkan-Headers KhronosGroup/Vulkan-Headers 36872f9062b17b1a30b8ed1d81ca5ea6bb608a72"
 	"openvr ValveSoftware/openvr 91825305130f446f82054c1ec3d416321ace0072"
-	"protonfixes open-wine-components/umu-protonfixes fbdf2cf6854cc5dc094f47a30b739f436da1ff7f"
+	"protonfixes open-wine-components/umu-protonfixes 0b8253a84f045d0801e6ed983fd10568f5144228"
 	"vklayers/low_latency_layer Korthos-Software/low_latency_layer 4e7fe12b797d89be07919acf3d2df5cda3f4d89f"
 	"dxvk/include/native/directx Joshua-Ashton/mingw-directx-headers 9df86f2341616ef1888ae59919feaa6d4fad693d"
 	"dxvk/include/spirv KhronosGroup/SPIRV-Headers 04f10f650d514df88b76d25e83db360142c7b174"
 	"dxvk/include/vulkan KhronosGroup/Vulkan-Headers 6802bb4733b63ed5efd3adb308a6c885ef180ea1"
-	"dxvk/subprojects/dxbc-spirv doitsujin/dxbc-spirv ffb2ce3d07acbeebcc0599a6de97c6972a5cea4e"
+	"dxvk/subprojects/dxbc-spirv doitsujin/dxbc-spirv 2ecf5bc90a18faf8ed54d2e54f5bb973fdfc445f"
 	"dxvk/subprojects/dxbc-spirv/submodules/spirv_headers KhronosGroup/SPIRV-Headers c8ad050fcb29e42a2f57d9f59e97488f465c436d"
 	"dxvk/subprojects/libdisplay-info doitsujin/libdisplay-info e31831929007a7b46c4150a43597a2ba73d0db76"
 	"vkd3d-proton/khronos/SPIRV-Headers KhronosGroup/SPIRV-Headers f88a2d766840fc825af1fc065977953ba1fa4a91"
@@ -43,13 +44,14 @@ PROTON_TREES=(
 	"d7vk/include/native/directx Joshua-Ashton/mingw-directx-headers 9df86f2341616ef1888ae59919feaa6d4fad693d"
 	"d7vk/include/spirv KhronosGroup/SPIRV-Headers 04f10f650d514df88b76d25e83db360142c7b174"
 	"d7vk/include/vulkan KhronosGroup/Vulkan-Headers 6802bb4733b63ed5efd3adb308a6c885ef180ea1"
-	"d7vk/subprojects/dxbc-spirv doitsujin/dxbc-spirv ffb2ce3d07acbeebcc0599a6de97c6972a5cea4e"
+	"d7vk/subprojects/dxbc-spirv doitsujin/dxbc-spirv 2ecf5bc90a18faf8ed54d2e54f5bb973fdfc445f"
 	"d7vk/subprojects/dxbc-spirv/submodules/spirv_headers KhronosGroup/SPIRV-Headers c8ad050fcb29e42a2f57d9f59e97488f465c436d"
 	"d7vk/subprojects/libdisplay-info doitsujin/libdisplay-info e31831929007a7b46c4150a43597a2ba73d0db76"
 	"dxvk-nvapi/external/DirectX-Headers microsoft/DirectX-Headers ea2799ce66647c69710a81338e828b19973e0370"
 	"dxvk-nvapi/external/Vulkan-Headers KhronosGroup/Vulkan-Headers e3b1eec08173d6b825cd3ac88c885a63b621504a"
 	"dxvk-nvapi/external/nvapi NVIDIA/nvapi 51e5aae4bc40c3ccd3fb7d4dfd94256e7bfc496e"
 	"dxvk-nvapi/external/vkroots misyltoad/vkroots 20733b938267dcac60f6ac105dbb757f9cc8df9c"
+	"cnc-ddraw FunkyFr3sh/cnc-ddraw 279a057ee7e1e4d584b56141c014ab01f3c6ee6d"
 )
 
 SRC_URI="
@@ -174,8 +176,10 @@ src_prepare() {
 
 	# Upstream's script expects Git checkouts of every submodule. These are
 	# release archives, so what it asks Git for is dropped and the one
-	# revert it makes is applied as a patch.
+	# revert it makes is applied as a patch. It also carries on after a patch
+	# that fails, or waits for a file name when it finds a terminal.
 	awk -v revert="${DISTDIR}/${PN}-valve-wine-${WINE_REVERT_COMMIT::10}.patch" '
+		NR == 2 { print "patch() { command patch -f \"$@\" || { echo \"patch failed in $PWD\" >&2; exit 1; }; }" }
 		cont { cont = ($0 ~ /\\$/); next }
 		/^[[:space:]]*git (reset|clean|checkout)/ { cont = ($0 ~ /\\$/); next }
 		/git revert --no-commit/ { print "    patch -RNp1 < \"" revert "\""; next }
@@ -196,9 +200,9 @@ src_prepare() {
 	sed -i 's/^#if defined( _WIN32 ) && _MSC_VER < 1800$/#if defined( _WIN32 ) \&\& defined( _MSC_VER ) \&\& _MSC_VER < 1800/' \
 		openvr/src/vrcore/strtools_public.h || die
 
-	# libstdc++'s <limits> undefines the max macro of Wine's headers, libc++
-	# leaves it alone
-	sed -i 's/std::max(/(std::max)(/' lsteamclient/unixlib.cpp || die
+	# libstdc++'s <limits> undefines the min and max macros of Wine's headers,
+	# libc++ leaves them alone
+	sed -i -E 's/std::(min|max)\(/(std::\1)(/g' lsteamclient/*.cpp || die
 
 	cd "${S}" || die
 
@@ -415,6 +419,17 @@ src_compile() {
 		-Db_ndebug=true \
 		-Denable_dxgi=false -Denable_d3d8=false -Denable_d3d10=false \
 		-Denable_d3d11=false
+
+	# 32-bit only, used for the games that set PROTON_USE_CNC_DDRAW
+	local cnc=${WORKDIR}/components/lib/wine/cnc-ddraw/i386-windows
+	env -u CFLAGS -u CPPFLAGS -u LDFLAGS emake -C "${PROTON_S}"/cnc-ddraw \
+		CC=i686-w64-mingw32-clang \
+		WINDRES=i686-w64-mingw32-windres \
+		CFLAGS="-Iinc -Wall -std=c99 -O3 -march=native -fwrapv -fno-strict-aliasing" \
+		LDFLAGS="-Wl,--enable-stdcall-fixup -static -shared -fuse-ld=lld" \
+		COMMIT=${PV} BRANCH=GE-Proton
+	mkdir -p "${cnc}" || die
+	cp "${PROTON_S}"/cnc-ddraw/ddraw.dll "${cnc}"/ || die
 }
 
 # The tool as Steam wants it in compatibilitytools.d, from what has been
