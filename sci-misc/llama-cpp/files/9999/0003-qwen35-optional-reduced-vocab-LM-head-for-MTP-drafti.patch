@@ -9,13 +9,13 @@ Assisted-by: Claude Code (Claude Opus 5.5)
  1 file changed, 13 insertions(+), 1 deletions(-)
 
 diff --git a/src/models/qwen35.cpp b/src/models/qwen35.cpp
-index c01e9fc..cc67362 100644
+index 6bc1069d0..2b3a87576 100644
 --- a/src/models/qwen35.cpp
 +++ b/src/models/qwen35.cpp
-@@ -675,7 +675,19 @@ llama_model_qwen35::graph_mtp::graph_mtp(const llm_graph_params & params)
-     if (model.d2t) {
-         GGML_ASSERT(head_w->ne[1] == model.d2t->ne[0] && "QWEN MTP: selected LM head output dimension must match d2t draft vocabulary size");
+@@ -710,7 +710,19 @@ llama_model_qwen35::graph_mtp::graph_mtp(const llm_graph_params & params)
      }
+     // the logits stay F32: with d2t the LM head result is scattered before build_out_f32 sees it
+     ggml_set_compute_type(ctx0, GGML_TYPE_F32);
 -    cur = build_lora_mm(head_w, cur);
 +    // Optionally draft over the first n LM head rows only (LLAMA_MTP_DRAFT_NVOCAB): low token ids are the frequent tokens.
 +    static const int64_t n_reduced_vocab = getenv("LLAMA_MTP_DRAFT_NVOCAB") ? atoll(getenv("LLAMA_MTP_DRAFT_NVOCAB")) : 0;
@@ -33,5 +33,3 @@ index c01e9fc..cc67362 100644
      cb(cur, "result_output", -1);
  
      if (model.d2t) {
--- 
-2.54.0
