@@ -139,6 +139,71 @@ heartbeat_stop() {
     HB_PID=""
 }
 
+# Seconds a build may go without output or CPU use before it is stopped.
+STALL_TIMEOUT="${BUMP_STALL_TIMEOUT:-1200}"
+STALL_POLL="${BUMP_STALL_POLL:-30}"
+BUILD_PID=""
+
+# CPU seconds used so far by PID and everything below it.
+tree_cpu() {
+    ps -eo pid=,ppid=,cputimes= | awk -v root="$1" '
+        { parent[$1] = $2; cpu[$1] = $3 }
+        END {
+            for (p in cpu) {
+                for (q = p; q in parent && q != root; q = parent[q]);
+                if (q == root) sum += cpu[p]
+            }
+            print sum + 0
+        }'
+}
+
+# Children first: emerge ignores SIGTERM while a phase is running. sudo is
+# needed for what emerge runs as root or as the portage user.
+stop_tree() {
+    local pid="$1" sig pids
+    for sig in TERM KILL; do
+        pids="$(ps -eo pid=,ppid= | awk -v root="$pid" '
+            { parent[$1] = $2 }
+            END { for (p in parent) { for (q = p; q in parent && q != root; q = parent[q]); if (q == root) print p } }' | sort -rn)"
+        [[ -n "$pids" ]] || return 0
+        sudo -n kill -"$sig" $pids 2>/dev/null || kill -"$sig" $pids 2>/dev/null
+        for _ in $(seq 20); do [[ -d "/proc/$pid" ]] || return 0; sleep 0.5; done
+    done
+}
+
+# run_build LOG COMMAND... -- run a build with no terminal, so that nothing in
+# it can wait for an answer, and stop it when it hangs. Output goes to LOG.
+# Returns 125 if it was stopped.
+run_build() {
+    local blog="$1" rc now cpu last_cpu=0 size last_size=-1 active=$SECONDS stalled=0
+    shift
+    setsid -w "$@" </dev/null >"$blog" 2>&1 &
+    BUILD_PID=$!
+    while [[ -d "/proc/$BUILD_PID" ]]; do
+        for (( now = 0; now < STALL_POLL; now++ )); do
+            [[ -d "/proc/$BUILD_PID" ]] || break 2
+            sleep 1
+        done
+        size="$(stat -c %s "$blog")"
+        cpu="$(tree_cpu "$BUILD_PID")"
+        # An idle emerge uses a little CPU itself.
+        if [[ "$size" != "$last_size" ]] || (( cpu > last_cpu + 1 + STALL_POLL / 30 || cpu < last_cpu )); then
+            active=$SECONDS
+        fi
+        last_size="$size" last_cpu="$cpu"
+        if (( SECONDS - active >= STALL_TIMEOUT )); then
+            stalled=1
+            stop_tree "$BUILD_PID"
+            echo "ERROR: stopped after $(( (SECONDS - active) / 60 )) minutes without output or CPU use; the last lines above show what it was waiting for" >>"$blog"
+            break
+        fi
+    done
+    wait "$BUILD_PID"; rc=$?
+    BUILD_PID=""
+    (( stalled )) && return 125
+    return "$rc"
+}
+
 # run_step PACKAGE STEP COMMAND... -- timed, output kept in the step log.
 run_step() {
     local pkg="$1" step="$2" start=$EPOCHREALTIME rc slog secs
@@ -146,7 +211,11 @@ run_step() {
     slog="$STEP_LOGS/${pkg//\//_}-$step.log"
     LAST_STEP_LOG="$slog"
     heartbeat_start "$pkg $step"
-    "$@" </dev/null >"$slog" 2>&1; rc=$?
+    if [[ "$step" == *emerge ]]; then
+        run_build "$slog" "$@"; rc=$?
+    else
+        "$@" </dev/null >"$slog" 2>&1; rc=$?
+    fi
     heartbeat_stop
     record "$pkg" "$step" "$start" "$rc"
     secs="$(elapsed "$start")"
@@ -458,6 +527,8 @@ retry_with_agent() {
 update_pins() {
     local pkg="$1" pv="$2" ebuild="$3" tag commit ggml
     case "$pkg" in
+        app-emulation/proton-ge-custom)
+            scripts/proton-trees.py "$ebuild" "$pv" || return 1 ;;
         sci-misc/stable-diffusion-cpp)
             tag="$(git ls-remote --tags https://github.com/leejet/stable-diffusion.cpp "refs/tags/master-$pv-*" |
                    awk -F/ '$3 !~ /\^\{\}$/ { print $3; exit }')"
@@ -716,6 +787,7 @@ AGENT_SESSION=""
 cleanup() {
     trap - EXIT
     heartbeat_stop
+    [[ -n "$BUILD_PID" ]] && stop_tree "$BUILD_PID"
     # opencode run attaches to the opencode service; killing it leaves the
     # session running there and competing for the model server.
     [[ -n "$AGENT_SESSION" ]] && timeout 60 opencode session delete "$AGENT_SESSION" >/dev/null 2>&1
@@ -1124,8 +1196,8 @@ chromium_emerge() {
             ! -name "${CHROMIUM#*/}-$v" -exec sudo -n rm -rf {} + 2>/dev/null
         # emerge replaces the saved environment in ${T}, so pkg_setup must run again.
         [[ -n "$features" ]] && sudo -n rm -f "/var/tmp/portage/$CHROMIUM-$v/.setuped"
-        if timed "$CHROMIUM-$slot" emerge sudo -n env ${features:+FEATURES="$features"} \
-            emerge -1 "=$CHROMIUM-$v" >"$elog" 2>&1; then
+        if timed "$CHROMIUM-$slot" emerge run_build "$elog" sudo -n env ${features:+FEATURES="$features"} \
+            emerge -1 "=$CHROMIUM-$v"; then
             # keepwork leaves the work directory, which fills the tmpfs.
             [[ -n "$features" ]] && sudo -n ebuild "$e" clean >/dev/null 2>&1
             timed "$CHROMIUM-$slot" smoke-test timeout 120 "$(chromium_bin "$slot")" --headless=new \
