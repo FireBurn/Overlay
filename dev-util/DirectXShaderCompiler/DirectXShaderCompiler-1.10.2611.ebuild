@@ -17,8 +17,8 @@ HOMEPAGE="https://github.com/microsoft/DirectXShaderCompiler"
 # TODO: patch external/CMakeLists.txt to use find_package() so these can be
 # properly unbundled against dev-util/spirv-headers, dev-util/spirv-tools and
 # dev-util/directx-headers.
-SPIRV_HEADERS_COMMIT="29981f65241605e08b0ede4cfeb999fe3b723c6a"
-SPIRV_TOOLS_COMMIT="1c336172641682bab6e066767d09fdff1d826467"
+SPIRV_HEADERS_COMMIT="fb1379425b16e58dcbdda7be0f8604a7f5cdce78"
+SPIRV_TOOLS_COMMIT="340b4c41f92610d914abbf3754ba2354856a580f"
 DIRECTX_HEADERS_COMMIT="980971e835876dc0cde415e8f9bc646e64667bf7"
 
 SRC_URI="
