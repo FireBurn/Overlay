@@ -28,3 +28,14 @@ Not a plain rename. Each bump needs:
   inside upstream c2e8de6's try/catch and null-convert_buf breaks instead of
   returning. 0006/0007 dropped from 9999 (upstream 70aa035, b6f8f93); the
   shared copies are untouched for the release.
+
+- 1352: 0003 rebased onto upstream's c2e8de6 try/catch (null-convert_buf
+  still `return`); 0004 rebased onto ggml 1b15aef807 — get_fa_pipeline_state
+  gained use_kv_rows/bias_bins/gqa_tok, flag 32 is now Q_IN_REGS so
+  KV_TAIL_SHIFT uses flag 8192, and the cpp condition now excludes
+  use_kv_rows. In cm1.comp, mask loads use fa_mask_index_ts + mcol (mask
+  is no longer fa_kv_index-gated), stage_k/stage_v now test GATHER_KV
+  instead of USE_SPARSE, and the stage_v inner bounds check is gone
+  (kv_active encodes it). 0009 (shaderc host compiler) is now needed by
+  the release too — copied to files/0009 and added to the non-9999
+  PATCHES; the pinned ggml no longer predates it.
