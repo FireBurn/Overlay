@@ -1,0 +1,1 @@
+Regenerate CRATES from the new Cargo.lock with scripts/cargo-crates.py before running the Manifest: the 0.9.11 auto attempt failed with "no matching package named agent-client-protocol" because its CRATES were stale. No git deps; RUST_MIN_VER stays 1.93.1, builds with released rust 1.101.0.
