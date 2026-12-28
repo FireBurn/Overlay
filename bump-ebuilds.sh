@@ -522,13 +522,39 @@ retry_with_agent() {
     return "$result"
 }
 
+# pin_submodules EBUILD REPO TAG VAR=PATH... -- set each VAR to the commit REPO
+# has at the submodule PATH in TAG.
+pin_submodules() {
+    local ebuild="$1" repo="$2" tag="$3" pin sha
+    shift 3
+    for pin in "$@"; do
+        sha="$(curl -fsSL "https://api.github.com/repos/$repo/contents/${pin#*=}?ref=$tag" |
+               python3 -c 'import json, sys; d = json.load(sys.stdin); print(d["sha"] if d["type"] == "submodule" else "")' 2>/dev/null)"
+        [[ "$sha" =~ ^[0-9a-f]{40}$ ]] || { echo "ERROR: no submodule ${pin#*=} in $repo $tag" >&2; return 1; }
+        grep -q "^${pin%%=*}=" "$ebuild" || { echo "ERROR: $ebuild does not set ${pin%%=*}" >&2; return 1; }
+        sed -i "s/^${pin%%=*}=.*/${pin%%=*}=\"$sha\"/" "$ebuild"
+        echo "${pin#*=} $sha"
+    done
+}
+
 # Revisions the ebuild pins by hand next to PV: the tag's commit and the
 # submodule it needs. Looked up from upstream so the Manifest step can fetch.
+# A stale pin usually still builds, so a package that has one belongs here.
 update_pins() {
     local pkg="$1" pv="$2" ebuild="$3" tag commit ggml
     case "$pkg" in
         app-emulation/proton-ge-custom)
             scripts/proton-trees.py "$ebuild" "$pv" || return 1 ;;
+        dev-python/frida)
+            pin_submodules "$ebuild" frida/frida-python "$pv" FRIDA_BINDGEN_REV=frida-bindgen ;;
+        dev-util/DirectXShaderCompiler)
+            pin_submodules "$ebuild" microsoft/DirectXShaderCompiler "v$pv" \
+                SPIRV_HEADERS_COMMIT=external/SPIRV-Headers SPIRV_TOOLS_COMMIT=external/SPIRV-Tools \
+                DIRECTX_HEADERS_COMMIT=external/DirectX-Headers ;;
+        games-util/comet)
+            pin_submodules "$ebuild" imLinguin/comet "v$pv" PROTO_COMMIT=proto ;;
+        games-util/gogdl)
+            pin_submodules "$ebuild" Heroic-Games-Launcher/heroic-gogdl "v$pv" XDELTA_COMMIT=xdelta3 ;;
         sci-misc/stable-diffusion-cpp)
             tag="$(git ls-remote --tags https://github.com/leejet/stable-diffusion.cpp "refs/tags/master-$pv-*" |
                    awk -F/ '$3 !~ /\^\{\}$/ { print $3; exit }')"
