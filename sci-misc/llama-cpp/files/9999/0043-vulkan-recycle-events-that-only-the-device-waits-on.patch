@@ -1,0 +1,79 @@
+From 0000000000000000000000000000000000000000 Mon Sep 17 00:00:00 2001
+From: Mike Lothian <mike@fireburn.co.uk>
+Date: Wed, 30 Dec 2026 14:40:22 +0000
+Subject: [PATCH] vulkan : recycle events that only the device waits on
+
+An event was only recycled when the host synchronized it. The read events of the draft contexts are only waited on by the device, so every decode created a new event. On RADV each one keeps a mapping, and the server aborted at the limit of mappings after about 12 hours.
+---
+ ggml/src/ggml-vulkan/ggml-vulkan-types.h |  4 +++-
+ ggml/src/ggml-vulkan/ggml-vulkan.cpp     | 23 ++++++++++++++++++-----
+ 2 files changed, 21 insertions(+), 6 deletions(-)
+
+diff --git a/ggml/src/ggml-vulkan/ggml-vulkan-types.h b/ggml/src/ggml-vulkan/ggml-vulkan-types.h
+index cbcf11a9a..b594512a7 100644
+--- a/ggml/src/ggml-vulkan/ggml-vulkan-types.h
++++ b/ggml/src/ggml-vulkan/ggml-vulkan-types.h
+@@ -1314,7 +1314,9 @@ struct vk_semaphore {
+ 
+ struct vk_event {
+     std::vector<vk::Event> events_free; // Events available for reuse
+-    std::vector<vk::Event> events_submitted; // Events that are fully submitted and can be reused on next synchronize
++    // Events that are fully submitted. They can be reused on next synchronize, or once the
++    // timeline semaphore reaches the value stored with them.
++    std::vector<std::pair<vk::Event, uint64_t>> events_submitted;
+     vk::Event event;
+     bool has_event;
+ 
+diff --git a/ggml/src/ggml-vulkan/ggml-vulkan.cpp b/ggml/src/ggml-vulkan/ggml-vulkan.cpp
+index 0193506f4..c88f775d9 100644
+--- a/ggml/src/ggml-vulkan/ggml-vulkan.cpp
++++ b/ggml/src/ggml-vulkan/ggml-vulkan.cpp
+@@ -20183,8 +20183,21 @@ static void ggml_backend_vk_event_record(ggml_backend_t backend, ggml_backend_ev
+     auto* cmd_buf = compute_ctx->s->buffer; // retrieve pointer before it gets reset
+ 
+     if (vkev->has_event) {
+-        // Move existing event into submitted
+-        vkev->events_submitted.push_back(vkev->event);
++        // Move existing event into submitted. Its waits come before the next record in
++        // submission order, so they are done when the next record signals.
++        vkev->events_submitted.emplace_back(vkev->event, vkev->tl_semaphore.value + 1);
++    }
++
++    // An event that is only ever waited on by the device never gets synchronized,
++    // so recycle here as well or it would create a new event for every record.
++    if (vkev->events_free.empty() && !vkev->events_submitted.empty()) {
++        const uint64_t done = ctx->device->device.getSemaphoreCounterValue(vkev->tl_semaphore.s);
++        auto it = vkev->events_submitted.begin();
++        for (; it != vkev->events_submitted.end() && it->second <= done; ++it) {
++            ctx->device->device.resetEvent(it->first);
++            vkev->events_free.push_back(it->first);
++        }
++        vkev->events_submitted.erase(vkev->events_submitted.begin(), it);
+     }
+ 
+     // Grab the next event and record it, create one if necessary
+@@ -21287,7 +21300,7 @@ static void ggml_backend_vk_device_event_free(ggml_backend_dev_t dev, ggml_backe
+     for (auto& event : vkev->events_free) {
+         device->device.destroyEvent(event);
+     }
+-    for (auto& event : vkev->events_submitted) {
++    for (auto& [event, value] : vkev->events_submitted) {
+         device->device.destroyEvent(event);
+     }
+     if (vkev->has_event) {
+@@ -21311,10 +21324,10 @@ static void ggml_backend_vk_device_event_synchronize(ggml_backend_dev_t dev, ggm
+         VK_CHECK(device->device.waitSemaphores(swi, UINT64_MAX), "event_synchronize", device);
+ 
+         // Reset and move submitted events
+-        for (auto& event : vkev->events_submitted) {
++        for (auto& [event, value] : vkev->events_submitted) {
+             device->device.resetEvent(event);
++            vkev->events_free.push_back(event);
+         }
+-        vkev->events_free.insert(vkev->events_free.end(), vkev->events_submitted.begin(), vkev->events_submitted.end());
+         vkev->events_submitted.clear();
+ 
+         // Finished using current command buffer so we flag for reuse
+-- 
+2.98.0
+

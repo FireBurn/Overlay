@@ -121,6 +121,7 @@ PATCHES=(
 	"${FILESDIR}/9999/0040-vulkan-pack-single-scale-Q4-K-weights-and-multiply-t.patch"
 	"${FILESDIR}/9999/0041-speculative-verify-DFlash-2-draft-trees-share-the-dr.patch"
 	"${FILESDIR}/9999/0042-server-short-prompts-first-and-keep-generating-betwe.patch"
+	"${FILESDIR}/9999/0043-vulkan-recycle-events-that-only-the-device-waits-on.patch"
 )
 
 pkg_setup() {
