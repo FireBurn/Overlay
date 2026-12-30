@@ -1,0 +1,148 @@
+From ab46a65c128b5ae9f4439e657b3fabe62b283fe5 Mon Sep 17 00:00:00 2001
+From: Mike Lothian <mike@fireburn.co.uk>
+Date: Wed, 30 Dec 2026 01:16:41 +0000
+Subject: [PATCH] server : short prompts first, and keep generating between the
+ batches of a long prompt
+
+---
+ common/arg.cpp                  | 10 ++++++
+ common/common.h                 |  1 +
+ tools/server/server-context.cpp | 58 ++++++++++++++++++++++++++++++---
+ 3 files changed, 64 insertions(+), 5 deletions(-)
+
+diff --git a/common/arg.cpp b/common/arg.cpp
+index 6d0f757e7..5201018b7 100644
+--- a/common/arg.cpp
++++ b/common/arg.cpp
+@@ -2671,6 +2671,16 @@ common_params_context common_params_parser_init(common_params & params, llama_ex
+             params.n_sequences = value;
+         }
+     ).set_examples({LLAMA_EXAMPLE_PARALLEL}));
++    add_opt(common_arg(
++        {"--prompt-interleave"}, "F",
++        string_format("process short prompts first, and between batches of a long prompt generate for F times as long as a batch takes (default: %.1f, 0 = prompts in slot order)", (double) params.prompt_interleave),
++        [](common_params & params, const std::string & value) {
++            params.prompt_interleave = std::stof(value);
++            if (params.prompt_interleave < 0.0f) {
++                throw std::invalid_argument("the value must not be negative");
++            }
++        }
++    ).set_examples({LLAMA_EXAMPLE_SERVER}).set_env("LLAMA_ARG_PROMPT_INTERLEAVE"));
+     add_opt(common_arg(
+         {"-cb", "--cont-batching"},
+         {"-nocb", "--no-cont-batching"},
+diff --git a/common/common.h b/common/common.h
+index ed4092862..177f3f1c6 100644
+--- a/common/common.h
++++ b/common/common.h
+@@ -606,6 +606,7 @@ struct common_params {
+     bool escape            = true;  // escape "\n", "\r", "\t", "\'", "\"", and "\\"
+     bool multiline_input   = false; // reverse the usage of `\`
+     bool simple_io         = false; // improves compatibility with subprocesses and limited consoles
++    float prompt_interleave = 0.0f; // > 0: short prompts first, and generate this many times as long as the last prompt batch took
+     bool cont_batching     = true;  // insert new sequences for decoding on-the-fly
+     bool no_perf           = false; // disable performance metrics
+     bool show_timings      = true;  // show timing information on CLI
+diff --git a/tools/server/server-context.cpp b/tools/server/server-context.cpp
+index 295823688..6bc3dfe83 100644
+--- a/tools/server/server-context.cpp
++++ b/tools/server/server-context.cpp
+@@ -1207,6 +1207,11 @@ private:
+ 
+     server_batch batch;
+ 
++    // see common_params::prompt_interleave
++    int32_t n_batch_prompt  = 0; // prompt tokens in the last batch
++    int64_t t_batch_start   = 0;
++    int64_t t_prompt_resume = 0;
++
+     llama_model   * model_dft = nullptr;
+     llama_context * ctx_dft   = nullptr;
+ 
+@@ -4440,12 +4445,53 @@ private:
+         auto & alora_scale       = batch.alora_scale;
+         auto & alora_disabled_id = batch.alora_disabled_id;
+ 
++        const bool interleave = params_base.prompt_interleave > 0.0f;
++
++        // the last batch had prompt tokens: let the slots that generate run alone for a while
++        const int64_t t_now = ggml_time_us();
++        if (n_batch_prompt > 0) {
++            t_prompt_resume = t_now + (int64_t) (params_base.prompt_interleave*std::min<int64_t>(t_now - t_batch_start, 5000000));
++        }
++        t_batch_start  = t_now;
++        n_batch_prompt = 0;
++        const bool prompts_wait = interleave && !generating.empty() && t_now < t_prompt_resume;
++
++        // short batches while others wait for them
++        const int32_t n_batch_fill = interleave && n_busy > 1 ? std::min(n_batch, n_ubatch) : n_batch;
++
++        const int32_t n_batch_gen = batch.size();
++
+         // next, batch any pending prompts without exceeding n_batch
+-        if (params_base.cont_batching || batch.size() == 0) {
++        if ((params_base.cont_batching && !prompts_wait) || batch.size() == 0) {
+             bool add_ok = true; // false means the batch is full, skip remaining slots
+ 
+-            iterate(slots, [&](server_slot & slot) {
+-                if (!add_ok || batch.size() >= n_batch) {
++            // children last, as in iterate(slots)
++            std::vector<server_slot *> order;
++            for (int pass = 0; pass < 2; ++pass) {
++                for (auto & slot : slots) {
++                    if ((slot.is_processing() && slot.task->is_child()) == (pass == 1)) {
++                        order.push_back(&slot);
++                    }
++                }
++            }
++
++            if (interleave && n_busy > 1) {
++                std::unordered_map<int, int32_t> n_left;
++                for (const auto & slot : slots) {
++                    if (slot.is_processing()) {
++                        const auto & tokens = slot.task->tokens;
++                        n_left[slot.id] = slot.task->n_tokens() - (int32_t) (slot.state == SLOT_STATE_STARTED ? slot.prompt.tokens.get_common_prefix(tokens) : slot.prompt.n_tokens());
++                    }
++                }
++                std::stable_sort(order.begin(), order.end(), [&](const server_slot * x, const server_slot * y) {
++                    const bool cx = x->is_processing() && x->task->is_child();
++                    const bool cy = y->is_processing() && y->task->is_child();
++                    return cx != cy ? cy : n_left[x->id] < n_left[y->id];
++                });
++            }
++
++            iterate(order, [&](server_slot & slot) {
++                if (!add_ok || batch.size() >= n_batch_fill) {
+                     return; // batch is full, skip remaining slots
+                 }
+ 
+@@ -4479,7 +4525,7 @@ private:
+                     }
+ 
+                     // the recomputed tokens are not counted as prompt tokens again, they must not change the prompt timings and metrics
+-                    while (slot.prompt.n_tokens() < (int32_t) slot.preempt_tokens.size() && batch.size() < n_batch) {
++                    while (slot.prompt.n_tokens() < (int32_t) slot.preempt_tokens.size() && batch.size() < n_batch_fill) {
+                         const llama_token cur_tok = slot.preempt_tokens[slot.prompt.n_tokens()];
+                         add_ok &= batch.add(slot.id, cur_tok, slot.prompt.tokens.pos_next(), slot.need_embd(), /* is_prompt = */ false);
+                         slot.prompt.tokens.push_back(cur_tok);
+@@ -4934,7 +4980,7 @@ private:
+                     const int32_t n_decision_first = slot.task->type == SERVER_TASK_TYPE_DECISION ? slot.task->decision.pos_first() : -1;
+ 
+                     // add prompt tokens for processing in the current batch
+-                    while (slot.prompt.n_tokens() < slot.task->n_tokens() && batch.size() < n_batch) {
++                    while (slot.prompt.n_tokens() < slot.task->n_tokens() && batch.size() < n_batch_fill) {
+                         // get next token to process
+                         llama_token cur_tok = input_tokens[slot.prompt.n_tokens()];
+                         if (cur_tok == LLAMA_TOKEN_NULL) {
+@@ -5073,6 +5119,8 @@ private:
+                     slot_batched = &slot;
+                 }
+             });
++
++            n_batch_prompt = batch.size() - n_batch_gen;
+         }
+     }
+ 
+-- 
+2.98.0
+

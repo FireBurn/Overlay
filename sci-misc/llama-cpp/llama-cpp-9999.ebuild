@@ -119,6 +119,8 @@ PATCHES=(
 	"${FILESDIR}/9999/0038-server-skip-DFlash-prefill-batches-outside-the-draft.patch"
 	"${FILESDIR}/9999/0039-vulkan-fold-the-tokens-of-small-GQA-batches-into-one.patch"
 	"${FILESDIR}/9999/0040-vulkan-pack-single-scale-Q4-K-weights-and-multiply-t.patch"
+	"${FILESDIR}/9999/0041-speculative-verify-DFlash-2-draft-trees-share-the-dr.patch"
+	"${FILESDIR}/9999/0042-server-short-prompts-first-and-keep-generating-betwe.patch"
 )
 
 pkg_setup() {
