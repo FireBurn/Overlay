@@ -93,9 +93,9 @@ RDEPEND="${CDEPEND}
 "
 
 PATCHES=(
-	"${FILESDIR}/0001-vulkan-handle-IQ4_XS-mat-vec-with-more-than-2-column.patch"
+	"${FILESDIR}/9999/0001-vulkan-handle-IQ4_XS-mat-vec-with-more-than-2-column.patch"
 	"${FILESDIR}/9999/0003-qwen35-optional-reduced-vocab-LM-head-for-MTP-drafti.patch"
-	"${FILESDIR}/0004-vulkan-use-4-rows-for-legacy-quant-mat-vec-from-2-co.patch"
+	"${FILESDIR}/9999/0004-vulkan-use-4-rows-for-legacy-quant-mat-vec-from-2-co.patch"
 	"${FILESDIR}/0006-server-keep-speculative-checkpoints-on-device.patch"
 	"${FILESDIR}/9999/0007-hip-keep-MMQ-WMMA-k-loops-rolled-to-avoid-VGPR-spill.patch"
 	"${FILESDIR}/9999/0010-vulkan-write-gated-delta-net-state-straight-into-the.patch"
@@ -106,7 +106,7 @@ PATCHES=(
 	"${FILESDIR}/9999/0019-vulkan-use-the-float-mat-vec-for-single-tokens-with-.patch"
 	"${FILESDIR}/0020-vulkan-hoist-loop-invariants-in-the-Q4_K-and-Q5_K-in.patch"
 	"${FILESDIR}/9999/0021-vulkan-keep-P-transposed-in-shared-memory-for-the-co.patch"
-	"${FILESDIR}/0022-hip-allow-host-constexpr-use-of-physical-warp-size.patch"
+	"${FILESDIR}/9999/0022-hip-allow-host-constexpr-use-of-physical-warp-size.patch"
 	"${FILESDIR}/0023-vulkan-split-k-for-32-64-column-mat-mat-on-AMD.patch"
 	"${FILESDIR}/0024-vulkan-use-the-integer-mat-vec-for-q6_K-with-three-o.patch"
 	"${FILESDIR}/9999/0025-vulkan-compute-two-rows-per-workgroup-in-the-integer.patch"
@@ -115,8 +115,10 @@ PATCHES=(
 	"${FILESDIR}/9999/0033-vulkan-only-allow-large-tensors-on-64-bit-indexing-p.patch"
 	"${FILESDIR}/9999/0034-vulkan-use-the-system-shaderc.patch"
 	"${FILESDIR}/9999/0035-chat-accept-tool-argument-objects-in-any-property-or.patch"
-	"${FILESDIR}/9999/0036-vulkan-integer-mat-vec-for-IQ2-and-IQ3-types.patch"
 	"${FILESDIR}/9999/0037-speculative-adapt-the-DFlash-draft-length-to-recent-acc.patch"
+	"${FILESDIR}/9999/0038-server-skip-DFlash-prefill-batches-outside-the-draft.patch"
+	"${FILESDIR}/9999/0039-vulkan-fold-the-tokens-of-small-GQA-batches-into-one.patch"
+	"${FILESDIR}/9999/0040-vulkan-pack-single-scale-Q4-K-weights-and-multiply-t.patch"
 )
 
 pkg_setup() {

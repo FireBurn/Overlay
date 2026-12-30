@@ -1,0 +1,182 @@
+From 0beec0ae729ac1af832655cd25fd7723e540f470 Mon Sep 17 00:00:00 2001
+From: "M. Pfefferkorn" <864476+Annexe@users.noreply.github.com>
+Date: Mon, 28 Dec 2026 08:26:23 +0100
+Subject: [PATCH] server : skip DFlash prefill batches outside the draft window
+ (#36112)
+
+---
+ common/speculative.cpp          | 44 +++++++++++++++++++++++------
+ common/speculative.h            |  4 +++
+ tools/server/server-context.cpp | 49 ++++++++++++++++++++++++++++++++-
+ 3 files changed, 88 insertions(+), 9 deletions(-)
+
+diff --git a/common/speculative.cpp b/common/speculative.cpp
+index fa1882e9c..dbc84234b 100644
+--- a/common/speculative.cpp
++++ b/common/speculative.cpp
+@@ -216,6 +216,9 @@ struct common_speculative_impl {
+     // (optional) serialize/restore per-seq internal state (e.g. eagle3's deferred boundary).
+     virtual bool get_state(llama_seq_id /*seq_id*/, std::vector<uint8_t> & /*data*/) const { return false; }
+     virtual void set_state(llama_seq_id /*seq_id*/, const std::vector<uint8_t> & /*data*/) {}
++
++    // >0 when the impl only depends on the last `swa_bound` prompt positions (0 = unbounded).
++    virtual int32_t get_swa_bound() const { return 0; }
+ };
+ 
+ struct common_speculative_impl_draft_simple : public common_speculative_impl {
+@@ -1089,10 +1092,17 @@ protected:
+         const int32_t n_swa_dft = llama_model_n_swa(model_dft);
+ 
+         {
+-            const bool is_swa_bounded = n_swa_dft > 1 && llama_model_meta_val_str(model_dft, "dflash.hyper_connection.count", nullptr, 0) >= 0;
++            const bool is_all_swa_dflash =
++                (this->type == COMMON_SPECULATIVE_TYPE_DRAFT_DFLASH ||
++                 this->type == COMMON_SPECULATIVE_TYPE_DRAFT_DFLASH2) &&
++                llama_model_n_layer(model_dft) > 0 &&
++                llama_model_n_layer(model_dft) == llama_model_n_layer_swa(model_dft);
++            const bool is_swa_bounded = n_swa_dft > 1 &&
++                (is_all_swa_dflash || llama_model_meta_val_str(model_dft, "dflash.hyper_connection.count", nullptr, 0) >= 0);
+             if (is_swa_bounded) {
+-                GGML_ASSERT(llama_model_n_layer(model_dft) == llama_model_n_layer_swa(model_dft));
++                GGML_ASSERT(llama_model_n_layer(model_dft) > 0 && llama_model_n_layer(model_dft) == llama_model_n_layer_swa(model_dft));
+                 swa_bound = n_swa_dft - 1 + (int32_t) llama_n_rs_seq(ctx_tgt);
++                LOG_DBG("%s: DFlash SWA-bounded prefill skip enabled (swa_bound=%d)\n", __func__, swa_bound);
+             }
+         }
+ 
+@@ -1194,6 +1204,8 @@ public:
+         backend_chains.clear();
+     }
+ 
++    int32_t get_swa_bound() const override { return swa_bound; }
++
+     void begin(llama_seq_id seq_id, const llama_tokens & prompt) override {
+         if (seq_id < 0 || seq_id >= (llama_seq_id) n_seq) {
+             return;
+@@ -1272,12 +1284,11 @@ public:
+                         (int64_t) pos_max - (int64_t) batch_in.tokens[i_batch_beg[seq_id] + start_offset - 1].pos[0] < swa_bound) {
+                     --start_offset;
+                 }
+-                if (start_offset > 0) {
+-                    const llama_pos p_first = batch_in.tokens[i_batch_beg[seq_id] + start_offset].pos[0];
+-                    const llama_pos p_last  = llama_memory_seq_pos_max(llama_get_memory(ctx_dft), seq_id);
+-                    if (p_last >= 0 && p_first != p_last + 1) {
+-                        llama_memory_seq_rm(llama_get_memory(ctx_dft), seq_id, -1, -1);
+-                    }
++                // Clear stale draft KV whenever a gap precedes the kept window (including when start_offset == 0 after a skipped batch).
++                const llama_pos p_first = batch_in.tokens[i_batch_beg[seq_id] + start_offset].pos[0];
++                const llama_pos p_last  = llama_memory_seq_pos_max(llama_get_memory(ctx_dft), seq_id);
++                if (p_last >= 0 && p_first != p_last + 1) {
++                    llama_memory_seq_rm(llama_get_memory(ctx_dft), seq_id, -1, -1);
+                 }
+             }
+             for (int32_t offset = start_offset; offset < n_rows; offset += n_ubatch) {
+@@ -3683,6 +3694,23 @@ bool common_speculative_process(common_speculative * spec, const common_batch &
+     return result;
+ }
+ 
++int32_t common_speculative_swa_bound(const common_speculative * spec) {
++    if (spec == nullptr || spec->impls.empty()) {
++        return 0;
++    }
++
++    int32_t max_bound = 0;
++    for (const auto & impl : spec->impls) {
++        const int32_t b = impl->get_swa_bound();
++        if (b <= 0) {
++            return 0;
++        }
++        max_bound = std::max(max_bound, b);
++    }
++
++    return max_bound;
++}
++
+ void common_speculative_draft(common_speculative * spec) {
+     if (spec == nullptr) {
+         return;
+diff --git a/common/speculative.h b/common/speculative.h
+index 949114f35..3e7327695 100644
+--- a/common/speculative.h
++++ b/common/speculative.h
+@@ -89,6 +89,10 @@ void common_speculative_begin(common_speculative * spec, llama_seq_id seq_id, co
+ // process the batch and update the internal state of the speculative context
+ bool common_speculative_process(common_speculative * spec, const common_batch & batch);
+ 
++// returns the sliding-window bound in tokens if every speculative impl only depends
++// on the last `bound` prompt positions (0 otherwise, meaning all prompt batches must run)
++int32_t common_speculative_swa_bound(const common_speculative * spec);
++
+ // generate drafts for the sequences specified with `common_speculative_get_draft_params`
+ void common_speculative_draft(common_speculative * spec);
+ 
+diff --git a/tools/server/server-context.cpp b/tools/server/server-context.cpp
+index 207d38f23..f5f7d9865 100644
+--- a/tools/server/server-context.cpp
++++ b/tools/server/server-context.cpp
+@@ -3110,6 +3110,53 @@ private:
+                 cur.pos_max, cur.n_tokens, (float) cur.size() / 1024 / 1024);
+     }
+ 
++    bool can_skip_speculative_batch(const common_batch & view, int32_t n_batch_cur) {
++        const int32_t spec_swa_bound = common_speculative_swa_bound(spec.get());
++        if (spec_swa_bound <= 0 || view.size() <= 0 || view.has_embd()) {
++            return false;
++        }
++
++        // keep a full window before near_prompt_end checkpoints (up to n_batch + n_ubatch before end)
++        const int64_t margin = (int64_t) spec_swa_bound +
++            (params_base.n_ctx_checkpoints > 0 ? (int64_t) n_batch_cur + (int64_t) llama_n_ubatch(ctx_tgt) : 0);
++
++        std::vector<llama_pos> seq_pos_max(slots.size(), -1);
++        for (int32_t k = 0; k < view.size(); ++k) {
++            const llama_seq_id seq_id = view.tokens[k].seq_id;
++            if (seq_id < 0 || seq_id >= (llama_seq_id) slots.size()) {
++                return false;
++            }
++            seq_pos_max[seq_id] = std::max(seq_pos_max[seq_id], view.tokens[k].pos[0]);
++        }
++
++        for (size_t id = 0; id < slots.size(); ++id) {
++            if (seq_pos_max[id] < 0) {
++                continue;
++            }
++            const server_slot * s = get_slot_by_id((int32_t) id);
++            if (!s || !s->task || s->state != SLOT_STATE_PROCESSING_PROMPT ||
++                s->task->is_parent() || s->need_embd() || s->n_tokens_split != -1 ||
++                s->task->tokens.n_media() != 0 || s->prompt.tokens.n_media() != 0) {
++                return false;
++            }
++            const int64_t p_max = seq_pos_max[id];
++            if ((int64_t) s->task->n_tokens() - 1 - p_max < margin) {
++                return false;
++            }
++            if (params_base.n_ctx_checkpoints > 0) {
++                for (const auto & sp : s->task->params.message_spans.spans) {
++                    if (sp.role == COMMON_CHAT_ROLE_USER &&
++                        (int64_t) sp.pos > p_max &&
++                        (int64_t) sp.pos <= p_max + spec_swa_bound) {
++                        return false;
++                    }
++                }
++            }
++        }
++
++        return true;
++    }
++
+     // checkpoints are appended to the slot save file, after the llama state payload
+     // they cannot be recreated from the final state alone (a recurrent state cannot be rewound)
+     static constexpr uint32_t SLOT_CKPT_MAGIC   = 0x504b4353; // "SCKP"
+@@ -5221,7 +5268,7 @@ private:
+         // TODO: avoid restoring the draft context and re-evaluating the drafted tokens when not needed [TAG_SPEC_AVOID_DRAFT_REEVAL]
+         //       for now, always re-evaluate for simplicity
+         //       ref: https://github.com/ggml-org/llama.cpp/pull/22728#issuecomment-4400925384
+-        if (spec) {
++        if (spec && !can_skip_speculative_batch(batch.view, n_batch)) {
+             bool ok = true;
+             queue_tasks.yield_to_queue([&]() {
+                 ok = common_speculative_process(spec.get(), batch.view);
+-- 
+2.98.0
+

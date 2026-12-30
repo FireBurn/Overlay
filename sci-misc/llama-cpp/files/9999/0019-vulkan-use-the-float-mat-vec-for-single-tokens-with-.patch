@@ -10,18 +10,21 @@ Assisted-by: Claude Code (Claude Opus 5.5)
  1 file changed, 5 insertions(+)
 
 diff --git a/ggml/src/ggml-vulkan/ggml-vulkan.cpp b/ggml/src/ggml-vulkan/ggml-vulkan.cpp
-index ccbb61ab2..fe3bfb731 100644
+index 04d1cbd51..fb644e85b 100644
 --- a/ggml/src/ggml-vulkan/ggml-vulkan.cpp
 +++ b/ggml/src/ggml-vulkan/ggml-vulkan.cpp
-@@ -8951,6 +8951,11 @@ static bool ggml_vk_should_use_mmvq(const vk_device& device, uint32_t m, uint32_
-         switch (src0_type) {
-         case GGML_TYPE_Q8_0:
-             return device->architecture == vk_device_architecture::AMD_GCN;
+@@ -8992,6 +8992,11 @@ static bool ggml_vk_should_use_mmvq(const vk_device& device, uint32_t m, uint32_
+         case GGML_TYPE_IQ3_XXS:
+         case GGML_TYPE_IQ3_S:
+             return false;
 +        // single tokens are faster with the float path on RDNA4
 +        case GGML_TYPE_Q4_K:
 +        case GGML_TYPE_Q5_K:
 +        case GGML_TYPE_IQ4_XS:
 +            return device->architecture != vk_device_architecture::AMD_RDNA4;
-         // Slower than the dequant shader for single-token generation on RDNA2 (RX 6800 XT, RADV): memory-bound matrices with few rows (ffn_down, attn_output) lose more than the large ones gain
-         case GGML_TYPE_IQ2_XXS:
-         case GGML_TYPE_IQ2_XS:
+         default:
+             return true;
+         }
+-- 
+2.98.0
+

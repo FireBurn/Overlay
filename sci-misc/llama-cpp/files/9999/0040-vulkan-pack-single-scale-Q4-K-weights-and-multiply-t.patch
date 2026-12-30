@@ -1,0 +1,499 @@
+From f54fc45d12156882ff202caef9a563d38f48fe21 Mon Sep 17 00:00:00 2001
+From: Mike Lothian <mike@fireburn.co.uk>
+Date: Tue, 29 Dec 2026 19:34:43 +0000
+Subject: [PATCH] vulkan : pack single-scale Q4_K weights and multiply them in
+ coopmat registers on RDNA4
+
+---
+ ggml/src/ggml-vulkan/ggml-vulkan-types.h      |   2 +
+ ggml/src/ggml-vulkan/ggml-vulkan.cpp          | 174 +++++++++++++++++-
+ .../vulkan-shaders/mul_mat_few_q4u.comp       | 168 +++++++++++++++++
+ .../vulkan-shaders/vulkan-shaders-gen.cpp     |   7 +
+ 4 files changed, 347 insertions(+), 4 deletions(-)
+ create mode 100644 ggml/src/ggml-vulkan/vulkan-shaders/mul_mat_few_q4u.comp
+
+diff --git a/ggml/src/ggml-vulkan/ggml-vulkan-types.h b/ggml/src/ggml-vulkan/ggml-vulkan-types.h
+index c08af1583..cbcf11a9a 100644
+--- a/ggml/src/ggml-vulkan/ggml-vulkan-types.h
++++ b/ggml/src/ggml-vulkan/ggml-vulkan-types.h
+@@ -1005,6 +1005,8 @@ struct vk_device_struct {
+     vk_pipeline pipeline_fa_kv_rows_copy;
+     vk_mat_vec_input_pipelines pipeline_dequant_mul_mat_vec_f32_bf16[DMMV_WG_SIZE_COUNT][GGML_TYPE_COUNT][mul_mat_vec_max_cols];
+     vk_mat_vec_pipelines pipeline_dequant_mul_mat_vec_f16[DMMV_WG_SIZE_COUNT][GGML_TYPE_COUNT][mul_mat_vec_max_cols];
++    vk_mat_vec_pipelines pipeline_mul_mat_few_q4u[2]; // 16 and 32 columns per workgroup
++    bool q4u;
+     vk_mat_vec_pipelines pipeline_dequant_mul_mat_vec_q8_1[DMMV_WG_SIZE_COUNT][GGML_TYPE_COUNT][mul_mat_vec_max_cols];
+     vk_mat_vec_input_pipelines pipeline_dequant_mul_mat_vec_id_f32_bf16[DMMV_WG_SIZE_COUNT][GGML_TYPE_COUNT];
+     vk_mat_vec_pipelines pipeline_dequant_mul_mat_vec_id_q8_1[DMMV_WG_SIZE_COUNT][GGML_TYPE_COUNT];
+diff --git a/ggml/src/ggml-vulkan/ggml-vulkan.cpp b/ggml/src/ggml-vulkan/ggml-vulkan.cpp
+index 1df33b168..0193506f4 100644
+--- a/ggml/src/ggml-vulkan/ggml-vulkan.cpp
++++ b/ggml/src/ggml-vulkan/ggml-vulkan.cpp
+@@ -4120,6 +4120,21 @@ void ggml_vk_load_shaders(vk_device& device, vk_pipeline requested) {
+ #define FP8_DMMV_SHADERS(NAME, REDUC) (device->float8_native ? NAME ## _native[REDUC] : NAME[REDUC])
+ #define BF16_DMMV_SHADERS(NAME, REDUC) (device->bf16_native ? NAME ## _native[REDUC] : NAME[REDUC])
+ 
++#if defined(VK_KHR_cooperative_matrix)
++    if (device->q4u) {
++        const uint32_t rows = 32, splits = 4;
++        for (uint32_t i = 0; i < 2; i++) {
++            const uint32_t cols = 16 << i;
++            const vk_mat_vec_shader shaders[2] = {
++                { i ? "mul_mat_q4u_32" : "mul_mat_q4u_16", mul_mat_few_q4u_q8_1_f32_cm1_len, (const char *) mul_mat_few_q4u_q8_1_f32_cm1_data, nullptr },
++                { i ? "mul_mat_q4u_32_bf16" : "mul_mat_q4u_16_bf16", mul_mat_few_q4u_q8_1_bf16_cm1_len, (const char *) mul_mat_few_q4u_q8_1_bf16_cm1_data, nullptr },
++            };
++            create_mat_vec_pipelines(device->pipeline_mul_mat_few_q4u[i], shaders, mul_mat_vec_num_bindings, sizeof(vk_mat_vec_push_constants),
++                                     {cols, rows, 1}, {32 * splits, rows, cols, splits}, true, true, 32);
++        }
++    }
++#endif
++
+     for (uint32_t w = 0; w < DMMV_WG_SIZE_COUNT; ++w) {
+         const uint32_t wg_size_subgroup   = (w == DMMV_WG_SIZE_SUBGROUP) ? subgroup_size : (subgroup_size * 4);
+         const uint32_t wg_size_subgroup16 = (w == DMMV_WG_SIZE_SUBGROUP) ? subgroup_size16 : (subgroup_size16 * 4);
+@@ -6709,6 +6724,10 @@ vk_device ggml_vk_get_device(size_t idx) {
+         device->xe_fa_prefill_support = device->xe_fa_decode_support || (xe_fa_features && device->architecture == INTEL_XE_HPG);
+ #endif
+ 
++        // The shader builds its matrices in registers, for the layout RADV uses on RDNA4.
++        device->q4u = device->architecture == AMD_RDNA4 && device->driver_id == vk::DriverId::eMesaRadv && device->integer_dot_product && device->subgroup_size_control &&
++                      device->coopmat_int_support && device->coopmat_int_m == 16 && device->coopmat_int_n == 16 && device->coopmat_int_k == 16 &&
++                      getenv("GGML_VK_DISABLE_Q4U") == nullptr;
+         ggml_vk_load_shaders(device);
+ 
+         // Prefer a dedicated transfer queue on AMD dGPUs (non-GCN) when graphics queue use is disabled.
+@@ -9050,6 +9069,93 @@ static bool ggml_vk_should_use_mmvq(const vk_device& device, uint32_t m, uint32_
+     GGML_UNUSED(m);
+ }
+ 
++// Q4_U: Q4_K weights whose superblocks all use a scale multiplier of one and a single min, as INT4 QAT
++// models do. They are packed on upload, without loss, into 133 of the 144 bytes per superblock: the
++// quants in their old order, then the f16 scale and min and then the min multipliers. The last two
++// are stored by superblock column, so that a shader reads the values of consecutive rows at once.
++static char ggml_vk_q4u_tag;
++
++static bool ggml_vk_is_q4u(const ggml_tensor * t) {
++    return t->extra == &ggml_vk_q4u_tag;
++}
++
++// Copies of the raw data would lose the tag
++static bool ggml_vk_q4u_blocks_copy(const ggml_tensor * src, const ggml_tensor * dst) {
++    return ggml_vk_is_q4u(src->view_src ? src->view_src : src) || ggml_vk_is_q4u(dst->view_src ? dst->view_src : dst);
++}
++
++static void ggml_vk_q4u_parallel(int64_t n, const std::function<void(int64_t, int64_t)> & fn) {
++    const int64_t n_threads = std::min<int64_t>(std::max(1u, std::min(8u, std::thread::hardware_concurrency())), n);
++    std::vector<std::thread> threads;
++    for (int64_t i = 1; i < n_threads; i++) {
++        threads.emplace_back(fn, n * i / n_threads, n * (i + 1) / n_threads);
++    }
++    fn(0, n / n_threads);
++    for (auto & t : threads) {
++        t.join();
++    }
++}
++
++static const size_t q4u_block_size = 128 + 4 + 1;
++
++static bool ggml_vk_q4u_pack(const uint8_t * src, uint8_t * dst, int64_t m, int64_t kb) {
++    std::atomic<bool> ok { true };
++    ggml_vk_q4u_parallel(m, [&](int64_t r0, int64_t r1) {
++        for (int64_t r = r0; r < r1 && ok; r++) {
++            for (int64_t b = 0; b < kb; b++) {
++                const uint8_t * x = src + (r * kb + b) * 144;
++                const uint8_t * s = x + 4;
++                const uint8_t min = s[4] & 63;
++                // the 6-bit fields of ggml's packed scales
++                const uint8_t want[12] = { 1, 1, 1, 1, uint8_t(min | (min >> 4 << 6)), uint8_t(min | (min >> 4 << 6)), uint8_t(min | (min >> 4 << 6)), uint8_t(min | (min >> 4 << 6)),
++                                           uint8_t(1 | (min & 15) << 4), uint8_t(1 | (min & 15) << 4), uint8_t(1 | (min & 15) << 4), uint8_t(1 | (min & 15) << 4) };
++                if (memcmp(s, want, 12) != 0) {
++                    ok = false;
++                    return;
++                }
++                memcpy(dst + (r * kb + b) * 128, x + 16, 128);
++                memcpy(dst + m * kb * 128 + (b * m + r) * 4, x, 4);
++                dst[m * kb * 132 + b * m + r] = min;
++            }
++        }
++    });
++    return ok;
++}
++
++static void ggml_vk_q4u_unpack(const uint8_t * src, uint8_t * dst, int64_t m, int64_t kb) {
++    ggml_vk_q4u_parallel(m, [&](int64_t r0, int64_t r1) {
++        for (int64_t r = r0; r < r1; r++) {
++            for (int64_t b = 0; b < kb; b++) {
++                uint8_t * x = dst + (r * kb + b) * 144;
++                const uint8_t min = src[m * kb * 132 + b * m + r];
++                memcpy(x, src + m * kb * 128 + (b * m + r) * 4, 4);
++                memset(x + 4, 1, 4);
++                memset(x + 8, min | (min >> 4 << 6), 4);
++                memset(x + 12, 1 | (min & 15) << 4, 4);
++                memcpy(x + 16, src + (r * kb + b) * 128, 128);
++            }
++        }
++    });
++}
++
++static void ggml_vk_q4u_read(const ggml_tensor * tensor, std::vector<uint8_t> & data) {
++    vk_buffer buf = ((ggml_backend_vk_buffer_context *) tensor->buffer->context)->dev_buffer;
++    const int64_t n_blocks = ggml_nelements(tensor) / 256;
++    std::vector<uint8_t> packed(n_blocks * q4u_block_size);
++    ggml_vk_buffer_read(buf, vk_tensor_offset(tensor), packed.data(), packed.size());
++    data.resize(ggml_nbytes(tensor));
++    ggml_vk_q4u_unpack(packed.data(), data.data(), tensor->ne[1], tensor->ne[0] / 256);
++}
++
++// Go back to plain Q4_K, for operations that only know that.
++static void ggml_vk_q4u_revert(ggml_tensor * tensor) {
++    GGML_LOG_DEBUG("ggml_vulkan: %s is used outside of plain mat-muls, unpacking it\n", tensor->name);
++    std::vector<uint8_t> data;
++    ggml_vk_q4u_read(tensor, data);
++    ggml_vk_buffer_write(((ggml_backend_vk_buffer_context *) tensor->buffer->context)->dev_buffer, vk_tensor_offset(tensor), data.data(), data.size());
++    tensor->extra = nullptr;
++}
++
+ bool ggml_vk_mat_vec_folds_weight_scale(const ggml_tensor * scale, bool swap_inputs) {
+     return scale != nullptr && !swap_inputs && ggml_is_contiguous(scale);
+ }
+@@ -9072,6 +9178,10 @@ vk_pipeline ggml_vk_mat_vec_pipeline(ggml_backend_vk_context * ctx, const ggml_t
+     };
+     const bool b_bf16 = b->type == GGML_TYPE_BF16;
+     vk_pipeline pipeline;
++    if (ggml_vk_is_q4u(a)) {
++        quantize_y = true;
++        return ctx->device->pipeline_mul_mat_few_q4u[b->ne[1] > 16][dst->type == GGML_TYPE_BF16];
++    }
+     if (ctx->device->integer_dot_signed && (b->type == GGML_TYPE_F32 || b_bf16) && ggml_is_contiguous(b) &&
+         (b->ne[1] * b->ne[0]) % (b_bf16 ? 8 : 4) == 0 && (swap_inputs || ggml_vk_src1_prec_allows_q8(dst)) &&
+         ggml_vk_should_use_mmvq(ctx->device, a->ne[1], b->ne[indexed ? 2 : 1], b->ne[0], a->type)) {
+@@ -9282,6 +9392,8 @@ static void ggml_vk_mul_mat_vec_q_f16(ggml_backend_vk_context * ctx, vk_context&
+ 
+     ggml_pipeline_request_descriptor_sets(ctx, dmmv, CEIL_DIV(ne12 * ne13, ctx->device->properties.limits.maxComputeWorkGroupCount[1]));
+ 
++    const bool q4u = ggml_vk_is_q4u(src0);
++
+     uint32_t base_work_group_y = 0;
+     while (base_work_group_y < ne12 * ne13) {
+ 
+@@ -9290,8 +9402,10 @@ static void ggml_vk_mul_mat_vec_q_f16(ggml_backend_vk_context * ctx, vk_context&
+             (uint32_t)ne00, (uint32_t)ne10, (uint32_t)ne10, (uint32_t)ne01,
+             stride_batch_x, stride_batch_y, stride_batch_d,
+             fusion_flags, base_work_group_y,
+-            (uint32_t)ne02, (uint32_t)ne12, (uint32_t)r2, (uint32_t)r3,
++            (uint32_t)ne02, (uint32_t)ne12, q4u ? (uint32_t)ne11 : (uint32_t)r2, (uint32_t)r3,
+         };
++        const std::array<uint32_t, 3> elements = q4u ? std::array<uint32_t, 3>{ (uint32_t)ne11, (uint32_t)ne01, 1 } :
++                                                       std::array<uint32_t, 3>{ groups_x, groups_y, groups_z };
+         ggml_vk_dispatch_pipeline(ctx, subctx, dmmv,
+                                   {
+                                     d_X,
+@@ -9299,7 +9413,7 @@ static void ggml_vk_mul_mat_vec_q_f16(ggml_backend_vk_context * ctx, vk_context&
+                                     d_D,
+                                     d_F0,
+                                   },
+-                                  pc, { groups_x, groups_y, groups_z });
++                                  pc, elements);
+         base_work_group_y += groups_y;
+     }
+ 
+@@ -9896,6 +10010,10 @@ static bool ggml_vk_use_mul_mat_vec(const vk_device & device, const ggml_tensor
+     const ggml_tensor * src0 = dst->src[0];
+     const ggml_tensor * src1 = dst->src[1];
+ 
++    if (ggml_vk_is_q4u(src0)) {
++        return true;
++    }
++
+     // Multiple columns require a single batch.
+     if (dst->ne[1] != 1 && (dst->ne[1] > ggml_vk_mul_mat_vec_max_cols(device) || src1->ne[2] != 1 || src1->ne[3] != 1)) {
+         return false;
+@@ -17447,6 +17565,24 @@ void ggml_backend_vk_buffer_set_tensor(ggml_backend_buffer_t buffer, ggml_tensor
+         return;
+     }
+ 
++    if (ggml_vk_is_q4u(tensor) && (offset != 0 || size != ggml_nbytes(tensor))) {
++        ggml_vk_q4u_revert(tensor);
++    }
++    tensor->extra = nullptr;
++
++    const int64_t m = tensor->ne[1];
++    if (buf->device->q4u && buffer->usage == GGML_BACKEND_BUFFER_USAGE_WEIGHTS && tensor->type == GGML_TYPE_Q4_K &&
++        offset == 0 && size == ggml_nbytes(tensor) && tensor->view_src == nullptr && ggml_is_matrix(tensor) &&
++        ggml_is_contiguous(tensor) && tensor->ne[0] >= 2048 && m % 32 == 0) {
++        const int64_t kb = tensor->ne[0] / 256;
++        std::vector<uint8_t> packed(m * kb * q4u_block_size);
++        if (ggml_vk_q4u_pack((const uint8_t *) data, packed.data(), m, kb)) {
++            ggml_vk_buffer_write(buf, vk_tensor_offset(tensor), packed.data(), packed.size());
++            tensor->extra = &ggml_vk_q4u_tag;
++            return;
++        }
++    }
++
+     ggml_vk_buffer_write(buf, vk_tensor_offset(tensor) + tensor->view_offs + offset, data, size);
+ }
+ 
+@@ -17474,6 +17610,13 @@ void ggml_backend_vk_buffer_get_tensor(ggml_backend_buffer_t buffer, const ggml_
+ 
+     vk_buffer buf = buf_ctx->dev_buffer;
+ 
++    if (ggml_vk_is_q4u(tensor)) {
++        std::vector<uint8_t> plain;
++        ggml_vk_q4u_read(tensor, plain);
++        memcpy(data, plain.data() + offset, size);
++        return;
++    }
++
+     ggml_vk_buffer_read(buf, vk_tensor_offset(tensor) + tensor->view_offs + offset, data, size);
+ }
+ 
+@@ -17496,6 +17639,9 @@ bool ggml_backend_vk_buffer_cpy_tensor(ggml_backend_buffer_t buffer, const ggml_
+     if (ggml_nbytes(src) == 0) {
+         return true;
+     }
++    if (ggml_vk_q4u_blocks_copy(src, dst)) {
++        return false;
++    }
+ 
+     if (ggml_backend_buffer_is_vk(src->buffer)) {
+         ggml_backend_vk_buffer_context * src_buf_ctx = (ggml_backend_vk_buffer_context *)src->buffer->context;
+@@ -17545,7 +17691,7 @@ void ggml_backend_vk_buffer_get_tensor_n(ggml_backend_buffer_t buffer, const ggm
+ bool ggml_backend_vk_buffer_cpy_tensor_n(ggml_backend_buffer_t buffer, const ggml_tensor * const * srcs, ggml_tensor * const * dsts, size_t n_tensors) {
+     VK_LOG_DEBUG("ggml_backend_vk_buffer_cpy_tensor_n(" << buffer << ", " << n_tensors << ")");
+     for (size_t i = 0; i < n_tensors; i++) {
+-        if (!ggml_backend_buffer_is_vk(srcs[i]->view_src ? srcs[i]->view_src->buffer : srcs[i]->buffer)) {
++        if (!ggml_backend_buffer_is_vk(srcs[i]->view_src ? srcs[i]->view_src->buffer : srcs[i]->buffer) || ggml_vk_q4u_blocks_copy(srcs[i], dsts[i])) {
+             return false;
+         }
+     }
+@@ -17849,7 +17995,7 @@ static bool ggml_backend_vk_cpy_tensor_async(ggml_backend_t backend_src, ggml_ba
+         return true;
+     }
+ 
+-    if (dst->buffer->buft != ggml_backend_vk_get_default_buffer_type(backend_dst)) {
++    if (dst->buffer->buft != ggml_backend_vk_get_default_buffer_type(backend_dst) || ggml_vk_q4u_blocks_copy(src, dst)) {
+         return false;
+     }
+ 
+@@ -18967,6 +19113,26 @@ static ggml_status ggml_backend_vk_graph_compute(ggml_backend_t backend, ggml_cg
+     // closed when the function returns
+     ggml_vk_debug_label queue_dbg(ctx->device->compute_queue->handle.get(), "ggml_backend_vk_graph_compute");
+ 
++    if (ctx->device->q4u) {
++        for (int i = 0; i < cgraph->n_nodes; i++) {
++            const ggml_tensor * node = cgraph->nodes[i];
++            for (int j = 0; j < GGML_MAX_SRC && node->src[j]; j++) {
++                ggml_tensor * src = node->src[j];
++                ggml_tensor * base = src->view_src ? src->view_src : src;
++                if (!ggml_vk_is_q4u(base)) {
++                    continue;
++                }
++                const ggml_tensor * b = node->src[1];
++                if (src == base && j == 0 && node->op == GGML_OP_MUL_MAT && (b->type == GGML_TYPE_F32 || b->type == GGML_TYPE_BF16) &&
++                    ggml_is_matrix(b) && ggml_is_contiguous(b) && ggml_vk_src1_prec_allows_q8(node)) {
++                    continue;
++                }
++                ggml_vk_synchronize(ctx);
++                ggml_vk_q4u_revert(base);
++            }
++        }
++    }
++
+     // decide whether to replay a captured graph, capture this one, or record it normally
+     vk_cached_graph * cached = nullptr;
+     bool vk_graph_replay = false;
+diff --git a/ggml/src/ggml-vulkan/vulkan-shaders/mul_mat_few_q4u.comp b/ggml/src/ggml-vulkan/vulkan-shaders/mul_mat_few_q4u.comp
+new file mode 100644
+index 000000000..659a584bf
+--- /dev/null
++++ b/ggml/src/ggml-vulkan/vulkan-shaders/mul_mat_few_q4u.comp
+@@ -0,0 +1,168 @@
++#version 450
++
++// Mat-mat with Q4_K weights whose superblocks have a single scale and min
++// (Q4_U, see ggml_vk_q4u_pack). Every matrix fragment is built in registers from whole 16-byte loads,
++// which relies on the RDNA4 wave32 layout: lane % 16 holds one row of A (one column of B and of the
++// accumulator) and lane / 16 selects the first or the second 8 elements along the other dimension.
++
++#extension GL_EXT_shader_explicit_arithmetic_types : require
++#extension GL_KHR_cooperative_matrix : require
++#extension GL_KHR_memory_scope_semantics : require
++#extension GL_KHR_shader_subgroup_basic : require
++
++#define MMQ
++#define USE_SUBGROUP_ADD_NO_SHMEM 1
++#define B_TYPE block_q8_1_x4
++
++#include "mul_mat_vec_base.glsl"
++
++layout (local_size_x_id = 0, local_size_y = 1, local_size_z = 1) in;
++
++layout (constant_id = 3) const uint SPLITS = 4; // subgroups that share the K range
++
++layout (binding = 0) readonly buffer A_U4 {uvec4 data_a_u4[];};
++layout (binding = 0) readonly buffer A_U1 {uint data_a_u1[];};
++layout (binding = 1) readonly buffer B_U4 {uvec4 data_b_u4[];};
++
++const uint RT = NUM_ROWS / 16;
++const uint CT = NUM_COLS / 16;
++
++shared float parts[SPLITS][RT * CT * 256];
++
++#define MAT_A coopmat<uint8_t, gl_ScopeSubgroup, 16, 16, gl_MatrixUseA>
++#define MAT_B coopmat<int8_t, gl_ScopeSubgroup, 16, 16, gl_MatrixUseB>
++#define MAT_C coopmat<int32_t, gl_ScopeSubgroup, 16, 16, gl_MatrixUseAccumulator>
++
++MAT_A make_a(const uvec2 v) {
++    MAT_A m;
++    const u8vec4 lo = unpack8(v.x);
++    const u8vec4 hi = unpack8(v.y);
++    m[0] = lo.x; m[1] = lo.y; m[2] = lo.z; m[3] = lo.w;
++    m[4] = hi.x; m[5] = hi.y; m[6] = hi.z; m[7] = hi.w;
++    return m;
++}
++
++MAT_B make_b(const uvec2 v) {
++    MAT_B m;
++    const i8vec4 lo = unpack8(int32_t(v.x));
++    const i8vec4 hi = unpack8(int32_t(v.y));
++    m[0] = lo.x; m[1] = lo.y; m[2] = lo.z; m[3] = lo.w;
++    m[4] = hi.x; m[5] = hi.y; m[6] = hi.z; m[7] = hi.w;
++    return m;
++}
++
++void main() {
++    const uint M  = p.stride_d;
++    const uint N  = p.broadcast2;
++    const uint first_row = NUM_ROWS * gl_WorkGroupID.y;
++    const uint first_col = NUM_COLS * gl_WorkGroupID.x;
++
++    const uint lane = gl_SubgroupInvocationID;
++    const uint rc   = lane % 16;
++    const uint h    = lane / 16;
++
++    const uint kb = p.ncols / 256;
++    const uint b0 = gl_SubgroupID * kb / SPLITS;
++    const uint b1 = (gl_SubgroupID + 1) * kb / SPLITS;
++
++    const uint dm_base  = M * kb * 32;           // in uints, after the quants
++    const uint min_base = dm_base + M * kb;      // the 6-bit min multipliers, a byte each
++
++    float acc[RT * CT][8];
++    [[unroll]] for (uint i = 0; i < RT * CT; ++i) {
++        [[unroll]] for (uint e = 0; e < 8; ++e) {
++            acc[i][e] = 0.0;
++        }
++    }
++
++    for (uint b = b0; b < b1; ++b) {
++        uvec4 qa[RT][4];
++        uint  dm[RT][8];
++        uvec2 mins[RT];
++        [[unroll]] for (uint t = 0; t < RT; ++t) {
++            const uint row = first_row + t * 16;
++            const uint ia = ((row + rc) * kb + b) * 8 + h;
++            [[unroll]] for (uint q = 0; q < 4; ++q) {
++                qa[t][q] = data_a_u4[ia + q * 2];
++            }
++            const uint is = b * M + row + h * 8;
++            [[unroll]] for (uint e = 0; e < 8; ++e) {
++                dm[t][e] = data_a_u1[dm_base + is + e];
++            }
++            mins[t] = uvec2(data_a_u1[min_base + is / 4], data_a_u1[min_base + is / 4 + 1]);
++        }
++
++        uvec4 qb[CT][8];
++        vec2  ds[CT][8];
++        [[unroll]] for (uint c = 0; c < CT; ++c) {
++            const uint n = first_col + c * 16 + rc;
++            const bool used = n < N;
++            const uint ib = (n * (p.batch_stride_b / 128) + b * 2) * 9;
++            [[unroll]] for (uint x = 0; x < 2; ++x) {
++                const uvec4 s = used ? data_b_u4[ib + x * 9] : uvec4(0);
++                [[unroll]] for (uint i = 0; i < 4; ++i) {
++                    ds[c][x * 4 + i] = unpackHalf2x16(s[i]);
++                    qb[c][x * 4 + i] = used ? data_b_u4[ib + x * 9 + 1 + i * 2 + h] : uvec4(0);
++                }
++            }
++        }
++
++        float f[RT * CT][8];
++        [[unroll]] for (uint i = 0; i < RT * CT; ++i) {
++            [[unroll]] for (uint e = 0; e < 8; ++e) {
++                f[i][e] = 0.0;
++            }
++        }
++
++        [[unroll]] for (uint q = 0; q < 4; ++q) {
++            [[unroll]] for (uint hi = 0; hi < 2; ++hi) {
++                [[unroll]] for (uint c = 0; c < CT; ++c) {
++                    const uvec4 vb = qb[c][q * 2 + hi];
++                    const MAT_B mb0 = make_b(vb.xy);
++                    const MAT_B mb1 = make_b(vb.zw);
++                    [[unroll]] for (uint t = 0; t < RT; ++t) {
++                        const uvec4 va = (hi == 0 ? qa[t][q] : (qa[t][q] >> 4)) & 0x0F0F0F0Fu;
++                        MAT_C s = MAT_C(0);
++                        s = coopMatMulAdd(make_a(va.xy), mb0, s);
++                        s = coopMatMulAdd(make_a(va.zw), mb1, s);
++                        [[unroll]] for (uint e = 0; e < 8; ++e) {
++                            f[t * CT + c][e] = fma(float(s[e]), ds[c][q * 2 + hi].x, f[t * CT + c][e]);
++                        }
++                    }
++                }
++            }
++        }
++
++        [[unroll]] for (uint c = 0; c < CT; ++c) {
++            float bsum = 0.0;
++            [[unroll]] for (uint i = 0; i < 8; ++i) {
++                bsum += ds[c][i].y;
++            }
++            [[unroll]] for (uint t = 0; t < RT; ++t) {
++                [[unroll]] for (uint e = 0; e < 8; ++e) {
++                    const vec2 d = unpackHalf2x16(dm[t][e]);
++                    const float m = d.y * float((mins[t][e / 4] >> ((e % 4) * 8)) & 0xFFu);
++                    acc[t * CT + c][e] = fma(f[t * CT + c][e], d.x, fma(-m, bsum, acc[t * CT + c][e]));
++                }
++            }
++        }
++    }
++
++    [[unroll]] for (uint i = 0; i < RT * CT; ++i) {
++        [[unroll]] for (uint e = 0; e < 8; ++e) {
++            parts[gl_SubgroupID][i * 256 + rc * 16 + h * 8 + e] = acc[i][e];
++        }
++    }
++    barrier();
++
++    for (uint i = gl_LocalInvocationIndex; i < RT * CT * 256; i += gl_WorkGroupSize.x) {
++        const uint col = first_col + (i / 256) % CT * 16 + (i % 256) / 16;
++        if (col < N) {
++            float v = 0.0;
++            [[unroll]] for (uint s = 0; s < SPLITS; ++s) {
++                v += parts[s][i];
++            }
++            store_output(col, (i / 256) / CT * 16 + i % 16, 0, first_row, v);
++        }
++    }
++}
+diff --git a/ggml/src/ggml-vulkan/vulkan-shaders/vulkan-shaders-gen.cpp b/ggml/src/ggml-vulkan/vulkan-shaders/vulkan-shaders-gen.cpp
+index 18d521e70..56a3a84df 100644
+--- a/ggml/src/ggml-vulkan/vulkan-shaders/vulkan-shaders-gen.cpp
++++ b/ggml/src/ggml-vulkan/vulkan-shaders/vulkan-shaders-gen.cpp
+@@ -602,6 +602,13 @@ void process_shaders() {
+                     mmvq_spv(d_sfx, sub_sfx, true);
+                 }
+             }
++            if (tname == "q4_k") {
++                for (const auto& d_sfx : {"f32", "bf16"}) {
++                    std::map<std::string, std::string> d_dict = std::string(d_sfx) == "f32" ? std::map<std::string, std::string>{{"D_TYPE", "float"}} : dmmv_bf16_dict;
++                    string_to_spv(std::string("mul_mat_few_q4u_q8_1_") + d_sfx, "mul_mat_few_q4u.comp",
++                                  merge_maps(merge_maps(base_dict, d_dict), {{data_a_key, "1"}, {"FLOAT_TYPEV2", "vec2"}, {"ACC_TYPE", "float"}, {"FLOAT_TYPE", "float"}}), true, true);
++                }
++            }
+         }
+ 
+         // Dequant shaders
+-- 
+2.98.0
+
