@@ -23,7 +23,7 @@ send_reasoning_content = true
 repository_path = "."
 
 [review]
-# llama-server runs with --parallel 1
+# sashiko-llama raises this when the server has more slots
 concurrency = 1
 timeout_seconds = 86400
 max_retries = 3

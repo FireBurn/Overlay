@@ -20,6 +20,14 @@ if (( ctx < 524288 )); then
 	echo "warning: ${ctx} token context, 524288 is recommended; stages may fail" >&2
 fi
 
+# Requests share the context, so patches start while they fit in three quarters
+# of it. The rest, and two slots, stay free for other requests and for growth.
+slots=$(jq -r '.total_slots // 1' <<<"${props}")
+requests=$(( slots > 2 ? slots - 2 : 1 ))
+export SASHIKO__REVIEW__CONCURRENCY=${SASHIKO__REVIEW__CONCURRENCY:-${requests}}
+export SASHIKO__REVIEW__MAX_ACTIVE_REQUESTS=${SASHIKO__REVIEW__MAX_ACTIVE_REQUESTS:-${requests}}
+export SASHIKO__REVIEW__MAX_ACTIVE_CONTEXT_TOKENS=${SASHIKO__REVIEW__MAX_ACTIVE_CONTEXT_TOKENS:-$(( ctx * 3 / 4 ))}
+
 export SASHIKO__AI__MODEL=${model}
 export SASHIKO__AI__MAX_INPUT_TOKENS=${max_input}
 export SASHIKO__AI__OPENAI_COMPAT__BASE_URL=${url}/v1
@@ -27,5 +35,5 @@ export SASHIKO__AI__OPENAI_COMPAT__CONTEXT_WINDOW_SIZE=${ctx}
 export SASHIKO__AI__OPENAI_COMPAT__MAX_TOKENS=${max_tokens}
 export LLM_API_KEY=${LLM_API_KEY:-unused}
 
-echo "sashiko-llama: ${model}, ${ctx} token context" >&2
+echo "sashiko-llama: ${model}, ${ctx} token context, up to ${SASHIKO__REVIEW__CONCURRENCY} patches at once" >&2
 exec sashiko review --settings "${SASHIKO_LLAMA_SETTINGS:-/usr/share/sashiko/Settings.llama.toml}" "$@"

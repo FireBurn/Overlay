@@ -1,0 +1,512 @@
+From: Mike Lothian <mike@fireburn.co.uk>
+Subject: review: start patches by the context they need
+
+`sashiko review` starts a fixed number of patches, but on a local server all
+requests share one context and a patch needs anything from 90K to 500K tokens.
+Count what the open conversations use and start the next patch only when it
+fits. Also allow the number of model calls to be set on its own.
+
+ docs/configuration.md                  |   2 +
+ src/ai/concurrency_limited_provider.rs |  20 +++
+ src/ai/context_budget.rs               | 248 +++++++++++++++++++++++++++++++++
+ src/ai/mod.rs                          |   1 +
+ src/local_review.rs                    |  52 ++++++-
+ src/settings.rs                        |   9 ++
+ 6 files changed, 326 insertions(+), 6 deletions(-)
+
+diff --git a/docs/configuration.md b/docs/configuration.md
+index f89698e..9944417 100644
+--- a/docs/configuration.md
++++ b/docs/configuration.md
+@@ -514,6 +514,8 @@ pass.
+ | Key | Type | Default | Description |
+ |-----|------|---------|-------------|
+ | `concurrency` | integer | -- | Number of concurrent reviews. Required: a file without it fails to load. |
++| `max_active_context_tokens` | integer | `0` | `sashiko review` starts another patch only while the open conversations, plus an estimate for the new patch, stay within this many tokens. For a local server whose requests share one context. `0` disables it. |
++| `max_active_requests` | integer | `0` | Model calls `sashiko review` has in flight at once. `0` derives the number from `concurrency`. |
+ | `auto_review` | bool | `true` | Queue completed patchsets for review automatically. When `false`, a fully ingested patchset waits in the `Awaiting Review` status until an operator starts the review with `sashiko-cli rerun <ID>` (or `POST /api/patchset/rerun`). |
+ | `worktree_dir` | string | -- | Directory for git worktrees used during daemon reviews. The daemon empties it on startup, so it must hold nothing else. |
+ | `timeout_seconds` | integer | `3600` | Maximum time per review (seconds). Idle wait time spent parked on shared rate limits (RPS/TPM pacing or 429 backoff) while no requests of this review are in flight is credited back to the deadline. |
+diff --git a/src/ai/concurrency_limited_provider.rs b/src/ai/concurrency_limited_provider.rs
+index 0f07468..79c3c88 100644
+--- a/src/ai/concurrency_limited_provider.rs
++++ b/src/ai/concurrency_limited_provider.rs
+@@ -53,6 +53,7 @@ pub struct ConcurrencyLimitedProvider {
+     semaphore: Arc<Semaphore>,
+     budget: Option<Arc<dyn crate::ai::backoff_provider::RetryBudget>>,
+     quota: Option<Arc<crate::ai::quota::QuotaManager>>,
++    context: Option<Arc<crate::ai::context_budget::ContextUse>>,
+ }
+ 
+ impl ConcurrencyLimitedProvider {
+@@ -64,9 +65,18 @@ impl ConcurrencyLimitedProvider {
+             semaphore,
+             budget: None,
+             quota: None,
++            context: None,
+         }
+     }
+ 
++    pub fn with_context(
++        mut self,
++        context: Option<Arc<crate::ai::context_budget::ContextUse>>,
++    ) -> Self {
++        self.context = context;
++        self
++    }
++
+     pub fn with_budget(
+         mut self,
+         budget: Option<Arc<dyn crate::ai::backoff_provider::RetryBudget>>,
+@@ -148,7 +158,13 @@ impl AiProvider for ConcurrencyLimitedProvider {
+         crate::metrics::inc_ai_inflight_requests();
+         let _inflight_guard = AiInflightGuard;
+         let call_started = std::time::Instant::now();
++        let conversation = request.conversation_id;
+         let res = self.inner.generate_content(request).await;
++        if let (Some(context), Some(id), Ok(response)) = (&self.context, conversation, &res)
++            && let Some(usage) = &response.usage
++        {
++            context.record(id, usage);
++        }
+         crate::metrics::observe_ai_request_duration(call_started.elapsed());
+         if let Err(ref err) = res {
+             crate::ai::backoff_provider::record_ai_error_metric(err);
+@@ -190,6 +206,7 @@ impl AiProvider for ConcurrencyLimitedProvider {
+             semaphore: self.semaphore.clone(),
+             budget: self.budget.clone(),
+             quota: self.quota.clone(),
++            context: self.context.clone(),
+         }))
+     }
+ 
+@@ -221,6 +238,9 @@ impl AiProvider for ConcurrencyLimitedProvider {
+     }
+ 
+     fn close_conversation(&self, id: uuid::Uuid) {
++        if let Some(context) = &self.context {
++            context.close(id);
++        }
+         self.inner.close_conversation(id);
+     }
+ 
+diff --git a/src/ai/context_budget.rs b/src/ai/context_budget.rs
+new file mode 100644
+index 0000000..120a76c
+--- /dev/null
++++ b/src/ai/context_budget.rs
+@@ -0,0 +1,248 @@
++// Copyright 2026 The Sashiko Authors
++//
++// Licensed under the Apache License, Version 2.0 (the "License");
++// you may not use this file except in compliance with the License.
++// You may obtain a copy of the License at
++//
++//     https://www.apache.org/licenses/LICENSE-2.0
++//
++// Unless required by applicable law or agreed to in writing, software
++// distributed under the License is distributed on an "AS IS" BASIS,
++// WITHOUT WARRANTIES OR CONDITIONS OF ANY KIND, either express or implied.
++// See the License for the specific language governing permissions and
++// limitations under the License.
++
++//! Starts another patch only while the open conversations leave room for it.
++//!
++//! A local server has one context to share between all requests. How much of
++//! it a patch needs varies about tenfold, so a fixed number of patches either
++//! wastes the context or overflows it.
++
++use std::collections::HashMap;
++use std::sync::{Arc, Mutex, MutexGuard};
++
++use tokio::sync::Notify;
++use uuid::Uuid;
++
++use crate::ai::AiUsage;
++
++/// Conversations a patch usually has open at once, and what each one reads
++/// besides the diff.
++const CONVERSATIONS: usize = 3;
++const READING_TOKENS: usize = 50_000;
++
++#[derive(Default)]
++struct Entry {
++    admitted: bool,
++    estimate: usize,
++    conversations: HashMap<Uuid, usize>,
++}
++
++impl Entry {
++    fn tokens(&self) -> usize {
++        self.estimate.max(self.conversations.values().sum())
++    }
++}
++
++#[derive(Default)]
++struct State {
++    next_id: u64,
++    entries: HashMap<u64, Entry>,
++}
++
++pub struct ContextBudget {
++    /// Zero means no limit.
++    limit: usize,
++    state: Mutex<State>,
++    changed: Notify,
++    /// Held while waiting, so patches start in order and a large one is not
++    /// overtaken for ever by small ones.
++    queue: tokio::sync::Mutex<()>,
++}
++
++/// The context one patch uses. Dropping it gives the context back.
++pub struct ContextUse {
++    budget: Arc<ContextBudget>,
++    id: u64,
++}
++
++impl ContextBudget {
++    pub fn new(limit: usize) -> Arc<Self> {
++        Arc::new(Self {
++            limit,
++            state: Default::default(),
++            changed: Notify::new(),
++            queue: Default::default(),
++        })
++    }
++
++    pub fn estimate_patch(diff_bytes: usize) -> usize {
++        CONVERSATIONS * (READING_TOKENS + diff_bytes / 4)
++    }
++
++    fn state(&self) -> MutexGuard<'_, State> {
++        self.state.lock().unwrap_or_else(|e| e.into_inner())
++    }
++
++    fn insert(self: &Arc<Self>, state: &mut State, admitted: bool, estimate: usize) -> ContextUse {
++        let id = state.next_id;
++        state.next_id += 1;
++        state.entries.insert(
++            id,
++            Entry {
++                admitted,
++                estimate,
++                conversations: HashMap::new(),
++            },
++        );
++        ContextUse {
++            budget: self.clone(),
++            id,
++        }
++    }
++
++    /// Counts conversations that belong to no patch, without waiting.
++    pub fn track(self: &Arc<Self>) -> ContextUse {
++        let mut state = self.state();
++        self.insert(&mut state, false, 0)
++    }
++
++    /// Waits until a patch of this size fits. A patch always starts when no
++    /// other is running, however large it is.
++    pub async fn admit(self: &Arc<Self>, estimate: usize) -> ContextUse {
++        let _turn = self.queue.lock().await;
++        let mut waited = false;
++        loop {
++            {
++                let mut state = self.state();
++                let used: usize = state.entries.values().map(Entry::tokens).sum();
++                let idle = !state.entries.values().any(|e| e.admitted);
++                if self.limit == 0 || idle || used.saturating_add(estimate) <= self.limit {
++                    return self.insert(&mut state, true, estimate);
++                }
++                if !waited {
++                    tracing::info!(
++                        "Next patch waits for context: {used} tokens in use, about {estimate} needed, limit {}",
++                        self.limit
++                    );
++                    waited = true;
++                }
++            }
++            // Only the holder of `queue` waits here, and a notification sent
++            // before this point is kept.
++            self.changed.notified().await;
++        }
++    }
++}
++
++impl ContextUse {
++    pub fn record(&self, conversation: Uuid, usage: &AiUsage) {
++        let tokens = usage.prompt_tokens + usage.completion_tokens;
++        if let Some(entry) = self.budget.state().entries.get_mut(&self.id) {
++            entry.conversations.insert(conversation, tokens);
++        }
++        self.budget.changed.notify_one();
++    }
++
++    pub fn close(&self, conversation: Uuid) {
++        if let Some(entry) = self.budget.state().entries.get_mut(&self.id) {
++            entry.conversations.remove(&conversation);
++        }
++        self.budget.changed.notify_one();
++    }
++}
++
++impl Drop for ContextUse {
++    fn drop(&mut self) {
++        self.budget.state().entries.remove(&self.id);
++        self.budget.changed.notify_one();
++    }
++}
++
++#[cfg(test)]
++mod tests {
++    use super::*;
++    use std::time::Duration;
++
++    fn usage(prompt: usize, completion: usize) -> AiUsage {
++        AiUsage {
++            prompt_tokens: prompt,
++            completion_tokens: completion,
++            ..Default::default()
++        }
++    }
++
++    async fn fits(budget: &Arc<ContextBudget>, estimate: usize) -> Option<ContextUse> {
++        tokio::time::timeout(Duration::from_millis(50), budget.admit(estimate))
++            .await
++            .ok()
++    }
++
++    #[tokio::test]
++    async fn starts_patches_until_the_context_is_full() {
++        let budget = ContextBudget::new(100);
++        let a = fits(&budget, 40).await.unwrap();
++        let _b = fits(&budget, 40).await.unwrap();
++        assert!(fits(&budget, 40).await.is_none());
++        drop(a);
++        assert!(fits(&budget, 40).await.is_some());
++    }
++
++    #[tokio::test]
++    async fn a_patch_that_grows_stops_new_ones_until_it_shrinks() {
++        let budget = ContextBudget::new(100);
++        let big = fits(&budget, 10).await.unwrap();
++        let (one, two) = (Uuid::new_v4(), Uuid::new_v4());
++        big.record(one, &usage(40, 5));
++        big.record(two, &usage(40, 5));
++        // The latest turn replaces the one before, it is not added.
++        big.record(two, &usage(45, 5));
++        assert!(fits(&budget, 10).await.is_none());
++        big.close(one);
++        assert!(fits(&budget, 10).await.is_some());
++    }
++
++    #[tokio::test]
++    async fn an_oversized_patch_runs_alone() {
++        let budget = ContextBudget::new(100);
++        let _design = budget.track();
++        let big = fits(&budget, 500).await.unwrap();
++        assert!(fits(&budget, 1).await.is_none());
++        drop(big);
++        assert!(fits(&budget, 1).await.is_some());
++    }
++
++    #[tokio::test]
++    async fn a_waiting_patch_is_woken_and_keeps_its_turn() {
++        let budget = ContextBudget::new(100);
++        let first = budget.admit(80).await;
++        let order = Arc::new(Mutex::new(Vec::new()));
++        let mut tasks = Vec::new();
++        for (name, estimate) in [("large", 90), ("small", 10)] {
++            let (budget, order) = (budget.clone(), order.clone());
++            tasks.push(tokio::spawn(async move {
++                let held = budget.admit(estimate).await;
++                order.lock().unwrap().push(name);
++                tokio::time::sleep(Duration::from_millis(5)).await;
++                drop(held);
++            }));
++            tokio::time::sleep(Duration::from_millis(5)).await;
++        }
++        assert!(order.lock().unwrap().is_empty());
++        drop(first);
++        for task in tasks {
++            tokio::time::timeout(Duration::from_secs(5), task)
++                .await
++                .unwrap()
++                .unwrap();
++        }
++        assert_eq!(*order.lock().unwrap(), ["large", "small"]);
++    }
++
++    #[tokio::test]
++    async fn zero_means_no_limit() {
++        let budget = ContextBudget::new(0);
++        let _a = fits(&budget, usize::MAX).await.unwrap();
++        assert!(fits(&budget, usize::MAX).await.is_some());
++    }
++}
+diff --git a/src/ai/mod.rs b/src/ai/mod.rs
+index d8dd9c4..3bf1c55 100644
+--- a/src/ai/mod.rs
++++ b/src/ai/mod.rs
+@@ -1441,6 +1441,7 @@ pub mod claude_stream;
+ pub mod cli_common;
+ pub mod codex_cli;
+ pub mod concurrency_limited_provider;
++pub mod context_budget;
+ pub mod conversation;
+ pub mod copilot_cli;
+ pub mod devin_cli;
+diff --git a/src/local_review.rs b/src/local_review.rs
+index 8c132da..2cec082 100644
+--- a/src/local_review.rs
++++ b/src/local_review.rs
+@@ -30,6 +30,8 @@ use std::{
+     sync::Arc,
+ };
+ use tokio::sync::Semaphore;
++
++use crate::ai::context_budget::{ContextBudget, ContextUse};
+ use tracing::{debug, error, info};
+ 
+ /// What a worker is asked to do: only what the settings have no notion of, such
+@@ -454,6 +456,17 @@ pub(crate) fn decorate_provider(
+     llm_semaphore: &Arc<Semaphore>,
+     quota: &Arc<crate::ai::quota::QuotaManager>,
+     retry_budget: &Option<Arc<dyn crate::ai::backoff_provider::RetryBudget>>,
++) -> std::sync::Arc<dyn crate::ai::AiProvider> {
++    decorate_provider_with_context(inner, ai, llm_semaphore, quota, retry_budget, None)
++}
++
++fn decorate_provider_with_context(
++    inner: std::sync::Arc<dyn crate::ai::AiProvider>,
++    ai: &AiSettings,
++    llm_semaphore: &Arc<Semaphore>,
++    quota: &Arc<crate::ai::quota::QuotaManager>,
++    retry_budget: &Option<Arc<dyn crate::ai::backoff_provider::RetryBudget>>,
++    context: Option<Arc<ContextUse>>,
+ ) -> std::sync::Arc<dyn crate::ai::AiProvider> {
+     if ai.provider.starts_with("stdio-") {
+         if ai.log_turns {
+@@ -474,7 +487,8 @@ pub(crate) fn decorate_provider(
+                 llm_semaphore.clone(),
+             )
+             .with_budget(retry_budget.clone())
+-            .with_quota(Some(quota.clone())),
++            .with_quota(Some(quota.clone()))
++            .with_context(context.clone()),
+         );
+         std::sync::Arc::new(crate::ai::backoff_provider::BackoffProvider::new(
+             limited,
+@@ -592,6 +606,7 @@ async fn review_single_patch(
+     baseline_sha: &str,
+     llm_semaphore: &Arc<Semaphore>,
+     quota: &Arc<crate::ai::quota::QuotaManager>,
++    context_use: &Arc<ContextUse>,
+     spec_corpus: Option<&Arc<crate::toolbox::spec_tools::IndexedSpecCorpus>>,
+     timeout_seconds: u64,
+     local_exec_budget: &Arc<std::sync::atomic::AtomicUsize>,
+@@ -634,7 +649,14 @@ async fn review_single_patch(
+             crate::ai::create_provider_cached_with_inner(ai, None, run_provider.cloned())
+                 .await
+                 .context("Failed to create AI provider")?;
+-        let provider = decorate_provider(provider, ai, llm_semaphore, quota, &retry_budget);
++        let provider = decorate_provider_with_context(
++            provider,
++            ai,
++            llm_semaphore,
++            quota,
++            &retry_budget,
++            Some(context_use.clone()),
++        );
+         let mut patch_files = Vec::new();
+         if let Some(sha) = patch_shas.get(&p.index).filter(|s| is_safe_git_rev(s)) {
+             let output = crate::git_cmd::in_dir_async(&worktree.path)
+@@ -936,6 +958,7 @@ async fn run_local_design_assessment(
+     baseline_sha: &str,
+     llm_semaphore: &Arc<Semaphore>,
+     quota: &Arc<crate::ai::quota::QuotaManager>,
++    context_use: &Arc<ContextUse>,
+     timeout_seconds: u64,
+     run_provider: Option<&Arc<dyn crate::ai::AiProvider>>,
+     progress: Option<&ProgressCallback<'_>>,
+@@ -1049,7 +1072,14 @@ async fn run_local_design_assessment(
+             crate::ai::create_provider_cached_with_inner(ai, None, run_provider.cloned())
+                 .await
+                 .context("Failed to create AI provider")?;
+-        let provider = decorate_provider(provider, ai, llm_semaphore, quota, &retry_budget);
++        let provider = decorate_provider_with_context(
++            provider,
++            ai,
++            llm_semaphore,
++            quota,
++            &retry_budget,
++            Some(context_use.clone()),
++        );
+ 
+         let wf_cb = progress.map(|cb| {
+             move |ev: WorkflowEvent| match ev {
+@@ -1618,9 +1648,11 @@ async fn run_worker_in_worktree(
+     // is bounded by `concurrency`; each patch then fans its stages out
+     // concurrently on top of that, so without a shared ceiling the number of
+     // simultaneous requests is unbounded.
+-    let llm_semaphore = Arc::new(Semaphore::new(
+-        crate::ai::concurrency_limited_provider::llm_permits(concurrency),
+-    ));
++    let llm_semaphore = Arc::new(Semaphore::new(match settings.review.max_active_requests {
++        0 => crate::ai::concurrency_limited_provider::llm_permits(concurrency),
++        requests => requests,
++    }));
++    let context_budget = ContextBudget::new(settings.review.max_active_context_tokens);
+     // Shared so a rate-limit response from one request backs the whole run off.
+     let quota = Arc::new(crate::ai::quota::QuotaManager::with_limits(
+         settings.ai.max_rps,
+@@ -1673,7 +1705,13 @@ async fn run_worker_in_worktree(
+             let local_exec_budget = &local_exec_budget;
+             let run_provider = run_provider.as_ref();
+             let spec_corpus = spec_corpus.as_ref();
++            let context_budget = &context_budget;
+             async move {
++                let context_use = Arc::new(
++                    context_budget
++                        .admit(ContextBudget::estimate_patch(p.diff.len()))
++                        .await,
++                );
+                 let result = review_single_patch(
+                     worktree,
+                     settings,
+@@ -1689,6 +1727,7 @@ async fn run_worker_in_worktree(
+                     baseline_sha,
+                     llm_semaphore,
+                     quota,
++                    &context_use,
+                     spec_corpus,
+                     timeout_seconds,
+                     local_exec_budget,
+@@ -1741,6 +1780,7 @@ async fn run_worker_in_worktree(
+             baseline_sha,
+             &llm_semaphore,
+             &quota,
++            &Arc::new(context_budget.track()),
+             timeout_seconds,
+             run_provider.as_ref(),
+             progress,
+diff --git a/src/settings.rs b/src/settings.rs
+index 132844c..0399f38 100644
+--- a/src/settings.rs
++++ b/src/settings.rs
+@@ -1578,6 +1578,15 @@ fn default_local_exec_timeout_seconds() -> u64 {
+ #[allow(unused)]
+ pub struct ReviewSettings {
+     pub concurrency: usize,
++    /// Start another patch only while the open conversations, plus an estimate
++    /// for the new patch, stay within this many tokens. For a local server
++    /// whose requests share one context. Used by `sashiko review`; 0 disables.
++    #[serde(default)]
++    pub max_active_context_tokens: usize,
++    /// Model calls `sashiko review` has in flight at once; 0 derives the
++    /// number from `concurrency`.
++    #[serde(default)]
++    pub max_active_requests: usize,
+     /// Whether completed patchsets are queued for review automatically.
+     #[serde(default = "default_true")]
+     pub auto_review: bool,
