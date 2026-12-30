@@ -510,7 +510,10 @@ BDEPEND="
 
 QA_FLAGS_IGNORED="usr/bin/sashiko usr/bin/sashiko-cli"
 
-PATCHES=( "${FILESDIR}"/${P}-context-budget.patch )
+PATCHES=(
+	"${FILESDIR}"/${P}-context-budget.patch
+	"${FILESDIR}"/${P}-cover-letter.patch
+)
 
 src_install() {
 	dobin "$(cargo_target_dir)"/{sashiko,sashiko-cli}
