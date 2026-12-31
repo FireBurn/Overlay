@@ -637,7 +637,6 @@ NPM_PKGS="
 	html-entities@2.3.3
 	html-to-image@1.11.13
 	html-void-elements@3.0.0
-	htmlparser2@8.0.2
 	http-cache-semantics@4.3.0
 	http-errors@2.0.1
 	http-proxy-agent@7.0.2
@@ -864,7 +863,7 @@ NPM_PKGS="
 	proper-lockfile@4.1.2
 	property-information@7.2.0
 	proxy-addr@2.0.8
-	psychoscript@0.20.0
+	psychoscript@0.22.0
 	pure-rand@8.4.2
 	qs@6.16.1
 	queue-microtask@1.2.3
@@ -1379,6 +1378,8 @@ CRATES="
 	alloc-stdlib@0.2.4
 	allocator-api2@0.2.21
 	autocfg@1.5.1
+	aws-lc-rs@1.20.0
+	aws-lc-sys@0.48.0
 	base64@0.23.1
 	bidiff@1.0.0
 	bitflags@2.13.2
@@ -1393,6 +1394,7 @@ CRATES="
 	cc@1.10.0
 	cc@1.14.0
 	cfg-if@1.0.5
+	cmake@0.1.58
 	compact_str@0.10.0
 	concurrent-queue@2.5.0
 	core-foundation-sys@0.8.7
@@ -1407,6 +1409,7 @@ CRATES="
 	digest@0.10.7
 	displaydoc@0.2.7
 	divsufsort@2.0.0
+	dunce@1.0.5
 	either@1.19.0
 	equivalent@1.0.3
 	errno@0.3.14
@@ -1682,88 +1685,89 @@ CRATES="
 "
 
 declare -A GIT_CRATES=(
-	[procwatch]='https://github.com/anomalyco/rune;591bc516d500b169855c176a50eab40f38c11dec;rune-%commit%/crates/procwatch'
+	[procwatch]='https://github.com/anomalyco/rune;68bbb641ccfa3d4f0539004b57fbacc8cc7c52cd;rune-%commit%/crates/procwatch'
 	[psychoscript]='https://github.com/anomalyco/psychoscript;8e22e3f360341c831c7483b6fa3589da310fd180;psychoscript-%commit%/rust/crates/psychoscript'
-	[rune]='https://github.com/anomalyco/rune;591bc516d500b169855c176a50eab40f38c11dec;rune-%commit%/crates/rune'
-	[rune-a11y]='https://github.com/anomalyco/rune;591bc516d500b169855c176a50eab40f38c11dec;rune-%commit%/crates/rune-a11y'
-	[rune-alloc]='https://github.com/anomalyco/rune;591bc516d500b169855c176a50eab40f38c11dec;rune-%commit%/crates/rune-alloc'
-	[rune-audio]='https://github.com/anomalyco/rune;591bc516d500b169855c176a50eab40f38c11dec;rune-%commit%/crates/rune-audio'
-	[rune-avif-parse]='https://github.com/anomalyco/rune;591bc516d500b169855c176a50eab40f38c11dec;rune-%commit%/crates/rune-avif-parse'
-	[rune-brotli]='https://github.com/anomalyco/rune;591bc516d500b169855c176a50eab40f38c11dec;rune-%commit%/crates/rune-brotli'
-	[rune-codecs]='https://github.com/anomalyco/rune;591bc516d500b169855c176a50eab40f38c11dec;rune-%commit%/crates/rune-codecs'
-	[rune-core]='https://github.com/anomalyco/rune;591bc516d500b169855c176a50eab40f38c11dec;rune-%commit%/crates/rune-core'
-	[rune-cpu-boot]='https://github.com/anomalyco/rune;591bc516d500b169855c176a50eab40f38c11dec;rune-%commit%/crates/rune-cpu-boot'
-	[rune-dbus]='https://github.com/anomalyco/rune;591bc516d500b169855c176a50eab40f38c11dec;rune-%commit%/crates/rune-dbus'
-	[rune-deflate]='https://github.com/anomalyco/rune;591bc516d500b169855c176a50eab40f38c11dec;rune-%commit%/crates/rune-deflate'
-	[rune-devtools]='https://github.com/anomalyco/rune;591bc516d500b169855c176a50eab40f38c11dec;rune-%commit%/crates/rune-devtools'
-	[rune-edit]='https://github.com/anomalyco/rune;591bc516d500b169855c176a50eab40f38c11dec;rune-%commit%/crates/rune-edit'
-	[rune-el]='https://github.com/anomalyco/rune;591bc516d500b169855c176a50eab40f38c11dec;rune-%commit%/crates/rune-el'
-	[rune-font]='https://github.com/anomalyco/rune;591bc516d500b169855c176a50eab40f38c11dec;rune-%commit%/crates/rune-font'
-	[rune-fs-watch]='https://github.com/anomalyco/rune;591bc516d500b169855c176a50eab40f38c11dec;rune-%commit%/crates/rune-fs-watch'
-	[rune-gpu]='https://github.com/anomalyco/rune;591bc516d500b169855c176a50eab40f38c11dec;rune-%commit%/crates/rune-gpu'
-	[rune-headless]='https://github.com/anomalyco/rune;591bc516d500b169855c176a50eab40f38c11dec;rune-%commit%/crates/rune-headless'
-	[rune-highlights]='https://github.com/anomalyco/rune;591bc516d500b169855c176a50eab40f38c11dec;rune-%commit%/crates/rune-highlights'
-	[rune-host]='https://github.com/anomalyco/rune;591bc516d500b169855c176a50eab40f38c11dec;rune-%commit%/crates/rune-host'
-	[rune-hunspell]='https://github.com/anomalyco/rune;591bc516d500b169855c176a50eab40f38c11dec;rune-%commit%/crates/rune-hunspell'
-	[rune-i18n]='https://github.com/anomalyco/rune;591bc516d500b169855c176a50eab40f38c11dec;rune-%commit%/crates/rune-i18n'
-	[rune-image]='https://github.com/anomalyco/rune;591bc516d500b169855c176a50eab40f38c11dec;rune-%commit%/crates/rune-image'
-	[rune-jpeg]='https://github.com/anomalyco/rune;591bc516d500b169855c176a50eab40f38c11dec;rune-%commit%/crates/rune-jpeg'
-	[rune-json]='https://github.com/anomalyco/rune;591bc516d500b169855c176a50eab40f38c11dec;rune-%commit%/crates/rune-json'
-	[rune-justify]='https://github.com/anomalyco/rune;591bc516d500b169855c176a50eab40f38c11dec;rune-%commit%/crates/rune-justify'
-	[rune-kit-core]='https://github.com/anomalyco/rune;591bc516d500b169855c176a50eab40f38c11dec;rune-%commit%/crates/rune-kit-core'
-	[rune-knobs]='https://github.com/anomalyco/rune;591bc516d500b169855c176a50eab40f38c11dec;rune-%commit%/crates/rune-knobs'
-	[rune-layout]='https://github.com/anomalyco/rune;591bc516d500b169855c176a50eab40f38c11dec;rune-%commit%/crates/rune-layout'
-	[rune-mac]='https://github.com/anomalyco/rune;591bc516d500b169855c176a50eab40f38c11dec;rune-%commit%/crates/rune-mac'
-	[rune-markdown]='https://github.com/anomalyco/rune;591bc516d500b169855c176a50eab40f38c11dec;rune-%commit%/crates/rune-markdown'
-	[rune-media-av]='https://github.com/anomalyco/rune;591bc516d500b169855c176a50eab40f38c11dec;rune-%commit%/crates/rune-media-av'
-	[rune-media-surface]='https://github.com/anomalyco/rune;591bc516d500b169855c176a50eab40f38c11dec;rune-%commit%/crates/rune-media-surface'
-	[rune-mermaid]='https://github.com/anomalyco/rune;591bc516d500b169855c176a50eab40f38c11dec;rune-%commit%/crates/rune-mermaid'
-	[rune-motion]='https://github.com/anomalyco/rune;591bc516d500b169855c176a50eab40f38c11dec;rune-%commit%/crates/rune-motion'
-	[rune-notify]='https://github.com/anomalyco/rune;591bc516d500b169855c176a50eab40f38c11dec;rune-%commit%/crates/rune-notify'
-	[rune-objc]='https://github.com/anomalyco/rune;591bc516d500b169855c176a50eab40f38c11dec;rune-%commit%/crates/rune-objc'
-	[rune-paint]='https://github.com/anomalyco/rune;591bc516d500b169855c176a50eab40f38c11dec;rune-%commit%/crates/rune-paint'
-	[rune-patch]='https://github.com/anomalyco/rune;591bc516d500b169855c176a50eab40f38c11dec;rune-%commit%/crates/rune-patch'
-	[rune-perf]='https://github.com/anomalyco/rune;591bc516d500b169855c176a50eab40f38c11dec;rune-%commit%/crates/rune-perf'
-	[rune-perf-monitor]='https://github.com/anomalyco/rune;591bc516d500b169855c176a50eab40f38c11dec;rune-%commit%/crates/rune-perf-monitor'
-	[rune-present]='https://github.com/anomalyco/rune;591bc516d500b169855c176a50eab40f38c11dec;rune-%commit%/crates/rune-present'
-	[rune-preview]='https://github.com/anomalyco/rune;591bc516d500b169855c176a50eab40f38c11dec;rune-%commit%/crates/rune-preview'
-	[rune-psychoscript]='https://github.com/anomalyco/rune;591bc516d500b169855c176a50eab40f38c11dec;rune-%commit%/crates/rune-psychoscript'
-	[rune-register]='https://github.com/anomalyco/rune;591bc516d500b169855c176a50eab40f38c11dec;rune-%commit%/crates/rune-register'
-	[rune-render-core]='https://github.com/anomalyco/rune;591bc516d500b169855c176a50eab40f38c11dec;rune-%commit%/crates/rune-render-core'
-	[rune-render-fx]='https://github.com/anomalyco/rune;591bc516d500b169855c176a50eab40f38c11dec;rune-%commit%/crates/rune-render-fx'
-	[rune-runtime]='https://github.com/anomalyco/rune;591bc516d500b169855c176a50eab40f38c11dec;rune-%commit%/crates/rune-runtime'
-	[rune-runtime-a11y]='https://github.com/anomalyco/rune;591bc516d500b169855c176a50eab40f38c11dec;rune-%commit%/crates/rune-runtime-a11y'
-	[rune-runtime-paint]='https://github.com/anomalyco/rune;591bc516d500b169855c176a50eab40f38c11dec;rune-%commit%/crates/rune-runtime-paint'
-	[rune-sha]='https://github.com/anomalyco/rune;591bc516d500b169855c176a50eab40f38c11dec;rune-%commit%/crates/rune-sha'
-	[rune-shape]='https://github.com/anomalyco/rune;591bc516d500b169855c176a50eab40f38c11dec;rune-%commit%/crates/rune-shape'
-	[rune-shell]='https://github.com/anomalyco/rune;591bc516d500b169855c176a50eab40f38c11dec;rune-%commit%/crates/rune-shell'
-	[rune-spell]='https://github.com/anomalyco/rune;591bc516d500b169855c176a50eab40f38c11dec;rune-%commit%/crates/rune-spell'
-	[rune-split-macro]='https://github.com/anomalyco/rune;591bc516d500b169855c176a50eab40f38c11dec;rune-%commit%/crates/rune-split-macro'
-	[rune-staging]='https://github.com/anomalyco/rune;591bc516d500b169855c176a50eab40f38c11dec;rune-%commit%/crates/rune-staging'
-	[rune-svg]='https://github.com/anomalyco/rune;591bc516d500b169855c176a50eab40f38c11dec;rune-%commit%/crates/rune-svg'
-	[rune-text]='https://github.com/anomalyco/rune;591bc516d500b169855c176a50eab40f38c11dec;rune-%commit%/crates/rune-text'
-	[rune-text-fonts]='https://github.com/anomalyco/rune;591bc516d500b169855c176a50eab40f38c11dec;rune-%commit%/crates/rune-text-fonts'
-	[rune-text-raster]='https://github.com/anomalyco/rune;591bc516d500b169855c176a50eab40f38c11dec;rune-%commit%/crates/rune-text-raster'
-	[rune-text-types]='https://github.com/anomalyco/rune;591bc516d500b169855c176a50eab40f38c11dec;rune-%commit%/crates/rune-text-types'
-	[rune-theme-opencode]='https://github.com/anomalyco/rune;591bc516d500b169855c176a50eab40f38c11dec;rune-%commit%/themes/opencode'
-	[rune-time]='https://github.com/anomalyco/rune;591bc516d500b169855c176a50eab40f38c11dec;rune-%commit%/crates/rune-time'
-	[rune-toml]='https://github.com/anomalyco/rune;591bc516d500b169855c176a50eab40f38c11dec;rune-%commit%/crates/rune-toml'
-	[rune-transfer]='https://github.com/anomalyco/rune;591bc516d500b169855c176a50eab40f38c11dec;rune-%commit%/crates/rune-transfer'
-	[rune-unicode]='https://github.com/anomalyco/rune;591bc516d500b169855c176a50eab40f38c11dec;rune-%commit%/crates/rune-unicode'
-	[rune-unix]='https://github.com/anomalyco/rune;591bc516d500b169855c176a50eab40f38c11dec;rune-%commit%/crates/rune-unix'
-	[rune-update]='https://github.com/anomalyco/rune;591bc516d500b169855c176a50eab40f38c11dec;rune-%commit%/crates/rune-update'
-	[rune-vector]='https://github.com/anomalyco/rune;591bc516d500b169855c176a50eab40f38c11dec;rune-%commit%/crates/rune-vector'
-	[rune-vk-ffi]='https://github.com/anomalyco/rune;591bc516d500b169855c176a50eab40f38c11dec;rune-%commit%/crates/rune-vk-ffi'
-	[rune-wayland]='https://github.com/anomalyco/rune;591bc516d500b169855c176a50eab40f38c11dec;rune-%commit%/crates/rune-wayland'
-	[rune-webp]='https://github.com/anomalyco/rune;591bc516d500b169855c176a50eab40f38c11dec;rune-%commit%/crates/rune-webp'
-	[rune-wgsl]='https://github.com/anomalyco/rune;591bc516d500b169855c176a50eab40f38c11dec;rune-%commit%/crates/rune-wgsl'
-	[rune-wgsl-gpu]='https://github.com/anomalyco/rune;591bc516d500b169855c176a50eab40f38c11dec;rune-%commit%/crates/rune-wgsl-gpu'
-	[rune-win-com]='https://github.com/anomalyco/rune;591bc516d500b169855c176a50eab40f38c11dec;rune-%commit%/crates/rune-win-com'
-	[rune-win32]='https://github.com/anomalyco/rune;591bc516d500b169855c176a50eab40f38c11dec;rune-%commit%/crates/rune-win32'
-	[rune-window]='https://github.com/anomalyco/rune;591bc516d500b169855c176a50eab40f38c11dec;rune-%commit%/crates/rune-window'
-	[rune-x11]='https://github.com/anomalyco/rune;591bc516d500b169855c176a50eab40f38c11dec;rune-%commit%/crates/rune-x11'
-	[rune-xkb]='https://github.com/anomalyco/rune;591bc516d500b169855c176a50eab40f38c11dec;rune-%commit%/crates/rune-xkb'
-	[rune-zstd]='https://github.com/anomalyco/rune;591bc516d500b169855c176a50eab40f38c11dec;rune-%commit%/crates/rune-zstd'
+	[rune]='https://github.com/anomalyco/rune;68bbb641ccfa3d4f0539004b57fbacc8cc7c52cd;rune-%commit%/crates/rune'
+	[rune-a11y]='https://github.com/anomalyco/rune;68bbb641ccfa3d4f0539004b57fbacc8cc7c52cd;rune-%commit%/crates/rune-a11y'
+	[rune-alloc]='https://github.com/anomalyco/rune;68bbb641ccfa3d4f0539004b57fbacc8cc7c52cd;rune-%commit%/crates/rune-alloc'
+	[rune-audio]='https://github.com/anomalyco/rune;68bbb641ccfa3d4f0539004b57fbacc8cc7c52cd;rune-%commit%/crates/rune-audio'
+	[rune-avif-parse]='https://github.com/anomalyco/rune;68bbb641ccfa3d4f0539004b57fbacc8cc7c52cd;rune-%commit%/crates/rune-avif-parse'
+	[rune-brotli]='https://github.com/anomalyco/rune;68bbb641ccfa3d4f0539004b57fbacc8cc7c52cd;rune-%commit%/crates/rune-brotli'
+	[rune-codecs]='https://github.com/anomalyco/rune;68bbb641ccfa3d4f0539004b57fbacc8cc7c52cd;rune-%commit%/crates/rune-codecs'
+	[rune-core]='https://github.com/anomalyco/rune;68bbb641ccfa3d4f0539004b57fbacc8cc7c52cd;rune-%commit%/crates/rune-core'
+	[rune-cpu-boot]='https://github.com/anomalyco/rune;68bbb641ccfa3d4f0539004b57fbacc8cc7c52cd;rune-%commit%/crates/rune-cpu-boot'
+	[rune-dbus]='https://github.com/anomalyco/rune;68bbb641ccfa3d4f0539004b57fbacc8cc7c52cd;rune-%commit%/crates/rune-dbus'
+	[rune-deflate]='https://github.com/anomalyco/rune;68bbb641ccfa3d4f0539004b57fbacc8cc7c52cd;rune-%commit%/crates/rune-deflate'
+	[rune-devtools]='https://github.com/anomalyco/rune;68bbb641ccfa3d4f0539004b57fbacc8cc7c52cd;rune-%commit%/crates/rune-devtools'
+	[rune-edit]='https://github.com/anomalyco/rune;68bbb641ccfa3d4f0539004b57fbacc8cc7c52cd;rune-%commit%/crates/rune-edit'
+	[rune-el]='https://github.com/anomalyco/rune;68bbb641ccfa3d4f0539004b57fbacc8cc7c52cd;rune-%commit%/crates/rune-el'
+	[rune-font]='https://github.com/anomalyco/rune;68bbb641ccfa3d4f0539004b57fbacc8cc7c52cd;rune-%commit%/crates/rune-font'
+	[rune-fs-watch]='https://github.com/anomalyco/rune;68bbb641ccfa3d4f0539004b57fbacc8cc7c52cd;rune-%commit%/crates/rune-fs-watch'
+	[rune-gpu]='https://github.com/anomalyco/rune;68bbb641ccfa3d4f0539004b57fbacc8cc7c52cd;rune-%commit%/crates/rune-gpu'
+	[rune-headless]='https://github.com/anomalyco/rune;68bbb641ccfa3d4f0539004b57fbacc8cc7c52cd;rune-%commit%/crates/rune-headless'
+	[rune-highlights]='https://github.com/anomalyco/rune;68bbb641ccfa3d4f0539004b57fbacc8cc7c52cd;rune-%commit%/crates/rune-highlights'
+	[rune-host]='https://github.com/anomalyco/rune;68bbb641ccfa3d4f0539004b57fbacc8cc7c52cd;rune-%commit%/crates/rune-host'
+	[rune-hunspell]='https://github.com/anomalyco/rune;68bbb641ccfa3d4f0539004b57fbacc8cc7c52cd;rune-%commit%/crates/rune-hunspell'
+	[rune-i18n]='https://github.com/anomalyco/rune;68bbb641ccfa3d4f0539004b57fbacc8cc7c52cd;rune-%commit%/crates/rune-i18n'
+	[rune-image]='https://github.com/anomalyco/rune;68bbb641ccfa3d4f0539004b57fbacc8cc7c52cd;rune-%commit%/crates/rune-image'
+	[rune-jpeg]='https://github.com/anomalyco/rune;68bbb641ccfa3d4f0539004b57fbacc8cc7c52cd;rune-%commit%/crates/rune-jpeg'
+	[rune-json]='https://github.com/anomalyco/rune;68bbb641ccfa3d4f0539004b57fbacc8cc7c52cd;rune-%commit%/crates/rune-json'
+	[rune-justify]='https://github.com/anomalyco/rune;68bbb641ccfa3d4f0539004b57fbacc8cc7c52cd;rune-%commit%/crates/rune-justify'
+	[rune-kit-core]='https://github.com/anomalyco/rune;68bbb641ccfa3d4f0539004b57fbacc8cc7c52cd;rune-%commit%/crates/rune-kit-core'
+	[rune-knobs]='https://github.com/anomalyco/rune;68bbb641ccfa3d4f0539004b57fbacc8cc7c52cd;rune-%commit%/crates/rune-knobs'
+	[rune-layout]='https://github.com/anomalyco/rune;68bbb641ccfa3d4f0539004b57fbacc8cc7c52cd;rune-%commit%/crates/rune-layout'
+	[rune-mac]='https://github.com/anomalyco/rune;68bbb641ccfa3d4f0539004b57fbacc8cc7c52cd;rune-%commit%/crates/rune-mac'
+	[rune-markdown]='https://github.com/anomalyco/rune;68bbb641ccfa3d4f0539004b57fbacc8cc7c52cd;rune-%commit%/crates/rune-markdown'
+	[rune-media-av]='https://github.com/anomalyco/rune;68bbb641ccfa3d4f0539004b57fbacc8cc7c52cd;rune-%commit%/crates/rune-media-av'
+	[rune-media-surface]='https://github.com/anomalyco/rune;68bbb641ccfa3d4f0539004b57fbacc8cc7c52cd;rune-%commit%/crates/rune-media-surface'
+	[rune-mermaid]='https://github.com/anomalyco/rune;68bbb641ccfa3d4f0539004b57fbacc8cc7c52cd;rune-%commit%/crates/rune-mermaid'
+	[rune-motion]='https://github.com/anomalyco/rune;68bbb641ccfa3d4f0539004b57fbacc8cc7c52cd;rune-%commit%/crates/rune-motion'
+	[rune-notify]='https://github.com/anomalyco/rune;68bbb641ccfa3d4f0539004b57fbacc8cc7c52cd;rune-%commit%/crates/rune-notify'
+	[rune-objc]='https://github.com/anomalyco/rune;68bbb641ccfa3d4f0539004b57fbacc8cc7c52cd;rune-%commit%/crates/rune-objc'
+	[rune-paint]='https://github.com/anomalyco/rune;68bbb641ccfa3d4f0539004b57fbacc8cc7c52cd;rune-%commit%/crates/rune-paint'
+	[rune-patch]='https://github.com/anomalyco/rune;68bbb641ccfa3d4f0539004b57fbacc8cc7c52cd;rune-%commit%/crates/rune-patch'
+	[rune-perf]='https://github.com/anomalyco/rune;68bbb641ccfa3d4f0539004b57fbacc8cc7c52cd;rune-%commit%/crates/rune-perf'
+	[rune-perf-monitor]='https://github.com/anomalyco/rune;68bbb641ccfa3d4f0539004b57fbacc8cc7c52cd;rune-%commit%/crates/rune-perf-monitor'
+	[rune-present]='https://github.com/anomalyco/rune;68bbb641ccfa3d4f0539004b57fbacc8cc7c52cd;rune-%commit%/crates/rune-present'
+	[rune-preview]='https://github.com/anomalyco/rune;68bbb641ccfa3d4f0539004b57fbacc8cc7c52cd;rune-%commit%/crates/rune-preview'
+	[rune-psychoscript]='https://github.com/anomalyco/rune;68bbb641ccfa3d4f0539004b57fbacc8cc7c52cd;rune-%commit%/crates/rune-psychoscript'
+	[rune-rand]='https://github.com/anomalyco/rune;68bbb641ccfa3d4f0539004b57fbacc8cc7c52cd;rune-%commit%/crates/rune-rand'
+	[rune-register]='https://github.com/anomalyco/rune;68bbb641ccfa3d4f0539004b57fbacc8cc7c52cd;rune-%commit%/crates/rune-register'
+	[rune-render-core]='https://github.com/anomalyco/rune;68bbb641ccfa3d4f0539004b57fbacc8cc7c52cd;rune-%commit%/crates/rune-render-core'
+	[rune-render-fx]='https://github.com/anomalyco/rune;68bbb641ccfa3d4f0539004b57fbacc8cc7c52cd;rune-%commit%/crates/rune-render-fx'
+	[rune-runtime]='https://github.com/anomalyco/rune;68bbb641ccfa3d4f0539004b57fbacc8cc7c52cd;rune-%commit%/crates/rune-runtime'
+	[rune-runtime-a11y]='https://github.com/anomalyco/rune;68bbb641ccfa3d4f0539004b57fbacc8cc7c52cd;rune-%commit%/crates/rune-runtime-a11y'
+	[rune-runtime-paint]='https://github.com/anomalyco/rune;68bbb641ccfa3d4f0539004b57fbacc8cc7c52cd;rune-%commit%/crates/rune-runtime-paint'
+	[rune-sha]='https://github.com/anomalyco/rune;68bbb641ccfa3d4f0539004b57fbacc8cc7c52cd;rune-%commit%/crates/rune-sha'
+	[rune-shape]='https://github.com/anomalyco/rune;68bbb641ccfa3d4f0539004b57fbacc8cc7c52cd;rune-%commit%/crates/rune-shape'
+	[rune-shell]='https://github.com/anomalyco/rune;68bbb641ccfa3d4f0539004b57fbacc8cc7c52cd;rune-%commit%/crates/rune-shell'
+	[rune-spell]='https://github.com/anomalyco/rune;68bbb641ccfa3d4f0539004b57fbacc8cc7c52cd;rune-%commit%/crates/rune-spell'
+	[rune-split-macro]='https://github.com/anomalyco/rune;68bbb641ccfa3d4f0539004b57fbacc8cc7c52cd;rune-%commit%/crates/rune-split-macro'
+	[rune-staging]='https://github.com/anomalyco/rune;68bbb641ccfa3d4f0539004b57fbacc8cc7c52cd;rune-%commit%/crates/rune-staging'
+	[rune-svg]='https://github.com/anomalyco/rune;68bbb641ccfa3d4f0539004b57fbacc8cc7c52cd;rune-%commit%/crates/rune-svg'
+	[rune-text]='https://github.com/anomalyco/rune;68bbb641ccfa3d4f0539004b57fbacc8cc7c52cd;rune-%commit%/crates/rune-text'
+	[rune-text-fonts]='https://github.com/anomalyco/rune;68bbb641ccfa3d4f0539004b57fbacc8cc7c52cd;rune-%commit%/crates/rune-text-fonts'
+	[rune-text-raster]='https://github.com/anomalyco/rune;68bbb641ccfa3d4f0539004b57fbacc8cc7c52cd;rune-%commit%/crates/rune-text-raster'
+	[rune-text-types]='https://github.com/anomalyco/rune;68bbb641ccfa3d4f0539004b57fbacc8cc7c52cd;rune-%commit%/crates/rune-text-types'
+	[rune-theme-opencode]='https://github.com/anomalyco/rune;68bbb641ccfa3d4f0539004b57fbacc8cc7c52cd;rune-%commit%/themes/opencode'
+	[rune-time]='https://github.com/anomalyco/rune;68bbb641ccfa3d4f0539004b57fbacc8cc7c52cd;rune-%commit%/crates/rune-time'
+	[rune-toml]='https://github.com/anomalyco/rune;68bbb641ccfa3d4f0539004b57fbacc8cc7c52cd;rune-%commit%/crates/rune-toml'
+	[rune-transfer]='https://github.com/anomalyco/rune;68bbb641ccfa3d4f0539004b57fbacc8cc7c52cd;rune-%commit%/crates/rune-transfer'
+	[rune-unicode]='https://github.com/anomalyco/rune;68bbb641ccfa3d4f0539004b57fbacc8cc7c52cd;rune-%commit%/crates/rune-unicode'
+	[rune-unix]='https://github.com/anomalyco/rune;68bbb641ccfa3d4f0539004b57fbacc8cc7c52cd;rune-%commit%/crates/rune-unix'
+	[rune-update]='https://github.com/anomalyco/rune;68bbb641ccfa3d4f0539004b57fbacc8cc7c52cd;rune-%commit%/crates/rune-update'
+	[rune-vector]='https://github.com/anomalyco/rune;68bbb641ccfa3d4f0539004b57fbacc8cc7c52cd;rune-%commit%/crates/rune-vector'
+	[rune-vk-ffi]='https://github.com/anomalyco/rune;68bbb641ccfa3d4f0539004b57fbacc8cc7c52cd;rune-%commit%/crates/rune-vk-ffi'
+	[rune-wayland]='https://github.com/anomalyco/rune;68bbb641ccfa3d4f0539004b57fbacc8cc7c52cd;rune-%commit%/crates/rune-wayland'
+	[rune-webp]='https://github.com/anomalyco/rune;68bbb641ccfa3d4f0539004b57fbacc8cc7c52cd;rune-%commit%/crates/rune-webp'
+	[rune-wgsl]='https://github.com/anomalyco/rune;68bbb641ccfa3d4f0539004b57fbacc8cc7c52cd;rune-%commit%/crates/rune-wgsl'
+	[rune-wgsl-gpu]='https://github.com/anomalyco/rune;68bbb641ccfa3d4f0539004b57fbacc8cc7c52cd;rune-%commit%/crates/rune-wgsl-gpu'
+	[rune-win-com]='https://github.com/anomalyco/rune;68bbb641ccfa3d4f0539004b57fbacc8cc7c52cd;rune-%commit%/crates/rune-win-com'
+	[rune-win32]='https://github.com/anomalyco/rune;68bbb641ccfa3d4f0539004b57fbacc8cc7c52cd;rune-%commit%/crates/rune-win32'
+	[rune-window]='https://github.com/anomalyco/rune;68bbb641ccfa3d4f0539004b57fbacc8cc7c52cd;rune-%commit%/crates/rune-window'
+	[rune-x11]='https://github.com/anomalyco/rune;68bbb641ccfa3d4f0539004b57fbacc8cc7c52cd;rune-%commit%/crates/rune-x11'
+	[rune-xkb]='https://github.com/anomalyco/rune;68bbb641ccfa3d4f0539004b57fbacc8cc7c52cd;rune-%commit%/crates/rune-xkb'
+	[rune-zstd]='https://github.com/anomalyco/rune;68bbb641ccfa3d4f0539004b57fbacc8cc7c52cd;rune-%commit%/crates/rune-zstd'
 )
 
 RUST_MIN_VER="1.99.1"
@@ -1773,9 +1777,8 @@ inherit cargo edo npm shell-completion
 
 DESCRIPTION="The open source AI coding agent (CLI)"
 HOMEPAGE="https://opencode.ai https://github.com/anomalyco/opencode"
-# Upstream moved the v2.6.7 tag after 2.6.7 was added here, hence ${PF}
 SRC_URI="
-	https://github.com/anomalyco/opencode/archive/refs/tags/v${PV}.tar.gz -> ${PF}.gh.tar.gz
+	https://github.com/anomalyco/opencode/archive/refs/tags/v${PV}.tar.gz -> ${P}.gh.tar.gz
 	${NPM_PKG_URIS}
 	${CARGO_CRATE_URIS}
 "

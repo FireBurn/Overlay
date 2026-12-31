@@ -21,7 +21,6 @@ wasm_cargo() {
 
 flags=(
 	--cfg 'getrandom_backend="wasm_js"'
-	-C target-feature=+simd128
 	--cfg rune_wasm_split
 	-C link-arg=--emit-relocs
 	-C link-arg=--no-merge-data-segments
@@ -73,11 +72,14 @@ kit="$(crate_dir rune-kit-core)"
 rune="${kit%/crates/*}"
 
 env -u RUSTFLAGS cargo build --offline --release -p rune-cli \
-	--manifest-path "${rune}/Cargo.toml" --target-dir "${target_dir}/rune-cli"
+	--manifest-path "${rune}/Cargo.toml" --target-dir "${target_dir}/rune-cli" \
+	--config 'profile.release.opt-level=2' \
+	--config 'profile.release.lto=false' \
+	--config 'profile.release.codegen-units=16'
 rune_cli="${target_dir}/rune-cli/release/rune"
 
 opt_features=(
-	--enable-simd --enable-bulk-memory --enable-nontrapping-float-to-int
+	--enable-bulk-memory --enable-nontrapping-float-to-int
 	--enable-sign-ext --enable-mutable-globals --enable-reference-types
 	--enable-multivalue --enable-extended-const
 )
@@ -111,7 +113,7 @@ done
 
 bun "${root}/scripts/web-warm.mjs" "${next}/app_bg.wasm" "${root}/apps/web/warm.txt"
 cp "${next}/app_bg.wasm" "${main}"
-"${rune_cli}" split --finalize-manifest "${stage}"
+RUNE_SPLIT_SKIP_BROTLI=1 "${rune_cli}" split --finalize-manifest "${stage}"
 cp "${main}" "${next}/app_bg.wasm"
 mapfile -t files < <(chunks "${stage}/split-manifest.json")
 for f in "${files[@]:1}"; do
@@ -157,6 +159,7 @@ sha="$(sha256sum "${wasm}" | cut -d' ' -f1)"
 bun "${FILESDIR}/web-verify-packs.mjs" "${next}/plugins" "${desktop_out}/web-plugins/index.json" \
 	"${desktop_out}/js_builtins.rs" write "${wasm}.web-plugins.json" "${sha}" "${desktop_out}"
 bun "${root}/scripts/web-page.mjs" "${next}"
+bun "${root}/scripts/web-brotli.mjs" "${next}"
 
 rm -rf "${out}"
 mv "${next}" "${out}"
