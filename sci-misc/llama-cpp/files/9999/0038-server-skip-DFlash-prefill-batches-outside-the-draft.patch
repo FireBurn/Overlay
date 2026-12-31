@@ -5,16 +5,12 @@ Subject: [PATCH] server : skip DFlash prefill batches outside the draft window
  (#36112)
 
 ---
- common/speculative.cpp          | 44 +++++++++++++++++++++++------
- common/speculative.h            |  4 +++
- tools/server/server-context.cpp | 49 ++++++++++++++++++++++++++++++++-
- 3 files changed, 88 insertions(+), 9 deletions(-)
 
 diff --git a/common/speculative.cpp b/common/speculative.cpp
-index fa1882e9c..dbc84234b 100644
+index c1c2f01c2..39cc86f2d 100644
 --- a/common/speculative.cpp
 +++ b/common/speculative.cpp
-@@ -216,6 +216,9 @@ struct common_speculative_impl {
+@@ -217,6 +217,9 @@ struct common_speculative_impl {
      // (optional) serialize/restore per-seq internal state (e.g. eagle3's deferred boundary).
      virtual bool get_state(llama_seq_id /*seq_id*/, std::vector<uint8_t> & /*data*/) const { return false; }
      virtual void set_state(llama_seq_id /*seq_id*/, const std::vector<uint8_t> & /*data*/) {}
@@ -23,8 +19,8 @@ index fa1882e9c..dbc84234b 100644
 +    virtual int32_t get_swa_bound() const { return 0; }
  };
  
- struct common_speculative_impl_draft_simple : public common_speculative_impl {
-@@ -1089,10 +1092,17 @@ protected:
+ struct common_speculative_impl_draft_dfly final : public common_speculative_impl {
+@@ -1145,10 +1148,17 @@ protected:
          const int32_t n_swa_dft = llama_model_n_swa(model_dft);
  
          {
@@ -44,7 +40,7 @@ index fa1882e9c..dbc84234b 100644
              }
          }
  
-@@ -1194,6 +1204,8 @@ public:
+@@ -1250,6 +1260,8 @@ public:
          backend_chains.clear();
      }
  
@@ -53,7 +49,7 @@ index fa1882e9c..dbc84234b 100644
      void begin(llama_seq_id seq_id, const llama_tokens & prompt) override {
          if (seq_id < 0 || seq_id >= (llama_seq_id) n_seq) {
              return;
-@@ -1272,12 +1284,11 @@ public:
+@@ -1328,12 +1340,11 @@ public:
                          (int64_t) pos_max - (int64_t) batch_in.tokens[i_batch_beg[seq_id] + start_offset - 1].pos[0] < swa_bound) {
                      --start_offset;
                  }
@@ -71,7 +67,7 @@ index fa1882e9c..dbc84234b 100644
                  }
              }
              for (int32_t offset = start_offset; offset < n_rows; offset += n_ubatch) {
-@@ -3683,6 +3694,23 @@ bool common_speculative_process(common_speculative * spec, const common_batch &
+@@ -3760,6 +3771,23 @@ bool common_speculative_process(common_speculative * spec, const common_batch &
      return result;
  }
  
@@ -111,10 +107,10 @@ index 949114f35..3e7327695 100644
  void common_speculative_draft(common_speculative * spec);
  
 diff --git a/tools/server/server-context.cpp b/tools/server/server-context.cpp
-index 207d38f23..f5f7d9865 100644
+index 665437078..620f58afe 100644
 --- a/tools/server/server-context.cpp
 +++ b/tools/server/server-context.cpp
-@@ -3110,6 +3110,53 @@ private:
+@@ -3111,6 +3111,53 @@ private:
                  cur.pos_max, cur.n_tokens, (float) cur.size() / 1024 / 1024);
      }
  
@@ -168,7 +164,7 @@ index 207d38f23..f5f7d9865 100644
      // checkpoints are appended to the slot save file, after the llama state payload
      // they cannot be recreated from the final state alone (a recurrent state cannot be rewound)
      static constexpr uint32_t SLOT_CKPT_MAGIC   = 0x504b4353; // "SCKP"
-@@ -5221,7 +5268,7 @@ private:
+@@ -5222,7 +5269,7 @@ private:
          // TODO: avoid restoring the draft context and re-evaluating the drafted tokens when not needed [TAG_SPEC_AVOID_DRAFT_REEVAL]
          //       for now, always re-evaluate for simplicity
          //       ref: https://github.com/ggml-org/llama.cpp/pull/22728#issuecomment-4400925384
@@ -177,6 +173,3 @@ index 207d38f23..f5f7d9865 100644
              bool ok = true;
              queue_tasks.yield_to_queue([&]() {
                  ok = common_speculative_process(spec.get(), batch.view);
--- 
-2.98.0
-

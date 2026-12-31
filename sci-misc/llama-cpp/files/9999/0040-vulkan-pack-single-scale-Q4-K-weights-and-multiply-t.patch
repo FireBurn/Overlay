@@ -5,18 +5,12 @@ Subject: [PATCH] vulkan : pack single-scale Q4_K weights and multiply them in
  coopmat registers on RDNA4
 
 ---
- ggml/src/ggml-vulkan/ggml-vulkan-types.h      |   2 +
- ggml/src/ggml-vulkan/ggml-vulkan.cpp          | 174 +++++++++++++++++-
- .../vulkan-shaders/mul_mat_few_q4u.comp       | 168 +++++++++++++++++
- .../vulkan-shaders/vulkan-shaders-gen.cpp     |   7 +
- 4 files changed, 347 insertions(+), 4 deletions(-)
- create mode 100644 ggml/src/ggml-vulkan/vulkan-shaders/mul_mat_few_q4u.comp
 
 diff --git a/ggml/src/ggml-vulkan/ggml-vulkan-types.h b/ggml/src/ggml-vulkan/ggml-vulkan-types.h
-index c08af1583..cbcf11a9a 100644
+index 3d8c2a68d..9dcac3a31 100644
 --- a/ggml/src/ggml-vulkan/ggml-vulkan-types.h
 +++ b/ggml/src/ggml-vulkan/ggml-vulkan-types.h
-@@ -1005,6 +1005,8 @@ struct vk_device_struct {
+@@ -1012,6 +1012,8 @@ struct vk_device_struct {
      vk_pipeline pipeline_fa_kv_rows_copy;
      vk_mat_vec_input_pipelines pipeline_dequant_mul_mat_vec_f32_bf16[DMMV_WG_SIZE_COUNT][GGML_TYPE_COUNT][mul_mat_vec_max_cols];
      vk_mat_vec_pipelines pipeline_dequant_mul_mat_vec_f16[DMMV_WG_SIZE_COUNT][GGML_TYPE_COUNT][mul_mat_vec_max_cols];
@@ -26,13 +20,13 @@ index c08af1583..cbcf11a9a 100644
      vk_mat_vec_input_pipelines pipeline_dequant_mul_mat_vec_id_f32_bf16[DMMV_WG_SIZE_COUNT][GGML_TYPE_COUNT];
      vk_mat_vec_pipelines pipeline_dequant_mul_mat_vec_id_q8_1[DMMV_WG_SIZE_COUNT][GGML_TYPE_COUNT];
 diff --git a/ggml/src/ggml-vulkan/ggml-vulkan.cpp b/ggml/src/ggml-vulkan/ggml-vulkan.cpp
-index 1df33b168..0193506f4 100644
+index 0d801a15c..632108b2e 100644
 --- a/ggml/src/ggml-vulkan/ggml-vulkan.cpp
 +++ b/ggml/src/ggml-vulkan/ggml-vulkan.cpp
-@@ -4120,6 +4120,21 @@ void ggml_vk_load_shaders(vk_device& device, vk_pipeline requested) {
- #define FP8_DMMV_SHADERS(NAME, REDUC) (device->float8_native ? NAME ## _native[REDUC] : NAME[REDUC])
- #define BF16_DMMV_SHADERS(NAME, REDUC) (device->bf16_native ? NAME ## _native[REDUC] : NAME[REDUC])
- 
+@@ -4168,6 +4168,21 @@ void ggml_vk_load_shaders(vk_device& device, vk_pipeline requested) {
+     // invocations per iq3_s block with 1 and with 2-4 B columns, 8 spills registers on Intel, but is faster on Xe1 with 1 column
+     const uint32_t iq3s_tpb_single = device->architecture == vk_device_architecture::INTEL_XE2 ? 16 : 8;
+     const uint32_t iq3s_tpb_small  = device->vendor_id == VK_VENDOR_ID_INTEL ? 16 : 8;
 +#if defined(VK_KHR_cooperative_matrix)
 +    if (device->q4u) {
 +        const uint32_t rows = 32, splits = 4;
@@ -51,7 +45,7 @@ index 1df33b168..0193506f4 100644
      for (uint32_t w = 0; w < DMMV_WG_SIZE_COUNT; ++w) {
          const uint32_t wg_size_subgroup   = (w == DMMV_WG_SIZE_SUBGROUP) ? subgroup_size : (subgroup_size * 4);
          const uint32_t wg_size_subgroup16 = (w == DMMV_WG_SIZE_SUBGROUP) ? subgroup_size16 : (subgroup_size16 * 4);
-@@ -6709,6 +6724,10 @@ vk_device ggml_vk_get_device(size_t idx) {
+@@ -6867,6 +6882,10 @@ vk_device ggml_vk_get_device(size_t idx) {
          device->xe_fa_prefill_support = device->xe_fa_decode_support || (xe_fa_features && device->architecture == INTEL_XE_HPG);
  #endif
  
@@ -62,7 +56,7 @@ index 1df33b168..0193506f4 100644
          ggml_vk_load_shaders(device);
  
          // Prefer a dedicated transfer queue on AMD dGPUs (non-GCN) when graphics queue use is disabled.
-@@ -9050,6 +9069,93 @@ static bool ggml_vk_should_use_mmvq(const vk_device& device, uint32_t m, uint32_
+@@ -9255,6 +9274,93 @@ static bool ggml_vk_should_use_mmvq(const vk_device& device, uint32_t m, uint32_
      GGML_UNUSED(m);
  }
  
@@ -156,7 +150,7 @@ index 1df33b168..0193506f4 100644
  bool ggml_vk_mat_vec_folds_weight_scale(const ggml_tensor * scale, bool swap_inputs) {
      return scale != nullptr && !swap_inputs && ggml_is_contiguous(scale);
  }
-@@ -9072,6 +9178,10 @@ vk_pipeline ggml_vk_mat_vec_pipeline(ggml_backend_vk_context * ctx, const ggml_t
+@@ -9277,6 +9383,10 @@ vk_pipeline ggml_vk_mat_vec_pipeline(ggml_backend_vk_context * ctx, const ggml_t
      };
      const bool b_bf16 = b->type == GGML_TYPE_BF16;
      vk_pipeline pipeline;
@@ -167,7 +161,7 @@ index 1df33b168..0193506f4 100644
      if (ctx->device->integer_dot_signed && (b->type == GGML_TYPE_F32 || b_bf16) && ggml_is_contiguous(b) &&
          (b->ne[1] * b->ne[0]) % (b_bf16 ? 8 : 4) == 0 && (swap_inputs || ggml_vk_src1_prec_allows_q8(dst)) &&
          ggml_vk_should_use_mmvq(ctx->device, a->ne[1], b->ne[indexed ? 2 : 1], b->ne[0], a->type)) {
-@@ -9282,6 +9392,8 @@ static void ggml_vk_mul_mat_vec_q_f16(ggml_backend_vk_context * ctx, vk_context&
+@@ -9487,6 +9597,8 @@ static void ggml_vk_mul_mat_vec_q_f16(ggml_backend_vk_context * ctx, vk_context&
  
      ggml_pipeline_request_descriptor_sets(ctx, dmmv, CEIL_DIV(ne12 * ne13, ctx->device->properties.limits.maxComputeWorkGroupCount[1]));
  
@@ -176,7 +170,7 @@ index 1df33b168..0193506f4 100644
      uint32_t base_work_group_y = 0;
      while (base_work_group_y < ne12 * ne13) {
  
-@@ -9290,8 +9402,10 @@ static void ggml_vk_mul_mat_vec_q_f16(ggml_backend_vk_context * ctx, vk_context&
+@@ -9495,8 +9607,10 @@ static void ggml_vk_mul_mat_vec_q_f16(ggml_backend_vk_context * ctx, vk_context&
              (uint32_t)ne00, (uint32_t)ne10, (uint32_t)ne10, (uint32_t)ne01,
              stride_batch_x, stride_batch_y, stride_batch_d,
              fusion_flags, base_work_group_y,
@@ -188,7 +182,7 @@ index 1df33b168..0193506f4 100644
          ggml_vk_dispatch_pipeline(ctx, subctx, dmmv,
                                    {
                                      d_X,
-@@ -9299,7 +9413,7 @@ static void ggml_vk_mul_mat_vec_q_f16(ggml_backend_vk_context * ctx, vk_context&
+@@ -9504,7 +9618,7 @@ static void ggml_vk_mul_mat_vec_q_f16(ggml_backend_vk_context * ctx, vk_context&
                                      d_D,
                                      d_F0,
                                    },
@@ -197,7 +191,7 @@ index 1df33b168..0193506f4 100644
          base_work_group_y += groups_y;
      }
  
-@@ -9896,6 +10010,10 @@ static bool ggml_vk_use_mul_mat_vec(const vk_device & device, const ggml_tensor
+@@ -10118,6 +10232,10 @@ static bool ggml_vk_use_mul_mat_vec(const vk_device & device, const ggml_tensor
      const ggml_tensor * src0 = dst->src[0];
      const ggml_tensor * src1 = dst->src[1];
  
@@ -208,7 +202,7 @@ index 1df33b168..0193506f4 100644
      // Multiple columns require a single batch.
      if (dst->ne[1] != 1 && (dst->ne[1] > ggml_vk_mul_mat_vec_max_cols(device) || src1->ne[2] != 1 || src1->ne[3] != 1)) {
          return false;
-@@ -17447,6 +17565,24 @@ void ggml_backend_vk_buffer_set_tensor(ggml_backend_buffer_t buffer, ggml_tensor
+@@ -17747,6 +17865,24 @@ void ggml_backend_vk_buffer_set_tensor(ggml_backend_buffer_t buffer, ggml_tensor
          return;
      }
  
@@ -233,7 +227,7 @@ index 1df33b168..0193506f4 100644
      ggml_vk_buffer_write(buf, vk_tensor_offset(tensor) + tensor->view_offs + offset, data, size);
  }
  
-@@ -17474,6 +17610,13 @@ void ggml_backend_vk_buffer_get_tensor(ggml_backend_buffer_t buffer, const ggml_
+@@ -17774,6 +17910,13 @@ void ggml_backend_vk_buffer_get_tensor(ggml_backend_buffer_t buffer, const ggml_
  
      vk_buffer buf = buf_ctx->dev_buffer;
  
@@ -247,7 +241,7 @@ index 1df33b168..0193506f4 100644
      ggml_vk_buffer_read(buf, vk_tensor_offset(tensor) + tensor->view_offs + offset, data, size);
  }
  
-@@ -17496,6 +17639,9 @@ bool ggml_backend_vk_buffer_cpy_tensor(ggml_backend_buffer_t buffer, const ggml_
+@@ -17796,6 +17939,9 @@ bool ggml_backend_vk_buffer_cpy_tensor(ggml_backend_buffer_t buffer, const ggml_
      if (ggml_nbytes(src) == 0) {
          return true;
      }
@@ -257,7 +251,7 @@ index 1df33b168..0193506f4 100644
  
      if (ggml_backend_buffer_is_vk(src->buffer)) {
          ggml_backend_vk_buffer_context * src_buf_ctx = (ggml_backend_vk_buffer_context *)src->buffer->context;
-@@ -17545,7 +17691,7 @@ void ggml_backend_vk_buffer_get_tensor_n(ggml_backend_buffer_t buffer, const ggm
+@@ -17845,7 +17991,7 @@ void ggml_backend_vk_buffer_get_tensor_n(ggml_backend_buffer_t buffer, const ggm
  bool ggml_backend_vk_buffer_cpy_tensor_n(ggml_backend_buffer_t buffer, const ggml_tensor * const * srcs, ggml_tensor * const * dsts, size_t n_tensors) {
      VK_LOG_DEBUG("ggml_backend_vk_buffer_cpy_tensor_n(" << buffer << ", " << n_tensors << ")");
      for (size_t i = 0; i < n_tensors; i++) {
@@ -266,7 +260,7 @@ index 1df33b168..0193506f4 100644
              return false;
          }
      }
-@@ -17849,7 +17995,7 @@ static bool ggml_backend_vk_cpy_tensor_async(ggml_backend_t backend_src, ggml_ba
+@@ -18149,7 +18295,7 @@ static bool ggml_backend_vk_cpy_tensor_async(ggml_backend_t backend_src, ggml_ba
          return true;
      }
  
@@ -275,7 +269,7 @@ index 1df33b168..0193506f4 100644
          return false;
      }
  
-@@ -18967,6 +19113,26 @@ static ggml_status ggml_backend_vk_graph_compute(ggml_backend_t backend, ggml_cg
+@@ -19257,6 +19403,26 @@ static ggml_status ggml_backend_vk_graph_compute(ggml_backend_t backend, ggml_cg
      // closed when the function returns
      ggml_vk_debug_label queue_dbg(ctx->device->compute_queue->handle.get(), "ggml_backend_vk_graph_compute");
  
@@ -477,10 +471,10 @@ index 000000000..659a584bf
 +    }
 +}
 diff --git a/ggml/src/ggml-vulkan/vulkan-shaders/vulkan-shaders-gen.cpp b/ggml/src/ggml-vulkan/vulkan-shaders/vulkan-shaders-gen.cpp
-index 18d521e70..56a3a84df 100644
+index 888d02884..1c78471f9 100644
 --- a/ggml/src/ggml-vulkan/vulkan-shaders/vulkan-shaders-gen.cpp
 +++ b/ggml/src/ggml-vulkan/vulkan-shaders/vulkan-shaders-gen.cpp
-@@ -602,6 +602,13 @@ void process_shaders() {
+@@ -620,6 +620,13 @@ void process_shaders() {
                      mmvq_spv(d_sfx, sub_sfx, true);
                  }
              }
@@ -494,6 +488,3 @@ index 18d521e70..56a3a84df 100644
          }
  
          // Dequant shaders
--- 
-2.98.0
-

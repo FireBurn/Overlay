@@ -6,14 +6,12 @@ Subject: [PATCH] vulkan : use the float mat-vec for single tokens with q4_K,
 
 Assisted-by: Claude Code (Claude Opus 5.5)
 ---
- ggml/src/ggml-vulkan/ggml-vulkan.cpp | 5 +++++
- 1 file changed, 5 insertions(+)
 
 diff --git a/ggml/src/ggml-vulkan/ggml-vulkan.cpp b/ggml/src/ggml-vulkan/ggml-vulkan.cpp
-index 04d1cbd51..fb644e85b 100644
+index b9c684b9c..f1ed75015 100644
 --- a/ggml/src/ggml-vulkan/ggml-vulkan.cpp
 +++ b/ggml/src/ggml-vulkan/ggml-vulkan.cpp
-@@ -8992,6 +8992,11 @@ static bool ggml_vk_should_use_mmvq(const vk_device& device, uint32_t m, uint32_
+@@ -9177,6 +9177,11 @@ static bool ggml_vk_should_use_mmvq(const vk_device& device, uint32_t m, uint32_
          case GGML_TYPE_IQ3_XXS:
          case GGML_TYPE_IQ3_S:
              return false;
@@ -25,6 +23,3 @@ index 04d1cbd51..fb644e85b 100644
          default:
              return true;
          }
--- 
-2.98.0
-

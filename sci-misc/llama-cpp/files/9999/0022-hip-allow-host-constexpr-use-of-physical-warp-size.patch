@@ -5,8 +5,6 @@ host constant initializer, e.g. the scrambled tile's "ne" member in
 mma.cuh. The value only depends on target macros, so drop the __device__
 qualifier; constexpr functions are implicitly host and device.
 ---
- ggml/src/ggml-cuda/common.cuh | 2 +-
- 1 file changed, 1 insertion(+), 1 deletion(-)
 
 diff --git a/ggml/src/ggml-cuda/common.cuh b/ggml/src/ggml-cuda/common.cuh
 index d651d15ca..4324a7dad 100644
@@ -21,6 +19,3 @@ index d651d15ca..4324a7dad 100644
  #if defined(GGML_USE_HIP) && (defined(__GFX9__) || defined(__GFX8__))
      return 64;
  #else
--- 
-2.98.0
-

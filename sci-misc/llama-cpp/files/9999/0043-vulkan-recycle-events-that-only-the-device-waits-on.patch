@@ -5,15 +5,12 @@ Subject: [PATCH] vulkan : recycle events that only the device waits on
 
 An event was only recycled when the host synchronized it. The read events of the draft contexts are only waited on by the device, so every decode created a new event. On RADV each one keeps a mapping, and the server aborted at the limit of mappings after about 12 hours.
 ---
- ggml/src/ggml-vulkan/ggml-vulkan-types.h |  4 +++-
- ggml/src/ggml-vulkan/ggml-vulkan.cpp     | 23 ++++++++++++++++++-----
- 2 files changed, 21 insertions(+), 6 deletions(-)
 
 diff --git a/ggml/src/ggml-vulkan/ggml-vulkan-types.h b/ggml/src/ggml-vulkan/ggml-vulkan-types.h
-index cbcf11a9a..b594512a7 100644
+index 9dcac3a31..ed0673f94 100644
 --- a/ggml/src/ggml-vulkan/ggml-vulkan-types.h
 +++ b/ggml/src/ggml-vulkan/ggml-vulkan-types.h
-@@ -1314,7 +1314,9 @@ struct vk_semaphore {
+@@ -1327,7 +1327,9 @@ struct vk_semaphore {
  
  struct vk_event {
      std::vector<vk::Event> events_free; // Events available for reuse
@@ -25,10 +22,10 @@ index cbcf11a9a..b594512a7 100644
      bool has_event;
  
 diff --git a/ggml/src/ggml-vulkan/ggml-vulkan.cpp b/ggml/src/ggml-vulkan/ggml-vulkan.cpp
-index 0193506f4..c88f775d9 100644
+index 632108b2e..d66cb259b 100644
 --- a/ggml/src/ggml-vulkan/ggml-vulkan.cpp
 +++ b/ggml/src/ggml-vulkan/ggml-vulkan.cpp
-@@ -20183,8 +20183,21 @@ static void ggml_backend_vk_event_record(ggml_backend_t backend, ggml_backend_ev
+@@ -20473,8 +20473,21 @@ static void ggml_backend_vk_event_record(ggml_backend_t backend, ggml_backend_ev
      auto* cmd_buf = compute_ctx->s->buffer; // retrieve pointer before it gets reset
  
      if (vkev->has_event) {
@@ -52,7 +49,7 @@ index 0193506f4..c88f775d9 100644
      }
  
      // Grab the next event and record it, create one if necessary
-@@ -21287,7 +21300,7 @@ static void ggml_backend_vk_device_event_free(ggml_backend_dev_t dev, ggml_backe
+@@ -21587,7 +21600,7 @@ static void ggml_backend_vk_device_event_free(ggml_backend_dev_t dev, ggml_backe
      for (auto& event : vkev->events_free) {
          device->device.destroyEvent(event);
      }
@@ -61,7 +58,7 @@ index 0193506f4..c88f775d9 100644
          device->device.destroyEvent(event);
      }
      if (vkev->has_event) {
-@@ -21311,10 +21324,10 @@ static void ggml_backend_vk_device_event_synchronize(ggml_backend_dev_t dev, ggm
+@@ -21611,10 +21624,10 @@ static void ggml_backend_vk_device_event_synchronize(ggml_backend_dev_t dev, ggm
          VK_CHECK(device->device.waitSemaphores(swi, UINT64_MAX), "event_synchronize", device);
  
          // Reset and move submitted events
@@ -74,6 +71,3 @@ index 0193506f4..c88f775d9 100644
          vkev->events_submitted.clear();
  
          // Finished using current command buffer so we flag for reuse
--- 
-2.98.0
-

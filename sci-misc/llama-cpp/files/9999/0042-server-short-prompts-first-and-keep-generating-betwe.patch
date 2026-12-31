@@ -5,16 +5,12 @@ Subject: [PATCH] server : short prompts first, and keep generating between the
  batches of a long prompt
 
 ---
- common/arg.cpp                  | 10 ++++++
- common/common.h                 |  1 +
- tools/server/server-context.cpp | 58 ++++++++++++++++++++++++++++++---
- 3 files changed, 64 insertions(+), 5 deletions(-)
 
 diff --git a/common/arg.cpp b/common/arg.cpp
-index 6d0f757e7..5201018b7 100644
+index b31c9edfa..fcc0b29ab 100644
 --- a/common/arg.cpp
 +++ b/common/arg.cpp
-@@ -2671,6 +2671,16 @@ common_params_context common_params_parser_init(common_params & params, llama_ex
+@@ -2690,6 +2690,16 @@ common_params_context common_params_parser_init(common_params & params, llama_ex
              params.n_sequences = value;
          }
      ).set_examples({LLAMA_EXAMPLE_PARALLEL}));
@@ -32,10 +28,10 @@ index 6d0f757e7..5201018b7 100644
          {"-cb", "--cont-batching"},
          {"-nocb", "--no-cont-batching"},
 diff --git a/common/common.h b/common/common.h
-index ed4092862..177f3f1c6 100644
+index da4855ef8..d5cd54cd8 100644
 --- a/common/common.h
 +++ b/common/common.h
-@@ -606,6 +606,7 @@ struct common_params {
+@@ -608,6 +608,7 @@ struct common_params {
      bool escape            = true;  // escape "\n", "\r", "\t", "\'", "\"", and "\\"
      bool multiline_input   = false; // reverse the usage of `\`
      bool simple_io         = false; // improves compatibility with subprocesses and limited consoles
@@ -44,7 +40,7 @@ index ed4092862..177f3f1c6 100644
      bool no_perf           = false; // disable performance metrics
      bool show_timings      = true;  // show timing information on CLI
 diff --git a/tools/server/server-context.cpp b/tools/server/server-context.cpp
-index 295823688..6bc3dfe83 100644
+index 00f407137..58abf60a8 100644
 --- a/tools/server/server-context.cpp
 +++ b/tools/server/server-context.cpp
 @@ -1207,6 +1207,11 @@ private:
@@ -59,7 +55,7 @@ index 295823688..6bc3dfe83 100644
      llama_model   * model_dft = nullptr;
      llama_context * ctx_dft   = nullptr;
  
-@@ -4440,12 +4445,53 @@ private:
+@@ -4441,12 +4446,53 @@ private:
          auto & alora_scale       = batch.alora_scale;
          auto & alora_disabled_id = batch.alora_disabled_id;
  
@@ -116,7 +112,7 @@ index 295823688..6bc3dfe83 100644
                      return; // batch is full, skip remaining slots
                  }
  
-@@ -4479,7 +4525,7 @@ private:
+@@ -4480,7 +4526,7 @@ private:
                      }
  
                      // the recomputed tokens are not counted as prompt tokens again, they must not change the prompt timings and metrics
@@ -125,7 +121,7 @@ index 295823688..6bc3dfe83 100644
                          const llama_token cur_tok = slot.preempt_tokens[slot.prompt.n_tokens()];
                          add_ok &= batch.add(slot.id, cur_tok, slot.prompt.tokens.pos_next(), slot.need_embd(), /* is_prompt = */ false);
                          slot.prompt.tokens.push_back(cur_tok);
-@@ -4934,7 +4980,7 @@ private:
+@@ -4935,7 +4981,7 @@ private:
                      const int32_t n_decision_first = slot.task->type == SERVER_TASK_TYPE_DECISION ? slot.task->decision.pos_first() : -1;
  
                      // add prompt tokens for processing in the current batch
@@ -134,7 +130,7 @@ index 295823688..6bc3dfe83 100644
                          // get next token to process
                          llama_token cur_tok = input_tokens[slot.prompt.n_tokens()];
                          if (cur_tok == LLAMA_TOKEN_NULL) {
-@@ -5073,6 +5119,8 @@ private:
+@@ -5074,6 +5120,8 @@ private:
                      slot_batched = &slot;
                  }
              });
@@ -143,6 +139,3 @@ index 295823688..6bc3dfe83 100644
          }
      }
  
--- 
-2.98.0
-

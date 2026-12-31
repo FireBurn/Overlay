@@ -124,10 +124,10 @@ index b94874399..f954db96e 100644
  
  std::string gbnf_format_literal(const std::string & literal);
 diff --git a/common/parsers/muse.cpp b/common/parsers/muse.cpp
-index ef8c71575..d234be646 100644
+index cf6d5b379..6015bf51a 100644
 --- a/common/parsers/muse.cpp
 +++ b/common/parsers/muse.cpp
-@@ -165,9 +165,15 @@ common_chat_params muse_dialect::init(
+@@ -198,9 +198,15 @@ common_chat_params muse_dialect::init(
          // Every message starts with a recipient header, so the grammar is not lazy.
          // The model cannot generate a recipient that is not self, commentary, user, or a tool.
          data.grammar_lazy = false;

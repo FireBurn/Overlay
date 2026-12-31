@@ -6,15 +6,13 @@ supports_op dropped the buffer range limit for every op and source.
 
 Assisted-by: Claude Code (Claude Sonnet 5.5)
 ---
- ggml/src/ggml-vulkan/ggml-vulkan.cpp | 14 +++++++++-----
- 1 file changed, 9 insertions(+), 5 deletions(-)
 
 diff --git a/ggml/src/ggml-vulkan/ggml-vulkan.cpp b/ggml/src/ggml-vulkan/ggml-vulkan.cpp
-index c494b4711..b4ae0ea29 100644
+index 4292efc61..47df3a1e7 100644
 --- a/ggml/src/ggml-vulkan/ggml-vulkan.cpp
 +++ b/ggml/src/ggml-vulkan/ggml-vulkan.cpp
-@@ -19885,13 +19885,17 @@ static bool ggml_backend_vk_device_supports_op(ggml_backend_dev_t dev, const ggm
-     const bool uses_bda = (op->op == GGML_OP_IM2COL || op->op == GGML_OP_IM2COL_3D) &&
+@@ -20563,13 +20563,17 @@ static bool ggml_backend_vk_device_supports_op(ggml_backend_dev_t dev, const ggm
+                            (op->op == GGML_OP_CUSTOM && !ggml_vk_is_top_k_rows(op))) &&
                            device->shader_int64 && device->buffer_device_address;
  
 -    auto const & tensor_size_supported = [&](size_t tensor_size) {
@@ -26,7 +24,7 @@ index c494b4711..b4ae0ea29 100644
          if (tensor_size > device->max_buffer_size) {
              return false;
          }
-         // For im2col shaders using BDA, maxStorageBufferRange limit doesn't apply.
+         // For im2col and internal op shaders using BDA, maxStorageBufferRange limit doesn't apply.
 -        // If shader64BitIndexing is enabled, maxStorageBufferRange limit doesn't apply.
 -        if (!uses_bda && !device->shader_64b_indexing) {
 +        // Nor for tensors accessed through 64-bit indexing pipelines.
@@ -34,7 +32,7 @@ index c494b4711..b4ae0ea29 100644
              if (tensor_size > device->properties.limits.maxStorageBufferRange) {
                  return false;
              }
-@@ -19901,7 +19905,7 @@ static bool ggml_backend_vk_device_supports_op(ggml_backend_dev_t dev, const ggm
+@@ -20579,7 +20583,7 @@ static bool ggml_backend_vk_device_supports_op(ggml_backend_dev_t dev, const ggm
      // non-compute ops are never executed here; their size is bounded by the buffer allocation limit
      const bool non_compute = ggml_op_is_empty(op->op);
      for (int i = 0; i < GGML_MAX_SRC; i++) {
@@ -42,8 +40,8 @@ index c494b4711..b4ae0ea29 100644
 +        if (op->src[i] && !non_compute && !tensor_size_supported(ggml_nbytes(op->src[i]), has_64b_src0 && i == 0)) {
              const bool fp8_m_split = i == 0 && op->op == GGML_OP_MUL_MAT && (device->coopmat_fp8_support || device->coopmat2_fp8_support) &&
                                      op->src[0]->type == GGML_TYPE_F8_E4M3 && ggml_is_matrix(op) &&
-                                     ggml_vk_fp8_max_m_rows(device, op->src[0]) != 0;
-@@ -19910,7 +19914,7 @@ static bool ggml_backend_vk_device_supports_op(ggml_backend_dev_t dev, const ggm
+                                     ggml_vk_fp8_max_m_rows(device, op) != 0;
+@@ -20588,7 +20592,7 @@ static bool ggml_backend_vk_device_supports_op(ggml_backend_dev_t dev, const ggm
              }
          }
      }

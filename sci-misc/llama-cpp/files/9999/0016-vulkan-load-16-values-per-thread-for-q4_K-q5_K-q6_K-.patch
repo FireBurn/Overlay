@@ -6,41 +6,41 @@ Subject: [PATCH 16/18] vulkan : load 16 values per thread for q4_K/q5_K/q6_K
 
 Assisted-by: Claude Code (Claude Opus 5.5)
 ---
- ggml/src/ggml-vulkan/ggml-vulkan.cpp               |  2 +-
- ggml/src/ggml-vulkan/vulkan-shaders/mul_mm.comp    | 47 +++++++++------
- .../ggml-vulkan/vulkan-shaders/mul_mm_funcs.glsl   | 67 ++++++++++++++++++++++
- 3 files changed, 97 insertions(+), 19 deletions(-)
 
 diff --git a/ggml/src/ggml-vulkan/ggml-vulkan.cpp b/ggml/src/ggml-vulkan/ggml-vulkan.cpp
-index 1ec474b83..f88ef6598 100644
+index d7c63354b..ac0be9f16 100644
 --- a/ggml/src/ggml-vulkan/ggml-vulkan.cpp
 +++ b/ggml/src/ggml-vulkan/ggml-vulkan.cpp
-@@ -3562,7 +3562,7 @@ void ggml_vk_load_shaders(vk_device& device, vk_pipeline requested) {
+@@ -3683,7 +3683,7 @@ void ggml_vk_load_shaders(vk_device& device, vk_pipeline requested) {
              cm1_create_mmq({GGML_TYPE_Q3_K,   GGML_TYPE_Q8_1, false, false}, tc_mmq_cm1_int_k, "matmul_q3_k_q8_1",   MATMUL_SHADERS(matmul_q3_k_q8_1_cm1),   sizeof(vk_mat_mat_push_constants), 3);
-             if (!rdna4) { cm1_create_mmq({GGML_TYPE_Q4_K, GGML_TYPE_Q8_1, false, false}, tc_mmq_cm1_int,   "matmul_q4_k_q8_1",   MATMUL_SHADER_F32(matmul_q4_k_q8_1_cm1),   sizeof(vk_mat_mat_push_constants), 3); }
-             if (!rdna4) { cm1_create_mmq({GGML_TYPE_Q5_K, GGML_TYPE_Q8_1, false, false}, tc_mmq_cm1_int,   "matmul_q5_k_q8_1",   MATMUL_SHADER_F32(matmul_q5_k_q8_1_cm1),   sizeof(vk_mat_mat_push_constants), 3); }
+             if (!rdna4) { cm1_create_mmq({GGML_TYPE_Q4_K, GGML_TYPE_Q8_1, false, false}, tc_mmq_cm1_int,   "matmul_q4_k_q8_1",   MATMUL_SHADERS(matmul_q4_k_q8_1_cm1),   sizeof(vk_mat_mat_push_constants), 3); }
+             if (!rdna4) { cm1_create_mmq({GGML_TYPE_Q5_K, GGML_TYPE_Q8_1, false, false}, tc_mmq_cm1_int,   "matmul_q5_k_q8_1",   MATMUL_SHADERS(matmul_q5_k_q8_1_cm1),   sizeof(vk_mat_mat_push_constants), 3); }
 -            cm1_create_mmq({GGML_TYPE_Q6_K,   GGML_TYPE_Q8_1, false, false}, tc_mmq_cm1_int_k, "matmul_q6_k_q8_1",   MATMUL_SHADERS(matmul_q6_k_q8_1_cm1),   sizeof(vk_mat_mat_push_constants), 3);
-+            if (!rdna4) { cm1_create_mmq({GGML_TYPE_Q6_K, GGML_TYPE_Q8_1, false, false}, tc_mmq_cm1_int_k, "matmul_q6_k_q8_1",   MATMUL_SHADERS(matmul_q6_k_q8_1_cm1),   sizeof(vk_mat_mat_push_constants), 3); }
-             if (!rdna4) { cm1_create_mmq({GGML_TYPE_NVFP4, GGML_TYPE_Q8_1, false, false}, tc_mmq_cm1_int_k, "matmul_nvfp4_q8_1",  MATMUL_SHADER_F32(matmul_nvfp4_q8_1_cm1),  sizeof(vk_mat_mat_push_constants), 3); }
++            if (!rdna4) { cm1_create_mmq({GGML_TYPE_Q6_K,   GGML_TYPE_Q8_1, false, false}, tc_mmq_cm1_int_k, "matmul_q6_k_q8_1",   MATMUL_SHADERS(matmul_q6_k_q8_1_cm1),   sizeof(vk_mat_mat_push_constants), 3); }
+             if (!rdna4) { cm1_create_mmq({GGML_TYPE_NVFP4, GGML_TYPE_Q8_1, false, false}, tc_mmq_cm1_int_k, "matmul_nvfp4_q8_1",  MATMUL_SHADERS(matmul_nvfp4_q8_1_cm1),  sizeof(vk_mat_mat_push_constants), 3); }
          }
          if (device->coopmat_acc_f16_support) {
 diff --git a/ggml/src/ggml-vulkan/vulkan-shaders/mul_mm.comp b/ggml/src/ggml-vulkan/vulkan-shaders/mul_mm.comp
-index 396ea9e5d..621d587cc 100644
+index 396ea9e5d..9e6db23e5 100644
 --- a/ggml/src/ggml-vulkan/vulkan-shaders/mul_mm.comp
 +++ b/ggml/src/ggml-vulkan/vulkan-shaders/mul_mm.comp
-@@ -53,11 +53,6 @@ const uint ALIGNED_K_TAIL = 2;
+@@ -51,15 +51,6 @@ layout (constant_id = 12) const uint MmTypeA = 0;
+ layout (constant_id = 11) const uint ALIGNED = 0;
+ const uint ALIGNED_K_TAIL = 2;
  
- #ifdef MULMAT_QUANT
- 
+-#ifdef MULMAT_QUANT
+-
 -#define mm_load_vec_a() (                                                                   \
 -    (MmTypeA == GGML_TYPE_Q1_0 || MmTypeA == GGML_TYPE_Q4_0 ||                              \
 -     MmTypeA == GGML_TYPE_Q4_1 || MmTypeA == GGML_TYPE_Q5_1) ? 8u :                         \
 -    (MmTypeA == GGML_TYPE_Q2_0 || MmTypeA == GGML_TYPE_Q5_0 || MmTypeA == GGML_TYPE_Q8_0 || \
 -     MmTypeA == GGML_TYPE_Q2_K || MmTypeA == GGML_TYPE_Q4_K || MmTypeA == GGML_TYPE_Q5_K) ? 4u : 2u)
- #endif
- 
+-#endif
+-
  #if !defined(TO_FLOAT_TYPE)
-@@ -200,6 +195,35 @@ layout (constant_id = 3) const uint BK = 16;  // Assumed to be 32 if working wit
+ #define TO_FLOAT_TYPE FLOAT_TYPE
+ #endif
+@@ -200,6 +191,35 @@ layout (constant_id = 3) const uint BK = 16;  // Assumed to be 32 if working wit
  #define BK_STEP 2
  #endif
  
@@ -77,7 +77,7 @@ index 396ea9e5d..621d587cc 100644
  #ifdef MULMAT_QUANT
  layout(constant_id = 13) const uint SHMEM_STRIDE_PAD = 4;
 diff --git a/ggml/src/ggml-vulkan/vulkan-shaders/mul_mm_funcs.glsl b/ggml/src/ggml-vulkan/vulkan-shaders/mul_mm_funcs.glsl
-index 38b6ac7b5..c73fedd0b 100644
+index 2dc203036..c43cf81b0 100644
 --- a/ggml/src/ggml-vulkan/vulkan-shaders/mul_mm_funcs.glsl
 +++ b/ggml/src/ggml-vulkan/vulkan-shaders/mul_mm_funcs.glsl
 @@ -584,6 +584,52 @@ void load_a_to_shmem(const uint pos_a, const uint row, const uint col, const uin

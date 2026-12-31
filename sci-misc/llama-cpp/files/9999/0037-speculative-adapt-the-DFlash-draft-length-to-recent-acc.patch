@@ -5,17 +5,13 @@ Subject: [PATCH] speculative : adapt the DFlash draft length to recent
  acceptance
 
 ---
- common/arg.cpp         | 10 +++++++
- common/common.h        |  1 +
- common/speculative.cpp | 64 ++++++++++++++++++++++++++++++++++++++----
- 3 files changed, 69 insertions(+), 6 deletions(-)
 
 diff --git a/common/arg.cpp b/common/arg.cpp
-index d2be50b65..4da9f9d27 100644
+index 83999668b..61f996a50 100644
 --- a/common/arg.cpp
 +++ b/common/arg.cpp
-@@ -4381,6 +4381,16 @@ common_params_context common_params_parser_init(common_params & params, llama_ex
-             params.speculative.draft.n_max = value;
+@@ -4433,6 +4433,16 @@ common_params_context common_params_parser_init(common_params & params, llama_ex
+             params.speculative.draft.n_max_explicit = true;
          }
      ).set_spec().set_examples({LLAMA_EXAMPLE_SPECULATIVE, LLAMA_EXAMPLE_LOOKUP, LLAMA_EXAMPLE_SERVER, LLAMA_EXAMPLE_CLI}).set_env("LLAMA_ARG_SPEC_DRAFT_N_MAX"));
 +    add_opt(common_arg(
@@ -32,22 +28,22 @@ index d2be50b65..4da9f9d27 100644
          {"--spec-draft-n-min"}, "N",
          string_format("minimum number of draft tokens to use for speculative decoding (default: %d)", params.speculative.draft.n_min),
 diff --git a/common/common.h b/common/common.h
-index 92a4d1fd2..14f7dbe85 100644
+index 274c3a8f5..0cf493cad 100644
 --- a/common/common.h
 +++ b/common/common.h
-@@ -350,6 +350,7 @@ struct common_params_model {
- struct common_params_speculative_draft {
+@@ -352,6 +352,7 @@ struct common_params_speculative_draft {
      int32_t n_max = 3; // maximum number of tokens to draft during speculative decoding
+     bool n_max_explicit = false; // set by --spec-draft-n-max, draft-dfly drafts 5 tokens otherwise
      int32_t n_min = 0; // minimum number of draft tokens to use for speculative decoding
 +    int32_t n_adapt = 0; // block drafts: draft this many tokens unless the last draft had as many accepted, then n_max (0 = always n_max)
  
      float p_split = 0.1f; // speculative decoding split probability
      float p_min   = 0.0f; // minimum speculative decoding probability (greedy)
 diff --git a/common/speculative.cpp b/common/speculative.cpp
-index c91ab11c3..f4e176067 100644
+index 1a39ec105..c1c2f01c2 100644
 --- a/common/speculative.cpp
 +++ b/common/speculative.cpp
-@@ -1108,6 +1108,8 @@ protected:
+@@ -1164,6 +1164,8 @@ protected:
          batch        = common_batch(ctx_dft);
          batch_inject = common_batch(ctx_dft);
  
@@ -56,7 +52,7 @@ index c91ab11c3..f4e176067 100644
          smpls.resize(n_seq);
          for (auto & s : smpls) {
              common_params_sampling sparams;
-@@ -1197,6 +1199,9 @@ public:
+@@ -1253,6 +1255,9 @@ public:
              return;
          }
  
@@ -66,7 +62,7 @@ index c91ab11c3..f4e176067 100644
          const int32_t N = (int32_t) prompt.size();
          if (N <= 0) {
              return;
-@@ -1352,7 +1357,7 @@ public:
+@@ -1408,7 +1413,7 @@ public:
  
              const int32_t n = (int32_t) dp.pos0;
  
@@ -75,7 +71,7 @@ index c91ab11c3..f4e176067 100644
              const int32_t n_block_tokens = n_draft + 1;
              i_block_beg[seq_id] = batch.size();
              n_block    [seq_id] = n_block_tokens;
-@@ -1414,9 +1419,22 @@ public:
+@@ -1470,9 +1475,22 @@ public:
          }
      }
  
@@ -100,7 +96,7 @@ index c91ab11c3..f4e176067 100644
  };
  
  // DSpark: a semi-autoregressive Markov head (+ Confidence head) on the block, anchor-first block layout
-@@ -1562,7 +1580,7 @@ public:
+@@ -1618,7 +1636,7 @@ public:
  
              const int32_t n = (int32_t) dp.pos0;
  
@@ -109,7 +105,7 @@ index c91ab11c3..f4e176067 100644
              const int32_t n_block_tokens = n_draft + (sample_from_anchor ? 0 : 1);
  
              // all blocks share one decode: a block that does not fit in the draft context fails every sequence's draft
-@@ -1721,6 +1739,30 @@ struct common_speculative_impl_draft_dflash2 final : public common_speculative_i
+@@ -1777,6 +1795,30 @@ struct common_speculative_impl_draft_dflash2 final : public common_speculative_i
          common_speculative_impl_draft_dflash::begin(seq_id, prompt);
      }
  
@@ -140,7 +136,7 @@ index c91ab11c3..f4e176067 100644
      void draft(common_speculative_draft_params_vec & dparams) override {
          auto & ctx_dft = params.ctx_dft;
  
-@@ -1741,7 +1783,7 @@ struct common_speculative_impl_draft_dflash2 final : public common_speculative_i
+@@ -1797,7 +1839,7 @@ struct common_speculative_impl_draft_dflash2 final : public common_speculative_i
  
              const int32_t n = (int32_t) dp.pos0;
  
@@ -149,7 +145,7 @@ index c91ab11c3..f4e176067 100644
              const int32_t n_block_tokens = n_draft + 1;
              i_block_beg[seq_id] = batch.size();
              n_block    [seq_id] = n_block_tokens;
-@@ -1790,15 +1832,22 @@ struct common_speculative_impl_draft_dflash2 final : public common_speculative_i
+@@ -1846,15 +1888,22 @@ struct common_speculative_impl_draft_dflash2 final : public common_speculative_i
              std::vector<float>   probs;
              std::vector<int32_t> sorted_idx;
  
@@ -173,7 +169,7 @@ index c91ab11c3..f4e176067 100644
                      // softmax(scores / temp) at the argmax, i.e. 1 / sum(exp((s_k - s_max) / temp))
                      probs.resize(top_k);
                      float sum = 0.0f;
-@@ -1809,6 +1858,9 @@ struct common_speculative_impl_draft_dflash2 final : public common_speculative_i
+@@ -1865,6 +1914,9 @@ struct common_speculative_impl_draft_dflash2 final : public common_speculative_i
                      if (1.0f / sum < params.p_min) {
                          break;
                      }
@@ -183,6 +179,3 @@ index c91ab11c3..f4e176067 100644
                      for (int32_t k = 0; k < top_k; ++k) {
                          probs[k] /= sum;
                      }
--- 
-2.98.0
-

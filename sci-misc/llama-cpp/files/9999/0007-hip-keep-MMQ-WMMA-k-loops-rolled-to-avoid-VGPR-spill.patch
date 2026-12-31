@@ -6,15 +6,12 @@ Subject: [PATCH 07/18] hip : keep MMQ WMMA k-loops rolled to avoid VGPR spills
 
 Assisted-by: Claude Code (Claude Opus 5.5)
 ---
- ggml/src/ggml-cuda/mmq-vec-dot.cuh | 7 +++++++
- 1 file changed, 7 insertions(+)
 
 diff --git a/ggml/src/ggml-cuda/mmq-vec-dot.cuh b/ggml/src/ggml-cuda/mmq-vec-dot.cuh
-index 4ca6542d8..51ae44c67 100644
+index 8389a558e..343a23494 100644
 --- a/ggml/src/ggml-cuda/mmq-vec-dot.cuh
 +++ b/ggml/src/ggml-cuda/mmq-vec-dot.cuh
-@@ -165,8 +165,11 @@ static __device__ __forceinline__ void ggml_cuda_mmq_vec_dot_q8_0_q8_1_mma(
- #if defined(RDNA3)
+@@ -162,6 +162,9 @@ static __device__ __forceinline__ void ggml_cuda_mmq_vec_dot_q8_0_q8_1(
      // On RDNA3 a fully unrolled k01 loop at J == 32 needs 256 VGPRs and spills to scratch: keep it rolled for J >= 32.
      constexpr int k01_unroll = J < 32 ? MMQ_TILE_NE_K/QI8_0 : 1;
  #pragma unroll k01_unroll
@@ -24,16 +21,7 @@ index 4ca6542d8..51ae44c67 100644
  #endif // defined(RDNA3)
      for (int k01 = 0; k01 < MMQ_TILE_NE_K; k01 += QI8_0) {
          const int k0 = k00 + k01;
- 
-@@ -495,6 +497,7 @@ template <ggml_type type, int J, bool fallback, ggml_prec prec_src1 = GGML_PREC_
- 
-     const int i0 = (threadIdx.y / ntx) * rows_per_warp;
- 
-+#pragma unroll 1
-     for (int k01 = 0; k01 < MMQ_TILE_NE_K; k01 += 4) {
-         const int k0 = k00 + k01;
- 
-@@ -693,6 +696,7 @@ template <ggml_type type, int J, bool fallback> static __device__ __forceinline_
+@@ -549,6 +552,7 @@ template <ggml_type type, int J, bool fallback, ggml_prec prec_src1> static __de
  
      const int i0 = (threadIdx.y / ntx) * rows_per_warp;
  
@@ -41,6 +29,11 @@ index 4ca6542d8..51ae44c67 100644
      for (int k01 = 0; k01 < MMQ_TILE_NE_K; k01 += 4) {
          const int k0 = k00 + k01;
  
--- 
-2.55.0
-
+@@ -732,6 +736,7 @@ template <ggml_type type, int J, bool fallback> static __device__ __forceinline_
+ 
+     const int i0 = (threadIdx.y / ntx) * rows_per_warp;
+ 
++#pragma unroll 1
+     for (int k01 = 0; k01 < MMQ_TILE_NE_K; k01 += 4) {
+         const int k0 = k00 + k01;
+ 

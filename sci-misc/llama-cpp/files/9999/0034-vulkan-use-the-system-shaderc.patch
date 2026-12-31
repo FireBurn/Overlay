@@ -1,8 +1,10 @@
 Portage provides shaderc, so do not download and build a private copy.
 
---- a/ggml/src/ggml-vulkan/cmake/shaderc.cmake	2026-12-14 10:44:37.794849216 +0000
-+++ b/ggml/src/ggml-vulkan/cmake/shaderc.cmake	2026-12-14 10:44:37.806532137 +0000
-@@ -3,6 +3,16 @@
+diff --git a/ggml/src/ggml-vulkan/cmake/shaderc.cmake b/ggml/src/ggml-vulkan/cmake/shaderc.cmake
+index d5b936242..68ccd3c1f 100644
+--- a/ggml/src/ggml-vulkan/cmake/shaderc.cmake
++++ b/ggml/src/ggml-vulkan/cmake/shaderc.cmake
+@@ -3,6 +3,16 @@ include(ExternalProject)
  set(GGML_VULKAN_SHADERC_SOURCE_DIR "" CACHE PATH "Use a local Shaderc checkout with its third_party dependencies")
  
  function(ggml_vk_add_shaderc)

@@ -8,38 +8,6 @@ The tree builder, its fitted model, the acceptance rule and the KV cache
 commit by cell come from glimmer-turbo by NevermindNilas (MIT):
 https://github.com/NevermindNilas/glimmer-turbo
 ---
- common/CMakeLists.txt           |   2 +
- common/arg.cpp                  |  20 ++
- common/common.cpp               |  11 +
- common/common.h                 |   6 +
- common/sampling.cpp             | 179 +++++++------
- common/sampling.h               |  10 +
- common/spec-tree-model.inc      | 120 +++++++++
- common/spec-tree.cpp            | 436 ++++++++++++++++++++++++++++++++
- common/spec-tree.h              |  92 +++++++
- common/speculative.cpp          |  50 +++-
- common/speculative.h            |   6 +
- src/llama-batch.cpp             |  39 +++
- src/llama-batch.h               |   7 +-
- src/llama-context.cpp           |   4 +
- src/llama-ext.h                 |   9 +
- src/llama-kv-cache-dsv4.cpp     |   1 +
- src/llama-kv-cache-iswa.cpp     |   7 +
- src/llama-kv-cache-iswa.h       |   1 +
- src/llama-kv-cache.cpp          | 143 ++++++++++-
- src/llama-kv-cache.h            |   9 +-
- src/llama-kv-cells.h            |  10 +
- src/llama-memory.h              |   4 +
- tests/CMakeLists.txt            |   2 +
- tests/test-tree-sampling.cpp    | 201 +++++++++++++++
- tests/test-tree.cpp             | 126 +++++++++
- tools/server/server-context.cpp | 110 ++++++--
- 26 files changed, 1509 insertions(+), 96 deletions(-)
- create mode 100644 common/spec-tree-model.inc
- create mode 100644 common/spec-tree.cpp
- create mode 100644 common/spec-tree.h
- create mode 100644 tests/test-tree-sampling.cpp
- create mode 100644 tests/test-tree.cpp
 
 diff --git a/common/CMakeLists.txt b/common/CMakeLists.txt
 index 592758d21..4e36999f0 100644
@@ -55,10 +23,10 @@ index 592758d21..4e36999f0 100644
      speculative.h
      subproc.cpp
 diff --git a/common/arg.cpp b/common/arg.cpp
-index bd5428147..6d0f757e7 100644
+index 61f996a50..b31c9edfa 100644
 --- a/common/arg.cpp
 +++ b/common/arg.cpp
-@@ -4423,6 +4423,26 @@ common_params_context common_params_parser_init(common_params & params, llama_ex
+@@ -4443,6 +4443,26 @@ common_params_context common_params_parser_init(common_params & params, llama_ex
              params.speculative.draft.n_adapt = value;
          }
      ).set_spec().set_examples({LLAMA_EXAMPLE_SPECULATIVE, LLAMA_EXAMPLE_SERVER, LLAMA_EXAMPLE_CLI}).set_env("LLAMA_ARG_SPEC_DRAFT_N_ADAPT"));
@@ -86,10 +54,10 @@ index bd5428147..6d0f757e7 100644
          {"--spec-draft-n-min"}, "N",
          string_format("minimum number of draft tokens to use for speculative decoding (default: %d)", params.speculative.draft.n_min),
 diff --git a/common/common.cpp b/common/common.cpp
-index 4e01fffdc..f55ad51b1 100644
+index 80a6e0fc4..a2a84469e 100644
 --- a/common/common.cpp
 +++ b/common/common.cpp
-@@ -2273,6 +2273,14 @@ void common_memory::seq_add(llama_seq_id seq_id, llama_pos p0, llama_pos p1, lla
+@@ -2347,6 +2347,14 @@ void common_memory::seq_add(llama_seq_id seq_id, llama_pos p0, llama_pos p1, lla
      }
  }
  
@@ -104,7 +72,7 @@ index 4e01fffdc..f55ad51b1 100644
  void common_set_adapter_lora(struct llama_context * ctx, std::vector<common_adapter_lora_info> & lora) {
      std::vector<llama_adapter_lora *> loras;
      std::vector<float> scales;
-@@ -2966,6 +2974,9 @@ llama_batch_ext * common_batch::get_sub_batch(int32_t off, int32_t n) {
+@@ -3040,6 +3048,9 @@ llama_batch_ext * common_batch::get_sub_batch(int32_t off, int32_t n) {
          if (t.attn_scope != 0 && !llama_batch_ext_set_attn_scope(res, idx, t.attn_scope)) {
              GGML_ABORT("%s: failed to set the attention scope of the entry at index %d\n", __func__, i);
          }
@@ -115,11 +83,11 @@ index 4e01fffdc..f55ad51b1 100644
  
      return res;
 diff --git a/common/common.h b/common/common.h
-index 58d1605f0..ed4092862 100644
+index 0cf493cad..da4855ef8 100644
 --- a/common/common.h
 +++ b/common/common.h
-@@ -351,6 +351,8 @@ struct common_params_speculative_draft {
-     int32_t n_max = 3; // maximum number of tokens to draft during speculative decoding
+@@ -353,6 +353,8 @@ struct common_params_speculative_draft {
+     bool n_max_explicit = false; // set by --spec-draft-n-max, draft-dfly drafts 5 tokens otherwise
      int32_t n_min = 0; // minimum number of draft tokens to use for speculative decoding
      int32_t n_adapt = 0; // block drafts: draft this many tokens unless the last draft had as many accepted, then n_max (0 = always n_max)
 +    int32_t n_tree  = 0; // DFlash2: nodes of the draft tree, the last sampled token included, for a slot that runs alone (0 = linear drafts)
@@ -127,7 +95,7 @@ index 58d1605f0..ed4092862 100644
  
      float p_split = 0.1f; // speculative decoding split probability
      float p_min   = 0.0f; // minimum speculative decoding probability (greedy)
-@@ -1154,6 +1156,9 @@ struct common_memory {
+@@ -1156,6 +1158,9 @@ struct common_memory {
      void seq_rm (llama_seq_id seq_id, llama_pos p0, llama_pos p1) const;
      void seq_add(llama_seq_id seq_id, llama_pos p0, llama_pos p1, llama_pos delta) const;
      void seq_cp (llama_seq_id seq_id_src, llama_seq_id seq_id_dst, llama_pos p0, llama_pos p1) const;
@@ -137,7 +105,7 @@ index 58d1605f0..ed4092862 100644
  };
  
  //
-@@ -1179,6 +1184,7 @@ struct common_batch {
+@@ -1181,6 +1186,7 @@ struct common_batch {
          int32_t      span = 0; // see llama_batch_ext_set_pool_span()
          int32_t      span_type = 0; // see llama_batch_ext_set_pool_span_type()
          int32_t      attn_scope = 0; // see llama_batch_ext_set_attn_scope()
@@ -1063,10 +1031,10 @@ index 000000000..9b0da7958
 +    std::vector<float> model;
 +};
 diff --git a/common/speculative.cpp b/common/speculative.cpp
-index dbc84234b..b23ba52a5 100644
+index 39cc86f2d..868b85b99 100644
 --- a/common/speculative.cpp
 +++ b/common/speculative.cpp
-@@ -1725,12 +1725,18 @@ struct common_speculative_impl_draft_dflash2 final : public common_speculative_i
+@@ -1781,12 +1781,18 @@ struct common_speculative_impl_draft_dflash2 final : public common_speculative_i
      std::vector<std::mt19937> dflash2_rng;
      std::vector<int64_t>      dflash2_seed;
  
@@ -1085,7 +1053,7 @@ index dbc84234b..b23ba52a5 100644
  
          // DFlash2 reads its selector lattice from h_nextn and never consumes raw logits
          init({
-@@ -1825,11 +1831,15 @@ struct common_speculative_impl_draft_dflash2 final : public common_speculative_i
+@@ -1881,11 +1887,15 @@ struct common_speculative_impl_draft_dflash2 final : public common_speculative_i
  
              auto & result = *dp.result;
  
@@ -1102,7 +1070,7 @@ index dbc84234b..b23ba52a5 100644
  
              // greedy keeps temperature 1, sampling uses the target's
              const float temp = sample ? dp.temp : 1.0f;
-@@ -1840,6 +1850,11 @@ struct common_speculative_impl_draft_dflash2 final : public common_speculative_i
+@@ -1896,6 +1906,11 @@ struct common_speculative_impl_draft_dflash2 final : public common_speculative_i
                  dflash2_rng[seq_id].seed(dp.seed == LLAMA_DEFAULT_SEED ? std::random_device{}() : dp.seed ^ 0x85ebca6bu);
              }
  
@@ -1114,7 +1082,7 @@ index dbc84234b..b23ba52a5 100644
              std::vector<float>   probs;
              std::vector<int32_t> sorted_idx;
  
-@@ -1911,6 +1926,37 @@ struct common_speculative_impl_draft_dflash2 final : public common_speculative_i
+@@ -1967,6 +1982,37 @@ struct common_speculative_impl_draft_dflash2 final : public common_speculative_i
              }
          }
      }
@@ -1152,7 +1120,7 @@ index dbc84234b..b23ba52a5 100644
  };
  
  // LiliCorr: walks the lattice of the scorer over the top-k candidates of the block, which reads the
-@@ -3756,7 +3802,7 @@ void common_speculative_draft(common_speculative * spec) {
+@@ -3833,7 +3879,7 @@ void common_speculative_draft(common_speculative * spec) {
              if (dp.drafting && !result.empty()) {
                  dp.drafting = false;
  
@@ -1338,10 +1306,10 @@ index 0c7fcf672..ded265670 100644
      using pos_set_t = std::set<llama_pos>;
      using seq_cpl_t = std::vector<bool>;
 diff --git a/src/llama-context.cpp b/src/llama-context.cpp
-index 0cab7998a..afd8d3ad2 100644
+index e97f7509d..7f0614b16 100644
 --- a/src/llama-context.cpp
 +++ b/src/llama-context.cpp
-@@ -5650,6 +5650,10 @@ void llama_memory_seq_div(
+@@ -5956,6 +5956,10 @@ void llama_memory_seq_div(
      mem->seq_div(seq_id, p0, p1, d);
  }
  
@@ -1353,10 +1321,10 @@ index 0cab7998a..afd8d3ad2 100644
          llama_memory_t mem,
            llama_seq_id seq_id) {
 diff --git a/src/llama-ext.h b/src/llama-ext.h
-index 1f4e13c11..e2aa30cec 100644
+index 172774b22..3222aea60 100644
 --- a/src/llama-ext.h
 +++ b/src/llama-ext.h
-@@ -237,6 +237,15 @@ LLAMA_API uint32_t llama_n_spans_max(const struct llama_context * ctx);
+@@ -248,6 +248,15 @@ LLAMA_API uint32_t llama_n_spans_max(const struct llama_context * ctx);
  // 0 (default) is seen by all, scope k > 0 is hidden from other scopes in full attn layers
  LLAMA_API bool llama_batch_ext_set_attn_scope(struct llama_batch_ext * batch, int32_t idx, int32_t scope);
  
@@ -2070,7 +2038,7 @@ index 000000000..0f8a72fb3
 +    e_neg .print("CONTROL same tree without tree_parent");
 +}
 diff --git a/tools/server/server-context.cpp b/tools/server/server-context.cpp
-index f5f7d9865..295823688 100644
+index 620f58afe..00f407137 100644
 --- a/tools/server/server-context.cpp
 +++ b/tools/server/server-context.cpp
 @@ -31,6 +31,7 @@
@@ -2168,7 +2136,7 @@ index f5f7d9865..295823688 100644
      }
  
      void release() {
-@@ -3977,6 +4000,7 @@ private:
+@@ -3978,6 +4001,7 @@ private:
              }
          }
  
@@ -2176,7 +2144,7 @@ index f5f7d9865..295823688 100644
          try {
              scoped_timer t(t_pre_decode, n_pre_decode);
              pre_decode();
-@@ -4252,6 +4276,13 @@ private:
+@@ -4253,6 +4277,13 @@ private:
          std::vector<server_slot *> generating;
          std::vector<server_slot *> drafting;
  
@@ -2190,7 +2158,7 @@ index f5f7d9865..295823688 100644
          // determine which slots are generating and drafting
          iterate(slots, [&](server_slot & slot) {
              if (slot.state != SLOT_STATE_GENERATING || slot.task->type == SERVER_TASK_TYPE_TTS || slot.task->type == SERVER_TASK_TYPE_REALTIME) {
-@@ -4277,7 +4308,11 @@ private:
+@@ -4278,7 +4309,11 @@ private:
                  const bool use_ckpt_tgt = ctx_tgt_seq_rm_type == COMMON_CONTEXT_SEQ_RM_TYPE_FULL;
                  const bool use_ckpt_dft = ctx_dft_seq_rm_type == COMMON_CONTEXT_SEQ_RM_TYPE_FULL;
  
@@ -2203,7 +2171,7 @@ index f5f7d9865..295823688 100644
  
                  if (n_draft_max > 0) {
                      GGML_ASSERT(slot.can_speculate());
-@@ -4306,6 +4341,15 @@ private:
+@@ -4307,6 +4342,15 @@ private:
  
                          const bool spec_reject = slot.use_spec_rejection();
  
@@ -2219,7 +2187,7 @@ index f5f7d9865..295823688 100644
                          common_speculative_get_draft_params(spec.get(), slot.id) = {
                              /* .drafting = */ true,
                              /* .n_max    = */ n_draft_max,
-@@ -4316,6 +4360,8 @@ private:
+@@ -4317,6 +4361,8 @@ private:
                              /* .result_q = */ spec_reject ? &slot.spec_draft_q : nullptr,
                              /* .temp     = */ slot.task->params.sampling.temp,
                              /* .seed     = */ slot.task->params.sampling.seed,
@@ -2228,7 +2196,7 @@ index f5f7d9865..295823688 100644
                          };
  
                          drafting.push_back(&slot);
-@@ -4326,9 +4372,11 @@ private:
+@@ -4327,9 +4373,11 @@ private:
  
          // generate the actual drafts (if any)
          if (!drafting.empty()) {
@@ -2242,7 +2210,7 @@ index f5f7d9865..295823688 100644
          }
  
          // make checkpoints if needed
-@@ -4384,6 +4432,7 @@ private:
+@@ -4385,6 +4433,7 @@ private:
              slot.handle_last_sampled_token(batch);
          });
  
@@ -2250,7 +2218,7 @@ index f5f7d9865..295823688 100644
          // process in chunks of params.n_batch
          int32_t n_batch  = llama_n_batch(ctx_tgt);
          int32_t n_ubatch = llama_n_ubatch(ctx_tgt);
-@@ -5128,12 +5177,15 @@ private:
+@@ -5129,12 +5178,15 @@ private:
          const int32_t n_removed = n_removed_before(batch.size());
          batch.remove_slot(victim->id, off);
  
@@ -2267,7 +2235,7 @@ index f5f7d9865..295823688 100644
              victim->spec_i_batch.clear();
              victim->spec_ckpt.clear();
              victim->spec_is_replay = false;
-@@ -5394,6 +5446,10 @@ private:
+@@ -5395,6 +5447,10 @@ private:
  
              slot.i_batch = -1;
  
@@ -2278,7 +2246,7 @@ index f5f7d9865..295823688 100644
              common_sampler_accept(slot.smpl.get(), id, true);
  
              // here we have synchronized the llama_context (due to the sampling above), so we can do time measurement
-@@ -5445,9 +5501,18 @@ private:
+@@ -5446,9 +5502,18 @@ private:
              // batch indices of the draft tokens, used to get the token probabilities below
              auto spec_i_batch = std::move(slot.spec_i_batch);
  
@@ -2298,7 +2266,7 @@ index f5f7d9865..295823688 100644
  
                  GGML_ASSERT(spec_i_batch.size() == n_draft + 1);
                  GGML_ASSERT(slot.spec_draft_q.empty() || (slot.spec_draft_q.size() == slot.spec_draft.size()));
-@@ -5457,7 +5522,14 @@ private:
+@@ -5458,7 +5523,14 @@ private:
                  const bool use_rejection = slot.use_spec_rejection() && !slot.spec_draft_q.empty();
  
                  std::vector<llama_token> accepted;
@@ -2314,7 +2282,7 @@ index f5f7d9865..295823688 100644
                      // synthetic acceptance replaces verification entirely, so it comes first
                      accepted = server_sample_and_accept_synth(
                              slot.smpl.get(), slot.ctx_tgt, spec_i_batch, slot.spec_draft,
-@@ -5474,11 +5546,6 @@ private:
+@@ -5475,11 +5547,6 @@ private:
  
                  const uint32_t n_rollback = slot.spec_draft.size() + 1 - accepted.size();
  
@@ -2326,7 +2294,7 @@ index f5f7d9865..295823688 100644
                  // check for partial draft acceptance
                  if (n_rollback > 0) {
                      if (use_ckpt_tgt) {
-@@ -5541,13 +5608,20 @@ private:
+@@ -5542,13 +5609,20 @@ private:
              }
  
              // add accepted tokens to the prompt
@@ -2349,6 +2317,3 @@ index f5f7d9865..295823688 100644
  
              for (size_t i = 0; i < ids.size(); ++i) {
                  completion_token_output result;
--- 
-2.98.0
-

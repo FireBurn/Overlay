@@ -5,8 +5,6 @@ Subject: [PATCH] qwen35 : optional reduced-vocab LM head for MTP drafting
 
 Assisted-by: Claude Code (Claude Opus 5.5)
 ---
- src/models/qwen35.cpp | 14 +++++++++++++-
- 1 file changed, 13 insertions(+), 1 deletions(-)
 
 diff --git a/src/models/qwen35.cpp b/src/models/qwen35.cpp
 index 6bc1069d0..2b3a87576 100644

@@ -8,16 +8,12 @@ Needs Mesa MR !44752, otherwise set GGML_VK_DISABLE_CONST_LUT=1.
 
 Assisted-by: Claude Code (Claude Opus 5.5)
 ---
- ggml/src/ggml-vulkan/ggml-vulkan.cpp               | 10 ++++--
- .../ggml-vulkan/vulkan-shaders/mul_mmq_cm1.comp    | 17 +++++----
- .../vulkan-shaders/mul_mmq_cm1_funcs.glsl          | 40 +++++++++++++---------
- 3 files changed, 42 insertions(+), 25 deletions(-)
 
 diff --git a/ggml/src/ggml-vulkan/ggml-vulkan.cpp b/ggml/src/ggml-vulkan/ggml-vulkan.cpp
-index c4efd45a1..f66e4e219 100644
+index ac0be9f16..b9c684b9c 100644
 --- a/ggml/src/ggml-vulkan/ggml-vulkan.cpp
 +++ b/ggml/src/ggml-vulkan/ggml-vulkan.cpp
-@@ -2579,9 +2579,13 @@ void ggml_vk_load_shaders(vk_device& device, vk_pipeline requested) {
+@@ -2643,9 +2643,13 @@ void ggml_vk_load_shaders(vk_device& device, vk_pipeline requested) {
              return cm1_sg * (bm / std::min(cm1_sg, bm)) * (bn / 32);
          };
  
@@ -35,7 +31,7 @@ index c4efd45a1..f66e4e219 100644
          l_warptile_mmq_cm1_int_k = { cm1_bs( 64, 128),  64, 128, 32, std::min(cm1_sg,  64u), 32, 2, itm, itn, itk, cm1_sg, (uint32_t)device->architecture, cm1_magic_bias };
          m_warptile_mmq_cm1_int_k = { cm1_bs( 64,  64),  64,  64, 32, std::min(cm1_sg,  64u), 32, 2, itm, itn, itk, cm1_sg, (uint32_t)device->architecture, cm1_magic_bias };
 diff --git a/ggml/src/ggml-vulkan/vulkan-shaders/mul_mmq_cm1.comp b/ggml/src/ggml-vulkan/vulkan-shaders/mul_mmq_cm1.comp
-index 0e161191b..3f74387b5 100644
+index 989ce36a5..9221d4fca 100644
 --- a/ggml/src/ggml-vulkan/vulkan-shaders/mul_mmq_cm1.comp
 +++ b/ggml/src/ggml-vulkan/vulkan-shaders/mul_mmq_cm1.comp
 @@ -99,6 +99,7 @@ layout (constant_id = 9) const uint TK = 16;
@@ -44,7 +40,7 @@ index 0e161191b..3f74387b5 100644
  layout (constant_id = 12) const bool USE_MAGIC_BIAS = true;
 +layout (constant_id = 13) const uint CONST_LUT = 0;   // look up iq4/mxfp4 codebooks as a constant array
  #define VK_ARCH_AMD_RDNA4 5u
- #define VK_ARCH_INTEL_XE2 7u
+ #define VK_ARCH_INTEL_XE2 10u
  
 @@ -211,15 +212,19 @@ void main() {
      const uint ic = 0;
