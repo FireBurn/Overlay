@@ -186,6 +186,8 @@ NPM_PKGS="
 	@kwsites/file-exists@1.1.1
 	@kwsites/promise-deferred@1.1.1
 	@larksuiteoapi/node-sdk@1.73.0
+	@lenml/tokenizer-qwen3@3.7.2
+	@lenml/tokenizers@3.7.2
 	@lezer/common@1.5.2
 	@lezer/highlight@1.2.3
 	@lezer/lr@1.4.10
@@ -1973,7 +1975,7 @@ NPM_PKGS="
 	tailwindcss@4.3.2
 	tapable@2.3.3
 	tar@7.5.22
-	tar@8.1.3
+	tar@8.2.3
 	tar-fs@2.1.4
 	tar-stream@2.2.0
 	tar-stream@3.1.7
