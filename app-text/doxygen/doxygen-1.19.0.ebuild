@@ -19,7 +19,7 @@ if [[ ${PV} == *9999* ]]; then
 else
 	SRC_URI="https://doxygen.nl/files/${P}.src.tar.gz"
 	SRC_URI+=" https://downloads.sourceforge.net/doxygen/rel-${PV}/${P}.src.tar.gz"
-	KEYWORDS="~alpha ~amd64 ~arm ~arm64 ~hppa ~loong ~m68k ~mips ~ppc ~ppc64 ~riscv ~s390 ~sparc ~x86 ~arm64-macos ~x64-macos ~x64-solaris"
+	KEYWORDS="~amd64"
 fi
 
 # GPL-2 also for bundled libmscgen
@@ -74,8 +74,8 @@ RDEPEND="
 DEPEND="${RDEPEND}"
 
 PATCHES=(
-	"${FILESDIR}/${PN}-1.15.0-link_with_pthread.patch"
-	"${FILESDIR}/${PN}-1.16.1-suppress-unused-option-libcxx.patch"
+	"${FILESDIR}/${PN}-1.19.0-link_with_pthread.patch"
+	"${FILESDIR}/${PN}-1.19.0-suppress-unused-option-libcxx.patch"
 )
 
 DOCS=( LANGUAGE.HOWTO README.md )
