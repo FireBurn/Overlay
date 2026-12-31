@@ -7,9 +7,10 @@ supports_op dropped the buffer range limit for every op and source.
 Assisted-by: Claude Code (Claude Sonnet 5.5)
 ---
 diff --git a/ggml/src/ggml-vulkan/ggml-vulkan.cpp b/ggml/src/ggml-vulkan/ggml-vulkan.cpp
+index 5a86d32..8ff6b3c 100644
 --- a/ggml/src/ggml-vulkan/ggml-vulkan.cpp
 +++ b/ggml/src/ggml-vulkan/ggml-vulkan.cpp
-@@ -18381,13 +18381,17 @@
+@@ -20506,13 +20514,17 @@ static bool ggml_backend_vk_device_supports_op(ggml_backend_dev_t dev, const ggm
      const bool uses_bda = (op->op == GGML_OP_IM2COL || op->op == GGML_OP_IM2COL_3D) &&
                            device->shader_int64 && device->buffer_device_address;
  
@@ -30,7 +31,7 @@ diff --git a/ggml/src/ggml-vulkan/ggml-vulkan.cpp b/ggml/src/ggml-vulkan/ggml-vu
              if (tensor_size > device->properties.limits.maxStorageBufferRange) {
                  return false;
              }
-@@ -18397,7 +18401,7 @@
+@@ -20522,7 +20534,7 @@ static bool ggml_backend_vk_device_supports_op(ggml_backend_dev_t dev, const ggm
      // non-compute ops are never executed here; their size is bounded by the buffer allocation limit
      const bool non_compute = ggml_op_is_empty(op->op);
      for (int i = 0; i < GGML_MAX_SRC; i++) {
@@ -38,8 +39,8 @@ diff --git a/ggml/src/ggml-vulkan/ggml-vulkan.cpp b/ggml/src/ggml-vulkan/ggml-vu
 +        if (op->src[i] && !non_compute && !tensor_size_supported(ggml_nbytes(op->src[i]), has_64b_src0 && i == 0)) {
              const bool fp8_m_split = i == 0 && op->op == GGML_OP_MUL_MAT && (device->coopmat_fp8_support || device->coopmat2_fp8_support) &&
                                      op->src[0]->type == GGML_TYPE_F8_E4M3 && ggml_is_matrix(op) &&
-                                     ggml_vk_fp8_max_m_rows(device, op->src[0]) != 0;
-@@ -18406,7 +18410,7 @@
+                                     ggml_vk_fp8_max_m_rows(device, op) != 0;
+@@ -20531,7 +20543,7 @@ static bool ggml_backend_vk_device_supports_op(ggml_backend_dev_t dev, const ggm
              }
          }
      }

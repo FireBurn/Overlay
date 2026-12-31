@@ -6,9 +6,10 @@ A zero sized buffer range is invalid; RADV asserts on it.
 Assisted-by: Claude Code (Claude Sonnet 5.5)
 ---
 diff --git a/ggml/src/ggml-vulkan/ggml-vulkan.cpp b/ggml/src/ggml-vulkan/ggml-vulkan.cpp
+index 5a86d32..8ff6b3c 100644
 --- a/ggml/src/ggml-vulkan/ggml-vulkan.cpp
 +++ b/ggml/src/ggml-vulkan/ggml-vulkan.cpp
-@@ -11796,7 +11804,10 @@
+@@ -14988,7 +14993,10 @@ void ggml_vk_concat(ggml_backend_vk_context * ctx, vk_context& subctx, const ggm
          0,
          0.0f, 0.0f, op_params[0],
      }};

@@ -6,26 +6,25 @@ Subject: [PATCH] vulkan : write gated delta net state straight into the
 
 Assisted-by: Claude Code (Claude Opus 5.5)
 ---
- .../ggml-vulkan/ggml-vulkan-push-constants.h  |   1 +
- ggml/src/ggml-vulkan/ggml-vulkan-types.h      |   4 +
- ggml/src/ggml-vulkan/ggml-vulkan.cpp          | 130 ++++++++++++++++--
- .../vulkan-shaders/gated_delta_net.comp       |   9 +-
- 4 files changed, 133 insertions(+), 11 deletions(-)
-
 diff --git a/ggml/src/ggml-vulkan/ggml-vulkan-push-constants.h b/ggml/src/ggml-vulkan/ggml-vulkan-push-constants.h
-index 026ad8935..95dc9abed 100644
+index 404f3c2..0107a84 100644
 --- a/ggml/src/ggml-vulkan/ggml-vulkan-push-constants.h
 +++ b/ggml/src/ggml-vulkan/ggml-vulkan-push-constants.h
-@@ -798,6 +798,7 @@ struct vk_op_gated_delta_net_push_constants {
+@@ -913,9 +913,10 @@ struct vk_op_gated_delta_net_push_constants {
+     float scale;
+-    uint32_t K;
+-    uint32_t n_pend, keep;     // replay: pending tokens per seq, write the state after the replay
++    uint32_t k_keep;           // K << 1 | keep
++    uint32_t n_pend;           // replay: pending tokens per seq
      uint32_t spk1, spk2, spk3; // replay: pend_k, pend_v and pend_gb strides in floats
      uint32_t spv1, spv2, spv3;
      uint32_t spg1, spg2, spg3;
 +    uint32_t out_stride;       // floats between sequences in the state output; 0 = the tail of dst
+     uint32_t misalign_offsets; // q, k, v
  };
  
- struct vk_op_ssm_scan_push_constants {
 diff --git a/ggml/src/ggml-vulkan/ggml-vulkan-types.h b/ggml/src/ggml-vulkan/ggml-vulkan-types.h
-index b71e73dd0..651caa359 100644
+index 590d66a..1c103cb 100644
 --- a/ggml/src/ggml-vulkan/ggml-vulkan-types.h
 +++ b/ggml/src/ggml-vulkan/ggml-vulkan-types.h
 @@ -77,6 +77,7 @@ typedef struct VkPhysicalDeviceCooperativeMatrixMaintenance1FeaturesEXT {
@@ -36,30 +35,30 @@ index b71e73dd0..651caa359 100644
  #include <shared_mutex>
  #include <mutex>
  #include <future>
-@@ -1359,6 +1360,9 @@ struct ggml_backend_vk_context {
+@@ -1616,6 +1617,9 @@ struct ggml_backend_vk_context {
      // number of additional consecutive nodes that are being fused with the
      // node currently being processed
      int num_additional_fused_ops {};
 +    // gated_delta_net state copies elided because the gdn writes the cache directly (per graph)
 +    std::unordered_set<const ggml_tensor *> gdn_elided_cpys;
 +    const ggml_tensor * gdn_state_dst {};
-     // Bitmask of which fused ops need to write an intermediate value to memory.
-     // Bit 'i' means nodes[start_of_fusion + i] writes to memory.
-     // If there's no fusion, bit 0 is still set.
+     // the generated epilogue fused into the current node, or nullptr. num_additional_fused_ops then
+     // counts its nodes, so the code for hand-written fusions must check this first.
+     vk_epilogue * epilogue {};
 diff --git a/ggml/src/ggml-vulkan/ggml-vulkan.cpp b/ggml/src/ggml-vulkan/ggml-vulkan.cpp
-index 490e8d818..e8e1a4188 100644
+index 7abb444..8902b70 100644
 --- a/ggml/src/ggml-vulkan/ggml-vulkan.cpp
 +++ b/ggml/src/ggml-vulkan/ggml-vulkan.cpp
-@@ -4226,7 +4226,7 @@ void ggml_vk_load_shaders(vk_device& device, vk_pipeline requested) {
-                 for (uint32_t rep = 0; rep < 2; rep++) {
-                     const std::string name = std::string(gdn_names[si][kda]) + (rep ? "_rep" : "");
-                     ggml_vk_create_pipeline(device, device->pipeline_gated_delta_net[si][kda][rep],
--                        name.c_str(), gdn_len, gdn_data, "main", 11, sizeof(vk_op_gated_delta_net_push_constants),
-+                        name.c_str(), gdn_len, gdn_data, "main", 12, sizeof(vk_op_gated_delta_net_push_constants),
-                         wg_denoms, {S_V, kda, gdn_subgroup_size, lanes_per_column, uint32_t(gdn_packed_rows), rep}, 1, true, use_subgroup_ops, gdn_subgroup_size);
+@@ -5304,7 +5304,7 @@ void ggml_vk_load_shaders(vk_device& device, vk_pipeline requested) {
+                     for (uint32_t bf16 = 0; bf16 < 2; bf16++) {
+                         const std::string name = std::string(gdn_names[si][kda]) + (rep ? "_rep" : "") + (bf16 ? "_bf16" : "");
+                         ggml_vk_create_pipeline(device, device->pipeline_gated_delta_net[si][kda][rep][bf16],
+-                            name.c_str(), gdn_len[bf16], gdn_data[bf16], "main", 11, sizeof(vk_op_gated_delta_net_push_constants),
++                            name.c_str(), gdn_len[bf16], gdn_data[bf16], "main", 12, sizeof(vk_op_gated_delta_net_push_constants),
+                             wg_denoms, {S_V, kda, gdn_subgroup_size, lanes_per_column, uint32_t(packed_rows), rep, cols_per_lane, uint32_t(single_reduction)}, 1, true, use_subgroup_ops, gdn_subgroup_size);
+                     }
                  }
-             }
-@@ -11385,7 +11385,23 @@ void ggml_vk_lightning_indexer(ggml_backend_vk_context * ctx, vk_context& subctx
+@@ -14588,7 +14588,23 @@ void ggml_vk_lightning_indexer(ggml_backend_vk_context * ctx, vk_context& subctx
          pc, {n_tiles_kv, n_tiles_t, n_streams});
  }
  
@@ -84,7 +83,7 @@ index 490e8d818..e8e1a4188 100644
      const ggml_tensor * src_q     = dst->src[0];
      const ggml_tensor * src_k     = dst->src[1];
      const ggml_tensor * src_v     = dst->src[2];
-@@ -11401,7 +11417,8 @@ void ggml_vk_gated_delta_net(ggml_backend_vk_context * ctx, vk_context& subctx,
+@@ -14604,7 +14620,8 @@ void ggml_vk_gated_delta_net(ggml_backend_vk_context * ctx, vk_context& subctx,
      // K (snapshot slot count) is an op param; state holds s0 only [S_v, S_v, H, n_seqs].
      const uint32_t K = (uint32_t)ggml_get_op_params_i32(dst, 0);
  
@@ -94,9 +93,9 @@ index 490e8d818..e8e1a4188 100644
  
      const ggml_tensor * src_g = dst->src[3];
      const bool replay = dst->src[6] != nullptr;
-@@ -11410,10 +11427,8 @@ void ggml_vk_gated_delta_net(ggml_backend_vk_context * ctx, vk_context& subctx,
-     const vk_pipeline & cm_v32 = ctx->device->pipeline_gated_delta_net_cm_v32[replay];
-     const vk_pipeline & cm_v128 = ctx->device->pipeline_gated_delta_net_cm_v128[replay];
+@@ -14619,10 +14636,8 @@ void ggml_vk_gated_delta_net(ggml_backend_vk_context * ctx, vk_context& subctx,
+     const vk_pipeline & cm_v32 = ctx->device->pipeline_gated_delta_net_cm_v32[replay][bf16];
+     const vk_pipeline & cm_v128 = ctx->device->pipeline_gated_delta_net_cm_v128[replay][bf16];
      const bool rdna3 = ctx->device->architecture == AMD_RDNA3;
 -    // RDNA3: the scan is faster below ~4k tokens
 -    const uint32_t cm_min_tokens = rdna3 ? 4096u : 64u;
@@ -107,7 +106,7 @@ index 490e8d818..e8e1a4188 100644
  
      const bool use_cm2 = use_cm && ctx->device->coopmat2;
      const bool have_v64 = cm != nullptr;
-@@ -11446,6 +11461,12 @@ void ggml_vk_gated_delta_net(ggml_backend_vk_context * ctx, vk_context& subctx,
+@@ -14655,6 +14670,12 @@ void ggml_vk_gated_delta_net(ggml_backend_vk_context * ctx, vk_context& subctx,
      ggml_pipeline_request_descriptor_sets(ctx, pipeline, 1);
  
      vk_subbuffer dst_buf = ggml_vk_tensor_subbuffer(ctx, dst);
@@ -120,15 +119,23 @@ index 490e8d818..e8e1a4188 100644
      vk_subbuffer src_buf[10] = {};
      for (int i = 0; i < 10; i++) {
          // the replay sources 6..9 bind q when the op has no replay
-@@ -11509,6 +11530,7 @@ void ggml_vk_gated_delta_net(ggml_backend_vk_context * ctx, vk_context& subctx,
+@@ -14709,5 +14709,4 @@ void ggml_vk_gated_delta_net(ggml_backend_vk_context * ctx, vk_context& subctx,
+         scale,
+-        K,
+-        src_pk  ? (uint32_t)ggml_get_op_params_i32(dst, 1) : 0u,
+-        src_pk  ? (uint32_t)ggml_get_op_params_i32(dst, 2) : 0u,
++        (K << 1) | (uint32_t)keep,
++        src_pk  ? (uint32_t)ggml_get_op_params_i32(dst, 1) : 0u,
+         src_pk  ? (uint32_t)(src_pk->nb[1]  / sizeof(float)) : 0u,
+@@ -14718,6 +14717,7 @@ void ggml_vk_gated_delta_net(ggml_backend_vk_context * ctx, vk_context& subctx,
          src_pgb ? (uint32_t)(src_pgb->nb[1] / sizeof(float)) : 0u,
          src_pgb ? (uint32_t)(src_pgb->nb[2] / sizeof(float)) : 0u,
          src_pgb ? (uint32_t)(src_pgb->nb[3] / sizeof(float)) : 0u,
 +        out_stride,
+         misalign_offsets,
      };
  
-     const std::array<uint32_t, 3> groups = use_cm ?
-@@ -11529,7 +11551,7 @@ void ggml_vk_gated_delta_net(ggml_backend_vk_context * ctx, vk_context& subctx,
+@@ -14739,7 +14761,7 @@ void ggml_vk_gated_delta_net(ggml_backend_vk_context * ctx, vk_context& subctx,
      } else {
          ggml_vk_dispatch_pipeline(ctx, subctx, pipeline,
              {src_buf[0], src_buf[1], src_buf[2], src_buf[3], src_buf[4], src_buf[5], dst_buf,
@@ -137,7 +144,7 @@ index 490e8d818..e8e1a4188 100644
              pc, groups);
      }
      if (use_v128) {
-@@ -13470,6 +13492,9 @@ bool ggml_vk_build_graph(ggml_backend_vk_context * ctx, ggml_cgraph * cgraph, in
+@@ -16789,6 +16811,9 @@ bool ggml_vk_build_graph(ggml_backend_vk_context * ctx, ggml_cgraph * cgraph, in
      if ((node->flags & GGML_TENSOR_FLAG_COMPUTE) == 0) {
          return false;
      }
@@ -147,7 +154,7 @@ index 490e8d818..e8e1a4188 100644
  
      VK_LOG_DEBUG("ggml_vk_build_graph(" << node << ", " << ggml_op_name(node->op) << ")");
      ctx->semaphore_idx = 0;
-@@ -13988,7 +14013,7 @@ bool ggml_vk_build_graph(ggml_backend_vk_context * ctx, ggml_cgraph * cgraph, in
+@@ -17318,7 +17343,7 @@ bool ggml_vk_build_graph(ggml_backend_vk_context * ctx, ggml_cgraph * cgraph, in
          break;
  
      case GGML_OP_GATED_DELTA_NET:
@@ -156,7 +163,7 @@ index 490e8d818..e8e1a4188 100644
  
          break;
  
-@@ -15412,6 +15437,84 @@ bool ggml_vk_can_fuse_snake(ggml_backend_vk_context * ctx, const struct ggml_cgr
+@@ -18752,6 +18777,84 @@ bool ggml_vk_can_fuse_snake(ggml_backend_vk_context * ctx, const struct ggml_cgr
      return true;
  }
  
@@ -241,7 +248,7 @@ index 490e8d818..e8e1a4188 100644
  bool ggml_vk_tensors_overlap(const ggml_tensor * a, const ggml_tensor * b, bool elementwise) {
      ggml_backend_vk_buffer_context * a_buf_ctx = (ggml_backend_vk_buffer_context *)a->buffer->context;
      vk_buffer a_buf = a_buf_ctx->dev_buffer;
-@@ -15555,6 +15658,7 @@ static ggml_status ggml_backend_vk_graph_compute(ggml_backend_t backend, ggml_cg
+@@ -19105,6 +19208,7 @@ static ggml_status ggml_backend_vk_graph_compute(ggml_backend_t backend, ggml_cg
      ctx->prealloc_size_add_rms_partials_offset = 0;
      ctx->do_add_rms_partials = false;
      ctx->do_add_rms_partials_offset_calculation = false;
@@ -249,10 +256,10 @@ index 490e8d818..e8e1a4188 100644
  
      int last_node = cgraph->n_nodes - 1;
  
-@@ -15701,6 +15805,14 @@ static ggml_status ggml_backend_vk_graph_compute(ggml_backend_t backend, ggml_cg
-         ctx->fused_hc_post_gate = false;
-         ctx->fused_rms_norm_mode = RMS_NORM_COUNT;
+@@ -19266,6 +19370,14 @@ static ggml_status ggml_backend_vk_graph_compute(ggml_backend_t backend, ggml_cg
+         ctx->fused_moe = VK_MOE_NONE;
          const char *fusion_string {};
+         ctx->epilogue = nullptr;
 +        static const bool gdn_state_fusion_disabled = getenv("GGML_VK_DISABLE_GDN_STATE_FUSION") != nullptr;
 +        ctx->gdn_state_dst = nullptr;
 +        if (!ctx->device->disable_fusion && !gdn_state_fusion_disabled && cgraph->nodes[i]->op == GGML_OP_GATED_DELTA_NET) {
@@ -262,53 +269,60 @@ index 490e8d818..e8e1a4188 100644
 +            }
 +        }
          if (!ctx->device->disable_fusion) {
-             uint32_t num_adds = ggml_vk_fuse_multi_add(ctx, cgraph, i);
-             if (num_adds) {
+             vk_moe_fusion moe = VK_MOE_NONE;
+             vk_moe_down_sum moe_ds;
 diff --git a/ggml/src/ggml-vulkan/vulkan-shaders/gated_delta_net.comp b/ggml/src/ggml-vulkan/vulkan-shaders/gated_delta_net.comp
-index 75c32a067..280c11157 100644
+index 7e0bc7b..abcbdda 100644
 --- a/ggml/src/ggml-vulkan/vulkan-shaders/gated_delta_net.comp
 +++ b/ggml/src/ggml-vulkan/vulkan-shaders/gated_delta_net.comp
-@@ -47,6 +47,7 @@ layout(push_constant) uniform Parameters {
+@@ -49,9 +49,10 @@ layout(push_constant) uniform Parameters {
+     float scale;
+-    uint K;
+-    uint n_pend, keep;
++    uint k_keep;
++    uint n_pend;
      uint spk1, spk2, spk3;
      uint spv1, spv2, spv3;
      uint spg1, spg2, spg3;
 +    uint out_stride;
+     uint misalign_offsets;
  };
  
- layout(binding = 0) readonly  buffer QBuf     { FLOAT_TYPE data_q[];     };
-@@ -62,6 +63,8 @@ layout(binding = 7)  readonly buffer PKBuf    { FLOAT_TYPE data_pk[];    };
+@@ -78,6 +79,8 @@ layout(binding = 7)  readonly buffer PKBuf    { FLOAT_TYPE data_pk[];    };
  layout(binding = 8)  readonly buffer PVBuf    { FLOAT_TYPE data_pv[];    };
  layout(binding = 9)  readonly buffer PGBBuf   { FLOAT_TYPE data_pgb[];   };
  layout(binding = 10) readonly buffer NRepBuf  { int        data_n_rep[]; };
 +// Recurrent state output: the tail of dst, or the cache directly when the state copy is fused.
 +layout(binding = 11)          buffer StateOutBuf { FLOAT_TYPE data_state_out[]; };
  
- #if !USE_SUBGROUP_ADD && !USE_SUBGROUP_CLUSTERED
- shared FLOAT_TYPE temp[SUBGROUP_SIZE];
-@@ -128,6 +131,8 @@ void main() {
+ #if defined(DATA_A_BF16)
+ FLOAT_TYPE load_q(uint i) { return bf16_to_fp32(uint32_t(data_q[i])); }
+@@ -181,6 +184,10 @@ void main() {
      // output state layout per slot: same per-(seq,head) offset as the single-slot case.
      const uint state_out_base      = (seq_id * H + head_id) * state_size;
      const uint state_size_per_snap = state_size * H * n_seqs;
++    const uint K = k_keep >> 1;
++    const uint keep = k_keep & 1u;
 +    // final state: one row per sequence, with the cache's row stride when fused
 +    const uint final_out_base      = (out_stride != 0u ? seq_id * out_stride : seq_id * H * state_size) + head_id * state_size;
  
-     FLOAT_TYPE s_shard[ROWS_PER_LANE];
-     [[unroll]] for (uint r = 0; r < ROWS_PER_LANE; r++) {
-@@ -178,7 +183,7 @@ void main() {
- 
+     FLOAT_TYPE s_shard[COLS_PER_LANE][ROWS_PER_LANE];
+     [[unroll]] for (uint c = 0; c < COLS_PER_LANE; c++) {
+@@ -236,7 +241,7 @@ void main() {
          if (keep != 0) {
+             [[unroll]] for (uint c = 0; c < COLS_PER_LANE; c++) {
+                 [[unroll]] for (uint r = 0; r < ROWS_PER_LANE; r++) {
+-                    data_dst[s_off + state_out_base + (col0 + c) * S_V + row_index(r, lane)] = s_shard[c][r];
++                    data_state_out[s_off + final_out_base + (col0 + c) * S_V + row_index(r, lane)] = s_shard[c][r];
+                 }
+             }
+         }
+@@ -341,7 +346,7 @@ void main() {
+     if (K == 1u && !(REPLAY != 0 && keep != 0)) {
+         [[unroll]] for (uint c = 0; c < COLS_PER_LANE; c++) {
              [[unroll]] for (uint r = 0; r < ROWS_PER_LANE; r++) {
--                data_dst[s_off + state_out_base + col * S_V + row_index(r, lane)] = s_shard[r];
-+                data_state_out[s_off + final_out_base + col * S_V + row_index(r, lane)] = s_shard[r];
+-                data_dst[s_off + state_out_base + (col0 + c) * S_V + row_index(r, lane)] = s_shard[c][r];
++                data_state_out[s_off + final_out_base + (col0 + c) * S_V + row_index(r, lane)] = s_shard[c][r];
              }
          }
      }
-@@ -254,7 +259,7 @@ void main() {
-     // replay with keep: the state output is the state after the replay
-     if (K == 1u && !(REPLAY != 0 && keep != 0)) {
-         [[unroll]] for (uint r = 0; r < ROWS_PER_LANE; r++) {
--            data_dst[s_off + state_out_base + col * S_V + row_index(r, lane)] = s_shard[r];
-+            data_state_out[s_off + final_out_base + col * S_V + row_index(r, lane)] = s_shard[r];
-         }
-     }
- }

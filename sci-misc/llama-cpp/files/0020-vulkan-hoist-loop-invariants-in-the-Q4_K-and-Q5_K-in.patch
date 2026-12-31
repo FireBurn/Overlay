@@ -12,14 +12,11 @@ and speculative decoding with longer drafts is about 3% faster end to end.
 
 Assisted-by: Claude Code (Claude Opus 5.5)
 ---
- .../vulkan-shaders/mul_mat_vecq.comp          | 372 ++++++++++++++++++
- 1 file changed, 372 insertions(+)
-
 diff --git a/ggml/src/ggml-vulkan/vulkan-shaders/mul_mat_vecq.comp b/ggml/src/ggml-vulkan/vulkan-shaders/mul_mat_vecq.comp
-index 3383aa88e..d6af6b77d 100644
+index 924a44c..6dc897d 100644
 --- a/ggml/src/ggml-vulkan/vulkan-shaders/mul_mat_vecq.comp
 +++ b/ggml/src/ggml-vulkan/vulkan-shaders/mul_mat_vecq.comp
-@@ -74,6 +74,376 @@ void iter(inout FLOAT_TYPE temp[NUM_COLS][NUM_ROWS], const uint first_row, const
+@@ -111,6 +111,376 @@ void iter(inout FLOAT_TYPE temp[NUM_COLS][NUM_ROWS], const uint first_row, const
      }
  }
  
@@ -396,7 +393,7 @@ index 3383aa88e..d6af6b77d 100644
  void compute_outputs(const uint32_t first_row, const uint32_t num_rows) {
      const uint tid = gl_LocalInvocationID.x;
  
-@@ -123,6 +493,8 @@ void compute_outputs(const uint32_t first_row, const uint32_t num_rows) {
+@@ -160,6 +530,8 @@ void compute_outputs(const uint32_t first_row, const uint32_t num_rows) {
      reduce_result(temp, d_offset, first_row, num_rows, tid);
  }
  
@@ -405,6 +402,3 @@ index 3383aa88e..d6af6b77d 100644
  void main() {
      const uint first_row = NUM_ROWS * (gl_WorkGroupID.x + gl_NumWorkGroups.x * gl_WorkGroupID.z);
  
--- 
-2.56.0
-

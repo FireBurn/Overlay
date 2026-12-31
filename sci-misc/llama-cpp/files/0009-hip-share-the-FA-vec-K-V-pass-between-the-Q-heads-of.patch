@@ -6,15 +6,11 @@ Subject: [PATCH 09/18] hip : share the FA vec K/V pass between the Q heads of
 
 Assisted-by: Claude Code (Claude Opus 5.5)
 ---
- ggml/src/ggml-cuda/fattn-vec.cuh | 140 ++++++++++++++++++++++++++-------------
- tests/test-backend-ops.cpp       |  17 +++++
- 2 files changed, 112 insertions(+), 45 deletions(-)
-
 diff --git a/ggml/src/ggml-cuda/fattn-vec.cuh b/ggml/src/ggml-cuda/fattn-vec.cuh
-index 0ea46cc..bb9776e 100644
+index 3a24b02..e97659d 100644
 --- a/ggml/src/ggml-cuda/fattn-vec.cuh
 +++ b/ggml/src/ggml-cuda/fattn-vec.cuh
-@@ -16,7 +16,9 @@ static constexpr __device__ int ggml_cuda_fattn_vec_get_nthreads_device() {
+@@ -20,7 +20,9 @@ static constexpr __device__ int ggml_cuda_fattn_vec_get_nthreads_device() {
  #pragma clang diagnostic push
  #pragma clang diagnostic ignored "-Wpass-failed"
  #endif // __clang__
@@ -25,7 +21,7 @@ index 0ea46cc..bb9776e 100644
  __launch_bounds__(ggml_cuda_fattn_vec_get_nthreads_device(), 1)
  static __global__ void flash_attn_ext_vec(
          const float2 * Q_ptr,
-@@ -70,12 +72,15 @@ static __global__ void flash_attn_ext_vec(
+@@ -74,12 +76,15 @@ static __global__ void flash_attn_ext_vec(
  
      //In this kernel Q, K, V are matrices while i, j, k are matrix indices.
  
@@ -42,7 +38,7 @@ index 0ea46cc..bb9776e 100644
  #else
      constexpr int nthreads_KQ_q = type_K == GGML_TYPE_F8_E4M3 && D == 256 && ncols == 2 ? 16 : 4;
  #endif // RDNA
-@@ -103,19 +108,20 @@ static __global__ void flash_attn_ext_vec(
+@@ -107,19 +112,20 @@ static __global__ void flash_attn_ext_vec(
      constexpr dequantize_V_t dequantize_V = get_dequantize_V<type_V, float, V_rows_per_thread>();
  #endif // V_DOT2_F32_F16_AVAILABLE
  
@@ -72,7 +68,7 @@ index 0ea46cc..bb9776e 100644
  
      static_assert(D % (2*WARP_SIZE) == 0, "D not divisible by 2*WARP_SIZE == 64.");
      constexpr int nwarps = nthreads / WARP_SIZE;
-@@ -164,7 +170,7 @@ static __global__ void flash_attn_ext_vec(
+@@ -168,7 +174,7 @@ static __global__ void flash_attn_ext_vec(
              float2 * tmp_q_ds  = (float2 *) (tmp_q_i32 + D/sizeof(int));
  
              // Set memory to zero if out of bounds:
@@ -81,7 +77,7 @@ index 0ea46cc..bb9776e 100644
  #pragma unroll
                  for (int i0 = 0; i0 < int(D/sizeof(int)); i0 += WARP_SIZE) {
                      const int i = i0 + threadIdx.x;
-@@ -177,7 +183,7 @@ static __global__ void flash_attn_ext_vec(
+@@ -181,7 +187,7 @@ static __global__ void flash_attn_ext_vec(
                      tmp_q_ds[threadIdx.x] = make_float2(0.0f, 0.0f);
                  }
              } else {
@@ -90,7 +86,7 @@ index 0ea46cc..bb9776e 100644
                  constexpr int nthreads_quantize = D/sizeof(int) < WARP_SIZE ? D/sizeof(int) : WARP_SIZE;
  #pragma unroll
                  for (int i0 = 0; i0 < int(D/sizeof(int)); i0 += nthreads_quantize) {
-@@ -230,13 +236,13 @@ static __global__ void flash_attn_ext_vec(
+@@ -234,13 +240,13 @@ static __global__ void flash_attn_ext_vec(
          const half2 scale_h2 = make_half2(scale, scale);
  #pragma unroll
          for (int j = 0; j < ncols; ++j) {
@@ -106,7 +102,7 @@ index 0ea46cc..bb9776e 100644
                      ggml_cuda_memcpy_1<cpy_nb>(tmp,            &Q_j[i]);
                      ggml_cuda_memcpy_1<cpy_nb>(tmp + cpy_ne/2, &Q_j[i + cpy_ne/2]);
                  }
-@@ -253,11 +259,11 @@ static __global__ void flash_attn_ext_vec(
+@@ -257,11 +263,11 @@ static __global__ void flash_attn_ext_vec(
  #else
  #pragma unroll
          for (int j = 0; j < ncols; ++j) {
@@ -120,7 +116,7 @@ index 0ea46cc..bb9776e 100644
                      ggml_cuda_memcpy_1<cpy_nb>(&Q_reg[j][i0/nthreads_KQ],            &Q_j[i]);
                      ggml_cuda_memcpy_1<cpy_nb>(&Q_reg[j][i0/nthreads_KQ + cpy_ne/2], &Q_j[i + cpy_ne/2]);
                  }
-@@ -306,8 +312,8 @@ static __global__ void flash_attn_ext_vec(
+@@ -310,8 +316,8 @@ static __global__ void flash_attn_ext_vec(
                  }
  
                  if constexpr (!bias_indexed) {
@@ -131,7 +127,7 @@ index 0ea46cc..bb9776e 100644
                      }
  
                      KQ_max_new[j] = fmaxf(KQ_max_new[j], sum + FATTN_KQ_MAX_OFFSET);
-@@ -323,7 +329,7 @@ static __global__ void flash_attn_ext_vec(
+@@ -327,7 +333,7 @@ static __global__ void flash_attn_ext_vec(
          for (int j = 0; j < ncols; ++j) {
              if constexpr (bias_indexed) {
                  const int k = k_VKQ_0 + tid;
@@ -140,7 +136,7 @@ index 0ea46cc..bb9776e 100644
                  KQ_reg[j] += slope*m;
                  KQ_max_new[j] = fmaxf(KQ_max[j], KQ_reg[j] + FATTN_KQ_MAX_OFFSET);
              }
-@@ -416,8 +422,6 @@ static __global__ void flash_attn_ext_vec(
+@@ -422,8 +428,6 @@ static __global__ void flash_attn_ext_vec(
      }
  
      if (sinks && blockIdx.y == 0) {
@@ -149,7 +145,7 @@ index 0ea46cc..bb9776e 100644
  #pragma unroll
          for (int j0 = 0; j0 < ncols; j0 += nwarps) {
              const int j = j0 + threadIdx.y;
-@@ -426,6 +430,8 @@ static __global__ void flash_attn_ext_vec(
+@@ -432,6 +436,8 @@ static __global__ void flash_attn_ext_vec(
                  break;
              }
  
@@ -158,7 +154,7 @@ index 0ea46cc..bb9776e 100644
              const float kqmax_new_j = fmaxf(sink, KQ_max[j]);
              const float KQ_max_scale = expf(KQ_max[j] - kqmax_new_j);
              KQ_max[j] = kqmax_new_j;
-@@ -470,7 +476,7 @@ static __global__ void flash_attn_ext_vec(
+@@ -476,7 +482,7 @@ static __global__ void flash_attn_ext_vec(
  
  #pragma unroll
      for (int j_VKQ = 0; j_VKQ < ncols; ++j_VKQ) {
@@ -167,7 +163,7 @@ index 0ea46cc..bb9776e 100644
              break;
          }
  
-@@ -537,7 +543,7 @@ static __global__ void flash_attn_ext_vec(
+@@ -543,7 +549,7 @@ static __global__ void flash_attn_ext_vec(
                  if (gridDim.y == 1) {
                      dst_val = fattn_normalize(dst_val, KQ_sum[j_VKQ]);
                  }
@@ -176,7 +172,7 @@ index 0ea46cc..bb9776e 100644
              }
          }
  
-@@ -547,8 +553,8 @@ static __global__ void flash_attn_ext_vec(
+@@ -553,8 +559,8 @@ static __global__ void flash_attn_ext_vec(
  
      }
  
@@ -187,7 +183,7 @@ index 0ea46cc..bb9776e 100644
      }
  #else
      GGML_UNUSED_VARS(Q_ptr, K_ptr, V_ptr, mask_ptr, sinks_ptr, KV_max_ptr, KV_rows_ptr, dst_ptr, dst_meta_ptr, scale,
-@@ -567,28 +573,63 @@ static __global__ void flash_attn_ext_vec(
+@@ -573,28 +579,63 @@ static __global__ void flash_attn_ext_vec(
  #pragma clang diagnostic pop
  #endif // __clang__
  
@@ -257,7 +253,7 @@ index 0ea46cc..bb9776e 100644
  }
  
  template <int D, ggml_type type_K, ggml_type type_V>
-@@ -604,24 +645,33 @@ void ggml_cuda_flash_attn_ext_vec_case(ggml_backend_cuda_context & ctx, ggml_ten
+@@ -610,24 +651,33 @@ void ggml_cuda_flash_attn_ext_vec_case(ggml_backend_cuda_context & ctx, ggml_ten
  
      if (Q->ne[1] == 1) {
          constexpr int cols_per_block = 1;
@@ -304,13 +300,13 @@ index 0ea46cc..bb9776e 100644
  }
  
  #define DECL_FATTN_VEC_CASE(D, type_K, type_V)                              \
-diff --git a/tests/test-backend-ops.cpp b/tests/test-backend-ops.cpp
-index 520f314..cfc0799 100644
---- a/tests/test-backend-ops.cpp
-+++ b/tests/test-backend-ops.cpp
-@@ -15293,6 +15293,17 @@ static std::vector<std::unique_ptr<test_case>> make_test_cases_eval() {
-         }
-     }
+diff --git a/tests/test-backend-ops/attention.cpp b/tests/test-backend-ops/attention.cpp
+index c2dcb23..f15ddca 100644
+--- a/tests/test-backend-ops/attention.cpp
++++ b/tests/test-backend-ops/attention.cpp
+@@ -1669,6 +1669,17 @@ void add_eval_cases_attention(std::vector<std::unique_ptr<test_case>> & test_cas
+ 
+     test_cases.emplace_back(new test_flash_attn_ext_q8_signed_values());
  
 +    // quantized K/V decode with GQA ratios that pack Q heads per block (e.g. 24 Q / 4 KV heads)
 +    for (ggml_type type_KV : { GGML_TYPE_Q8_0, GGML_TYPE_Q4_0 }) {
@@ -326,16 +322,15 @@ index 520f314..cfc0799 100644
      // asymmetric head_dim (hsk != hsv) with one or both sides not 64-aligned
      test_cases.emplace_back(new test_flash_attn_ext(72, 64, 4, {1, 1}, 256, 2, true, false, 0, 0, GGML_PREC_F32, GGML_TYPE_F16, GGML_TYPE_F16));
      test_cases.emplace_back(new test_flash_attn_ext(64, 72, 4, {1, 1}, 256, 2, true, false, 0, 0, GGML_PREC_F32, GGML_TYPE_F16, GGML_TYPE_F16));
-@@ -15970,6 +15981,12 @@ static std::vector<std::unique_ptr<test_case>> make_test_cases_perf() {
-     test_cases.emplace_back(new test_timestep_embedding(GGML_TYPE_F32, {65, 1, 1, 1}, 2, 10000));
-     test_cases.emplace_back(new test_timestep_embedding(GGML_TYPE_F32, {65, 1, 1, 1}, 7, 1000));
-     test_cases.emplace_back(new test_timestep_embedding(GGML_TYPE_F32, {65, 1, 1, 1}, 256, 10000));
-+
+@@ -2362,6 +2373,11 @@ void add_perf_cases_attention(std::vector<std::unique_ptr<test_case>> & test_cas
+     test_cases.emplace_back(new test_flash_attn_ext(256, 256, 4, {6, 1}, 131072, 1, true, false, 0, 0, GGML_PREC_F32, GGML_TYPE_F16, GGML_TYPE_F16));
+     test_cases.emplace_back(new test_flash_attn_ext(256, 256, 4, {6, 1}, 131072, 512, true, false, 0, 0, GGML_PREC_F32, GGML_TYPE_F16, GGML_TYPE_F16));
+ 
 +    // Qwen3.x 27B style decode: 24 Q heads / 4 KV heads, head size 256, q8_0 KV cache
 +    for (int kv : { 1024, 4096, 8192, 16384, 65536, }) {
 +        test_cases.emplace_back(new test_flash_attn_ext(256, 256, 4, {6, 1}, kv, 1, true, false, 0, 0, GGML_PREC_F32, GGML_TYPE_Q8_0, GGML_TYPE_Q8_0));
 +    }
 +
-     for (float n : {128.0f, 4096.0f, 32768.0f, 1048576.0f}) {
-         test_cases.emplace_back(new test_arange(GGML_TYPE_F32, 0.0f, n, 1.0f));
-     }
+     for (int kv : { 4096, 8192, 16384,32768, 65536, }) {
+         for (int hs : { 64, 128, 256, 512, 576, }) {
+             const int  hsv    = hs == 576 ? 512 : hs;

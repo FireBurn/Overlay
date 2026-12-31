@@ -6,9 +6,10 @@ The state output binding is only declared by the scalar shader.
 Assisted-by: Claude Code (Claude Sonnet 5.5)
 ---
 diff --git a/ggml/src/ggml-vulkan/ggml-vulkan.cpp b/ggml/src/ggml-vulkan/ggml-vulkan.cpp
+index 5a86d32..8ff6b3c 100644
 --- a/ggml/src/ggml-vulkan/ggml-vulkan.cpp
 +++ b/ggml/src/ggml-vulkan/ggml-vulkan.cpp
-@@ -11615,6 +11618,11 @@
+@@ -14777,6 +14777,11 @@ void ggml_vk_gated_delta_net(ggml_backend_vk_context * ctx, vk_context& subctx,
          ggml_vk_dispatch_pipeline(ctx, subctx, pipeline,
              {src_buf[0], src_buf[1], src_buf[2], src_buf[3], src_buf[4], src_buf[5], dst_buf},
              pc, groups);

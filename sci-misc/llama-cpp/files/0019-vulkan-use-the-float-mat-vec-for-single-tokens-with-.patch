@@ -6,14 +6,11 @@ Subject: [PATCH] vulkan : use the float mat-vec for single tokens with q4_K,
 
 Assisted-by: Claude Code (Claude Opus 5.5)
 ---
- ggml/src/ggml-vulkan/ggml-vulkan.cpp | 5 +++++
- 1 file changed, 5 insertions(+)
-
 diff --git a/ggml/src/ggml-vulkan/ggml-vulkan.cpp b/ggml/src/ggml-vulkan/ggml-vulkan.cpp
-index 8a89d320d..4bdec5114 100644
+index 1078faa..07cf1d3 100644
 --- a/ggml/src/ggml-vulkan/ggml-vulkan.cpp
 +++ b/ggml/src/ggml-vulkan/ggml-vulkan.cpp
-@@ -6581,6 +6581,11 @@ static bool ggml_vk_should_use_mmvq(const vk_device& device, uint32_t m, uint32_
+@@ -9160,6 +9160,11 @@ static bool ggml_vk_should_use_mmvq(const vk_device& device, uint32_t m, uint32_
          switch (src0_type) {
          case GGML_TYPE_Q8_0:
              return device->architecture == vk_device_architecture::AMD_GCN;
@@ -22,9 +19,6 @@ index 8a89d320d..4bdec5114 100644
 +        case GGML_TYPE_Q5_K:
 +        case GGML_TYPE_IQ4_XS:
 +            return device->architecture != vk_device_architecture::AMD_RDNA4;
-         default:
-             return true;
-         }
--- 
-2.56.0
-
+         // Slower than the dequant shader for single-token generation on RDNA2 (RX 6800 XT, RADV): memory-bound matrices with few rows (ffn_down, attn_output) lose more than the large ones gain
+         case GGML_TYPE_IQ2_XXS:
+         case GGML_TYPE_IQ2_XS:
