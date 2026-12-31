@@ -35,10 +35,7 @@ BDEPEND="
 	dev-util/glslang
 "
 
-RDEPEND="
-	${DEPEND}
-	universal-scalers? ( dev-util/glslang )
-"
+RDEPEND="${DEPEND}"
 
 src_unpack() {
 	git-r3_src_unpack
