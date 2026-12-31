@@ -18,3 +18,11 @@
   packages); `scripts/npm-deps.py --strict --ebuild` reports "no NPM_PKGS
   block found" because the block is indented inside the PV if/else, so
   generate without `--ebuild` and compare instead.
+- 9999 rebase onto 6ea86e841 (post-1.3.0): no patch dropped. The `files/`
+  versions of 0001, 0004, 0010, 0016 and 0021 already carry the current
+  upstream context (COL_CHUNK, k_keep/misalign_offsets, FA flag 2048) and
+  were used for the 9999 copies; 0025 needed a manual rebase to keep the
+  new `use_two_rows_xe2` branch, 0033 to the widened `uses_bda` condition,
+  and 0040's first hunk to move past the OCP/`dmmv_col_chunk` lines. Rebase
+  in ebuild order in a scratch git stack, regenerate each 9999 patch from
+  its commit, and replay the whole set from pristine HEAD before emerging.
