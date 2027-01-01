@@ -9,7 +9,7 @@ DESCRIPTION="An emulator for Nintendo Switch"
 HOMEPAGE="https://yuzu-emu.org"
 EGIT_REPO_URI="https://codeberg.org/yuzu-emu/yuzu"
 EGIT_BRANCH="render-thread"
-EGIT_SUBMODULES=( '-*' 'dynarmic' 'mbedtls' 'externals/mbedtls/framework' 'simpleini' 'sirit' 'tzdb_to_nx' 'externals/nx_tzdb/tzdb_to_nx/externals/tz/tz' 'VulkanMemoryAllocator' 'xbyak' )
+EGIT_SUBMODULES=( '-*' 'UniversalScalers-Vulkan' 'dynarmic' 'mbedtls' 'externals/mbedtls/framework' 'simpleini' 'sirit' 'tzdb_to_nx' 'externals/nx_tzdb/tzdb_to_nx/externals/tz/tz' 'VulkanMemoryAllocator' 'xbyak' 'zbic' )
 # Dynarmic is not intended to be generic, it is tweaked to fit emulated processor
 # TODO wait 'xbyak' waiting version bump. see #860816
 
@@ -17,7 +17,7 @@ LICENSE="|| ( Apache-2.0 GPL-2+ ) 0BSD BSD GPL-2+ ISC MIT
 	!system-vulkan? ( Apache-2.0 )"
 SLOT="0"
 KEYWORDS="amd64"
-IUSE="+compatibility-list +cubeb discord +qt6 sdl +system-vulkan test webengine +webservice"
+IUSE="+compatibility-list discord +qt6 +sdl +system-vulkan test webengine +webservice"
 
 RDEPEND="
 	>=app-arch/zstd-1.5
@@ -32,7 +32,6 @@ RDEPEND="
 	media-libs/vulkan-loader
 	sys-libs/zlib
 	virtual/libusb:1
-	cubeb? ( media-libs/cubeb )
 	qt6? (
 		>=dev-qt/qtbase-6.6.0:6[concurrent,dbus,gui,network,widgets]
 		>=dev-qt/qtmultimedia-6.6.0:6
@@ -111,10 +110,6 @@ src_prepare() {
 			externals/discord-rpc/CMakeLists.txt || die
 	fi
 
-	# Unbundle cubeb
-	use cubeb && sed -i '$afind_package(Threads REQUIRED)' CMakeLists.txt || die
-	sed -i '/^if.*cubeb/,/^endif()/d' externals/CMakeLists.txt || die
-
 	# Unbundle cpp-httplib
 	sed -i -e '/httplib/s/ 0.12//' CMakeLists.txt || die
 	sed -i -e '/^# httplib/,/^endif()/d' externals/CMakeLists.txt || die
@@ -138,7 +133,6 @@ src_configure() {
 		# Libraries are private and rely on circular dependency resolution.
 		-DBUILD_SHARED_LIBS=OFF # dynarmic
 		-DENABLE_COMPATIBILITY_LIST_DOWNLOAD=$(usex compatibility-list)
-		-DENABLE_CUBEB=$(usex cubeb)
 		-DENABLE_LIBUSB=ON
 		-DENABLE_QT=$(usex qt6)
 		-DENABLE_QT_TRANSLATION=$(usex qt6)

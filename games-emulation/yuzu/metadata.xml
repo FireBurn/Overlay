@@ -6,7 +6,6 @@
 		<email>samuel.bauer@yahoo.fr</email>
 	</maintainer>
 	<use>
-		<flag name="cubeb">Enables the cubeb audio backend</flag>
 		<flag name="compatibility-list">Downloads the latest compatibility list</flag>
 		<flag name="discord">Enables Discord Rich Presence</flag>
 		<flag name="system-vulkan">Use system dev-util/vulkan-headers</flag>
