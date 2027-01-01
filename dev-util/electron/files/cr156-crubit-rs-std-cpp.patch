@@ -1,0 +1,17 @@
+Drop the rs_std_cpp dep from Chromium 156's crubit group
+
+Crubit eb002c31 (20261126) removed the rs_std_cpp GN target; its C++
+headers are covered by support_cpp and its Rust side by rs_std_rust.
+Chromium 156's build/rust/crubit/BUILD.gn still names rs_std_cpp, so
+gn gen fails with an unresolved dependency.
+
+--- a/build/rust/crubit/BUILD.gn
++++ b/build/rust/crubit/BUILD.gn
+@@ -9,7 +9,6 @@ group("crubit") {
+   public_configs = [ ":public_config" ]
+   public_deps = [
+     "$crubit_src_dir/support:support_cpp",
+-    "$crubit_src_dir/support/rs_std:rs_std_cpp",
+     "//build/rust/std/rules:alloc_bindings",
+     "//build/rust/std/rules:core_bindings",
+     "//build/rust/std/rules:std_bindings",

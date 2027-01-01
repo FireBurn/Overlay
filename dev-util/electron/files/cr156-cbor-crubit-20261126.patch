@@ -1,0 +1,98 @@
+From: Gentoo Overlay <gentoo@localhost>
+Subject: [PATCH] cbor: use Crubit 20261126 variant Make factories in writer.cc
+
+Crubit eb002c31 generates `Value` and `MapKey` as enums whose variants
+are nested types with a `Make` factory (e.g. `Value::Int::Make(...)`),
+instead of the `Value::MakeInt(...)` static constructors the 20260811
+Crubit generated. `MapEntry` is again a C++ aggregate, so the tuple
+initialisation from the 20260811 From binding is no longer needed.
+
+--- a/components/cbor/writer.cc
++++ b/components/cbor/writer.cc
+@@ -87,22 +87,22 @@
+   }
+   switch (key.type()) {
+     case Value::Type::UNSIGNED:
+-      return cbor::rust::MapKey::MakeInt(key.GetUnsigned());
++      return cbor::rust::MapKey::Int::Make(key.GetUnsigned());
+     case Value::Type::NEGATIVE:
+-      return cbor::rust::MapKey::MakeInt(key.GetNegative());
++      return cbor::rust::MapKey::Int::Make(key.GetNegative());
+     case Value::Type::BYTE_STRING:
+-      return cbor::rust::MapKey::MakeBytestring(
++      return cbor::rust::MapKey::Bytestring::Make(
+           rs_std::SliceRef<const uint8_t>(key.GetBytestring()));
+     case Value::Type::STRING: {
+       auto str_ref = rs_std::StrRef::FromUtf8(key.GetString());
+       CHECK(str_ref.has_value());
+-      return cbor::rust::MapKey::MakeString(*str_ref);
++      return cbor::rust::MapKey::String::Make(*str_ref);
+     }
+     case Value::Type::INVALID_UTF8:
+       if (!allow_invalid_utf8) {
+         NOTREACHED() << constants::kUnsupportedMajorType;
+       }
+-      return cbor::rust::MapKey::MakeInvalidUtf8(
++      return cbor::rust::MapKey::InvalidUtf8::Make(
+           rs_std::SliceRef<const uint8_t>(key.GetInvalidUTF8()));
+     case Value::Type::ARRAY:
+     case Value::Type::MAP:
+@@ -125,19 +125,19 @@
+       if (!allow_invalid_utf8) {
+         NOTREACHED() << constants::kUnsupportedMajorType;
+       }
+-      return cbor::rust::Value::MakeInvalidUtf8(
++      return cbor::rust::Value::InvalidUtf8::Make(
+           rs_std::SliceRef<const uint8_t>(node.GetInvalidUTF8()));
+     case Value::Type::UNSIGNED:
+-      return cbor::rust::Value::MakeInt(node.GetUnsigned());
++      return cbor::rust::Value::Int::Make(node.GetUnsigned());
+     case Value::Type::NEGATIVE:
+-      return cbor::rust::Value::MakeInt(node.GetNegative());
++      return cbor::rust::Value::Int::Make(node.GetNegative());
+     case Value::Type::BYTE_STRING:
+-      return cbor::rust::Value::MakeBytestring(
++      return cbor::rust::Value::Bytestring::Make(
+           rs_std::SliceRef<const uint8_t>(node.GetBytestring()));
+     case Value::Type::STRING: {
+       auto str_ref = rs_std::StrRef::FromUtf8(node.GetString());
+       CHECK(str_ref.has_value());
+-      return cbor::rust::Value::MakeString(*str_ref);
++      return cbor::rust::Value::String::Make(*str_ref);
+     }
+     case Value::Type::ARRAY: {
+       const Value::ArrayValue& array = node.GetArray();
+@@ -151,7 +151,7 @@
+         }
+         cbor::rust::vec_push_value(items, *std::move(converted));
+       }
+-      return cbor::rust::Value::MakeArray(std::move(items));
++      return cbor::rust::Value::Array::Make(std::move(items));
+     }
+     case Value::Type::MAP: {
+       const Value::MapValue& map = node.GetMap();
+@@ -172,19 +172,19 @@
+             entries, cbor::rust::MapEntry{*std::move(key), *std::move(value)});
+       }
+       // `Value::MapValue` is already sorted in canonical CBOR order.
+-      return cbor::rust::Value::MakeMap(
++      return cbor::rust::Value::Map::Make(
+           cbor::rust::Map::from_sorted_vec_unchecked(std::move(entries)));
+     }
+     case Value::Type::SIMPLE_VALUE:
+       switch (node.GetSimpleValue()) {
+         case Value::SimpleValue::FALSE_VALUE:
+-          return cbor::rust::Value::MakeBoolean(false);
++          return cbor::rust::Value::Boolean::Make(false);
+         case Value::SimpleValue::TRUE_VALUE:
+-          return cbor::rust::Value::MakeBoolean(true);
++          return cbor::rust::Value::Boolean::Make(true);
+         case Value::SimpleValue::NULL_VALUE:
+-          return cbor::rust::Value::MakeNull();
++          return cbor::rust::Value::Null::Make();
+         case Value::SimpleValue::UNDEFINED:
+-          return cbor::rust::Value::MakeUndefined();
++          return cbor::rust::Value::Undefined::Make();
+       }
+       NOTREACHED();
+   }
