@@ -2150,8 +2150,8 @@ NPM_PKGS="
 	wrap-ansi@7.0.0
 	wrap-ansi@9.0.2
 	wrappy@1.0.2
-	ws@7.5.14
-	ws@8.23.1
+	ws@7.5.16
+	ws@8.23.4
 	wsl-utils@0.1.0
 	wsl-utils@0.3.1
 	xcase@2.0.1
